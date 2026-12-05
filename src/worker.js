@@ -2,7 +2,7 @@
 // Пароль хранится только в секрете CRM_PASSWORD (Cloudflare → Worker → Settings → Variables and Secrets).
 
 const COLS = new Set(['leads', 'sites']);
-const PUBLIC = new Set(['/login.html', '/logo.png', '/splash.gif', '/favicon.ico']);
+const PUBLIC = new Set(['/login.html', '/logo.png', '/splash.gif', '/favicon.ico', '/favicon.svg', '/favicon-32.png', '/apple-touch-icon.png', '/icon-512.png']);
 const COOKIE = 'tamam_crm';
 const STAGES = ['new','wrote','replied','sms4','warm','razbor','diag','offer','paid','pause','lost'];
 const KINDS = ['mine','client','demo','razbor'];
