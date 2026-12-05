@@ -27,6 +27,7 @@
 1. **Фронтенд:** React + Vite + TypeScript, сборка в `public/` (или `dist/` и поправить `assets.directory`). Компоненты: Kanban, LeadCard, LeadPanel, ListView, TodayStrip, WaitView, SitesView, SiteModal, ImportExport, Login. Типы `Lead`, `Site`, `Stage`. UI: **Radix UI Primitives + CSS Modules** (решение Заура 05.12, без Ant Design). Данные: **TanStack Query**. Структура `app → pages → features → shared` (см. правила).
 2. **API:** Hono на Worker, те же эндпоинты и формат, чтобы данные и экспорт/импорт остались совместимыми. Валидация (zod).
 3. **Авторизация (решение Заура 05.12: свои серверные сессии):** таблица `sessions` (хеш случайного токена, срок idle/абсолютный, устройство), cookie `__Host-session`, «выйти на всех устройствах», лимит попыток входа, проверка Origin на изменяющих запросах. Своя страница входа в стиле Tamam.
+3а. **Доступ Claude к CRM (решение Заура 05.12):** отдельный API-токен для Claude (секрет `CLAUDE_API_TOKEN`, заголовок Authorization: Bearer), права: читать лидов и сайты, создавать и обновлять, **без удаления**; все записи через те же проверки zod, что и из UI; журнал изменений (кто, что, когда). После этого коннектор Cloudflare у Claude отключаем.
 4. **Миграции D1** через `wrangler d1 migrations` (новые изменения схемы = новый файл `000N_*.sql`), не ломать существующие данные.
 5. Сохранить весь функционал и дизайн (бренд Tamam: navy `#0B1E3A` / `#0C2D57`, бирюза `#14B8C4`, Inter Tight + Inter, светлая и тёмная тема), мобильная версия обязательна.
 
