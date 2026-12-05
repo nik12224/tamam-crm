@@ -2,6 +2,8 @@
 
 Личная CRM Заура (студия Tamam: сайты, калькуляторы, боты для малого бизнеса). Один пользователь, работает с телефона и ноутбука. Общение с Зауром на русском.
 
+**Обязательно прочитать и соблюдать: [`docs/TAMAM_CODE_RULES.md`](docs/TAMAM_CODE_RULES.md)** (общие правила кода студии Tamam).
+
 ## Что есть сейчас (рабочая версия, не ломать)
 
 - **Хостинг:** Cloudflare Worker `tamam-crm` со статикой, адрес https://tamam-crm.tamam.workers.dev . Push в `main` = автодеплой (Workers Builds, `npx wrangler deploy`).
@@ -22,9 +24,9 @@
 
 ## План: перепись на React (задача Заура)
 
-1. **Фронтенд:** React + Vite + TypeScript, сборка в `public/` (или `dist/` и поправить `assets.directory`). Компоненты: Kanban, LeadCard, LeadPanel, ListView, TodayStrip, WaitView, SitesView, SiteModal, ImportExport, Login. Типы `Lead`, `Site`, `Stage`. Состояние: простой store (Zustand или React Query), без лишних библиотек.
+1. **Фронтенд:** React + Vite + TypeScript, сборка в `public/` (или `dist/` и поправить `assets.directory`). Компоненты: Kanban, LeadCard, LeadPanel, ListView, TodayStrip, WaitView, SitesView, SiteModal, ImportExport, Login. Типы `Lead`, `Site`, `Stage`. UI: **Radix UI Primitives + CSS Modules** (решение Заура 05.12, без Ant Design). Данные: **TanStack Query**. Структура `app → pages → features → shared` (см. правила).
 2. **API:** Hono на Worker, те же эндпоинты и формат, чтобы данные и экспорт/импорт остались совместимыми. Валидация (zod).
-3. **Авторизация сильнее:** таблица `sessions` (случайный токен, срок, user agent), «выйти на всех устройствах», лимит попыток входа (Rate Limiting binding или счётчик в D1). Как альтернатива: Cloudflare Access перед Worker. Обсудить с Зауром перед выбором.
+3. **Авторизация (решение Заура 05.12: свои серверные сессии):** таблица `sessions` (хеш случайного токена, срок idle/абсолютный, устройство), cookie `__Host-session`, «выйти на всех устройствах», лимит попыток входа, проверка Origin на изменяющих запросах. Своя страница входа в стиле Tamam.
 4. **Миграции D1** через `wrangler d1 migrations` (новые изменения схемы = новый файл `000N_*.sql`), не ломать существующие данные.
 5. Сохранить весь функционал и дизайн (бренд Tamam: navy `#0B1E3A` / `#0C2D57`, бирюза `#14B8C4`, Inter Tight + Inter, светлая и тёмная тема), мобильная версия обязательна.
 
