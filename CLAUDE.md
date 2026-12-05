@@ -1,0 +1,47 @@
+# Tamam CRM: контекст для Claude Code
+
+Личная CRM Заура (студия Tamam: сайты, калькуляторы, боты для малого бизнеса). Один пользователь, работает с телефона и ноутбука. Общение с Зауром на русском.
+
+## Что есть сейчас (рабочая версия, не ломать)
+
+- **Хостинг:** Cloudflare Worker `tamam-crm` со статикой, адрес https://tamam-crm.tamam.workers.dev . Push в `main` = автодеплой (Workers Builds, `npx wrangler deploy`).
+- **`wrangler.jsonc`:** `run_worker_first: true` (все запросы идут через Worker, иначе статика отдаётся без авторизации), `html_handling: "none"`, D1 binding `DB` → база `tamam-crm` (id `bbbe75f6-b5e2-4c1d-8568-89f1c052a9a3`).
+- **`src/worker.js`:** вход по паролю + REST API.
+  - `POST /api/login {password}`: сравнение с секретом `CRM_PASSWORD` (env, в коде нет), cookie `tamam_crm` = HMAC-SHA256(key=пароль, msg="tamam-crm-session-v1"), HttpOnly, Secure, SameSite=Lax, 30 дней.
+  - `POST /api/logout`.
+  - `GET /api/leads|sites` → `[{id, data}]`; `PUT /api/leads|sites/:id` (upsert, тело = документ); `DELETE ...`.
+  - Без входа доступны только `/login.html`, `/logo.png`, `/splash.gif`; страницы → 302 на `/login.html`, API → 401.
+  - Таблицы создаются сами при первом запросе (`ensureSchema`).
+- **База (D1 / SQLite):** схема в `migrations/0001_init.sql`.
+  - `leads` (id, name, phone, city, niche, stage CHECK, approach, tone, text_only, last_msg, decided, waits, next_step, next_date YYYY-MM-DD, next_time HH:MM, waiting_since ms|NULL, pains, offer, amount, links, extra JSON, created, updated)
+  - `lead_history` (lead_id → leads ON DELETE CASCADE, pos, at «04.12 11:40», text)
+  - `sites` (id, lead_id → leads ON DELETE SET NULL, title, kind CHECK mine|client|demo|razbor, url, city, niche, note, created, updated)
+  - Сервер переводит колонки ↔ документ интерфейса (camelCase: last, next, nextDate, waitingSince, textOnly, history[{d,t}], sites: t, k, leadId).
+- **Интерфейс:** `public/index.html`, один файл ванильного JS (~1000 строк): канбан по стадиям, список с сортировкой, «Сегодня», «Жду ответа», раздел «Сайты и демо», карточка лида (панель справа / снизу на телефоне), экспорт/импорт JSON, тема светлая/тёмная/авто. Слой данных: объект `CFDB` (имитирует коллекции: `collection(name).onSnapshot`, `doc(id).set/delete`, опрос каждые 20 с).
+- Стадии: new Новый, wrote Написал, replied Ответил, sms4 «4 смс отправлены», warm Тёплый, razbor «На разбор», diag «Диагностика / созвон», offer Предложение, paid Оплата, pause Пауза, lost Отказ. «Жду ответа» ставится сам при стадиях wrote/sms4.
+
+## План: перепись на React (задача Заура)
+
+1. **Фронтенд:** React + Vite + TypeScript, сборка в `public/` (или `dist/` и поправить `assets.directory`). Компоненты: Kanban, LeadCard, LeadPanel, ListView, TodayStrip, WaitView, SitesView, SiteModal, ImportExport, Login. Типы `Lead`, `Site`, `Stage`. Состояние: простой store (Zustand или React Query), без лишних библиотек.
+2. **API:** Hono на Worker, те же эндпоинты и формат, чтобы данные и экспорт/импорт остались совместимыми. Валидация (zod).
+3. **Авторизация сильнее:** таблица `sessions` (случайный токен, срок, user agent), «выйти на всех устройствах», лимит попыток входа (Rate Limiting binding или счётчик в D1). Как альтернатива: Cloudflare Access перед Worker. Обсудить с Зауром перед выбором.
+4. **Миграции D1** через `wrangler d1 migrations` (новые изменения схемы = новый файл `000N_*.sql`), не ломать существующие данные.
+5. Сохранить весь функционал и дизайн (бренд Tamam: navy `#0B1E3A` / `#0C2D57`, бирюза `#14B8C4`, Inter Tight + Inter, светлая и тёмная тема), мобильная версия обязательна.
+
+## Правила
+
+- **Данные лидов (телефоны и т.д.) никогда не коммитить.** Репозиторий публичный. Дампы только в `dumps/` (в .gitignore).
+- **Пароль и секреты** только в Cloudflare secrets / `.dev.vars` (в .gitignore).
+- Перед пушем в `main` проверять локально: `npx wrangler dev` (локальный D1) + вход, создание лида, раздел «Сайты», экспорт/импорт.
+- Формы: маска телефона с кодом +7 / +994 (переключение), без букв в номере, имя без цифр, ограничения длины, понятные ошибки.
+- UI: богатые hover-эффекты, плавное раскрытие аккордеонов и панелей, `prefers-reduced-motion`.
+- В текстах интерфейса и в ответах Зауру не использовать длинные тире «—» и «–»: двоеточие, запятая или точка.
+- Предлагать варианты и спрашивать Заура перед крупными решениями (архитектура, библиотеки, авторизация).
+
+## Локальный запуск (текущая версия)
+
+```bash
+npm i
+echo 'CRM_PASSWORD=test123' > .dev.vars
+npx wrangler dev --local     # http://localhost:8787, пароль test123, база локальная
+```
