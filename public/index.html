@@ -42,7 +42,34 @@ button{cursor:pointer}
 </head>
 <body>
 <div id="splash" aria-hidden="true"><img src="splash.gif" alt="" width="460" height="260"></div>
-<script>(function(){var sp=document.getElementById('splash');function hide(){sp.classList.add('out')}setTimeout(hide,3200);sp.addEventListener('click',hide);window.addEventListener('error',function(e){hide();var b=document.createElement('div');b.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:200;background:#7f1d1d;color:#fff;padding:10px 12px;border-radius:10px;font:13px/1.4 system-ui';b.textContent='Ошибка CRM: '+(e.message||'неизвестно')+'. Скинь этот текст Claude.';document.body.appendChild(b)})})();</script>
+<script>(function(){
+var sp=document.getElementById('splash');function hide(){sp.classList.add('out')}
+setTimeout(hide,3200);sp.addEventListener('click',hide);
+var box=null,list=null,shown=0;
+function human(m){m=String(m||'');
+ if(/before initialization|is not defined|is not a function|undefined is not|null is not|Cannot read prop/i.test(m))return'Часть страницы не загрузилась из-за ошибки в коде.';
+ if(/Failed to fetch|NetworkError|Load failed|network/i.test(m))return'Нет связи с сервером. Проверь интернет и обнови страницу.';
+ if(/unauthorized|401/i.test(m))return'Сессия закончилась. Войди заново.';
+ if(/http_5\d\d|500|502|503/i.test(m))return'Сервер временно не отвечает. Попробуй через минуту.';
+ if(/QuotaExceeded|storage/i.test(m))return'Браузер не дал сохранить настройки.';
+ return'Что-то пошло не так. Обнови страницу.'}
+function ui(){if(box)return;box=document.createElement('div');
+ box.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:200;max-width:560px;margin:0 auto;background:#0B1E3A;color:#fff;border:1px solid #14B8C4;border-radius:14px;padding:12px 14px;font:14px/1.45 system-ui,-apple-system,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35)';
+ box.innerHTML='<div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><b id="eT"></b><div id="eH" style="opacity:.85;margin-top:2px"></div></div><button id="eX" type="button" aria-label="Закрыть" style="background:none;border:0;color:#fff;font-size:20px;line-height:1;cursor:pointer;padding:0 4px">×</button></div><div style="display:flex;gap:8px;margin-top:10px"><button id="eD" type="button" style="background:#14B8C4;color:#0B1E3A;border:0;border-radius:8px;padding:6px 12px;font-weight:600;cursor:pointer">Подробнее</button><button id="eR" type="button" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:6px 12px;cursor:pointer">Обновить</button></div><div id="eL" style="display:none;margin-top:10px"><pre id="eP" style="max-height:220px;overflow:auto;background:rgba(0,0,0,.35);border-radius:8px;padding:10px;font:12px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-word;margin:0"></pre><button id="eC" type="button" style="margin-top:8px;background:transparent;color:#14B8C4;border:1px solid #14B8C4;border-radius:8px;padding:5px 10px;cursor:pointer">Скопировать лог</button></div>';
+ document.body.appendChild(box);list=[];
+ box.querySelector('#eX').onclick=function(){box.style.display='none'};
+ box.querySelector('#eR').onclick=function(){location.reload()};
+ box.querySelector('#eD').onclick=function(){var l=box.querySelector('#eL');var o=l.style.display==='none';l.style.display=o?'block':'none';this.textContent=o?'Скрыть':'Подробнее'};
+ box.querySelector('#eC').onclick=function(){var t=box.querySelector('#eP').textContent,b=this;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent='Скопировано'},function(){b.textContent='Выдели текст и скопируй'})}}
+function report(kind,msg,src,line,col,stack){hide();if(!document.body)return;ui();shown++;
+ var code='E-'+(String(msg).match(/^[A-Za-z]+Error/)||[kind])[0].replace('Error','').toUpperCase().slice(0,8)+(line?'-'+line:'');
+ box.style.display='block';box.querySelector('#eT').textContent='Ошибка CRM'+(shown>1?' ('+shown+')':'')+' · код '+code;
+ box.querySelector('#eH').textContent=human(msg);
+ list.push('['+new Date().toLocaleString('ru-RU')+'] '+kind+'\n'+msg+(src?'\nФайл: '+src+':'+(line||'?')+':'+(col||'?'):'')+(stack?'\nСтек:\n'+stack:'')+'\nСтраница: '+location.href+'\nБраузер: '+navigator.userAgent);
+ box.querySelector('#eP').textContent=list.join('\n\n----\n\n')}
+window.addEventListener('error',function(e){if(!e.message&&e.target&&e.target!==window)return;report('Ошибка JavaScript',e.message||'неизвестно',e.filename,e.lineno,e.colno,e.error&&e.error.stack)});
+window.addEventListener('unhandledrejection',function(e){var r=e.reason||{};if(r.code==='unauthorized')return;report('Необработанная ошибка запроса',r.message||String(r),'',0,0,r.stack)});
+})();</script>
 
 <style>
 .top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
