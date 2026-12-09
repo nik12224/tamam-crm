@@ -355,7 +355,7 @@ body.lock{overflow:hidden;touch-action:none}.scrim{touch-action:none}
     <button type="button" class="ladd" id="lAdd">+ Добавить сайт этому лиду</button>
     <div class="grp">Что решили и что ждёт</div>
     <input type="hidden" name="waitingSince">
-    <div class="wbox" id="wbox"><label class="chk"><input type="checkbox" id="wChk"> ⏳ Жду ответа</label><span id="wInfo" class="winfo"></span><button type="button" class="btn wbtn" id="wReplied">Ответил</button></div>
+    <div class="wbox" id="wbox"><label class="chk"><input type="checkbox" id="wChk"> ⏳ Жду ответа</label><span id="wInfo" class="winfo"></span><button type="button" class="btn wbtn" id="wReplied">Ответили</button></div>
     <label class="f"><span>Последнее сообщение</span><textarea name="last" placeholder="Что он ответил последним"></textarea></label>
     <label class="f"><span>Что решили</span><textarea name="decided"></textarea></label>
     <label class="f"><span>Что он ждёт от меня</span><select data-combo="waits"></select><input name="waits" class="other" placeholder="Своё" hidden></label>
@@ -377,7 +377,7 @@ body.lock{overflow:hidden;touch-action:none}.scrim{touch-action:none}
 <script>
 {
 const STAGES=[
- ['new','Новый','var(--s-new)'],['wrote','Написал','var(--s-wrote)'],['replied','Ответил','var(--s-replied)'],['sms4','4 смс отправлены','var(--s-sms4)'],
+ ['new','Новый','var(--s-new)'],['wrote','Написал','var(--s-wrote)'],['replied','Ответили','var(--s-replied)'],['sms4','4 смс отправлены','var(--s-sms4)'],
  ['warm','Тёплый','var(--s-warm)'],['razbor','На разбор','var(--s-razbor)'],['diag','Диагностика / созвон','var(--s-diag)'],['offer','Предложение','var(--s-offer)'],['paid','Оплата','var(--s-paid)'],
  ['pause','Пауза','var(--s-pause)'],['lost','Отказ','var(--s-lost)']];
 const SN=Object.fromEntries(STAGES.map(s=>[s[0],s]));
@@ -440,14 +440,15 @@ function render(){
 
 
 const DEF={
- city:['Махачкала','Каспийск','Дербент','Хасавюрт','Буйнакск','Грозный','Нальчик','Владикавказ','Черкесск','Пятигорск','Ставрополь','Краснодар','Ростов-на-Дону','Волгоград','Астрахань','Москва','Баку','Губа','Гусар'],
+ city:['Махачкала','Каспийск','Дербент','Хасавюрт','Буйнакск','Грозный','Аргун','Гудермес','Урус-Мартан','Назрань','Магас','Малгобек','Нальчик','Владикавказ','Черкесск','Пятигорск','Ставрополь','Краснодар','Ростов-на-Дону','Волгоград','Астрахань','Москва','Казань','Самара','Баку','Губа','Гусар','Хачмаз','Не указан'],
  niche:['Котлы','Отопление и сантехника','Кондиционеры','Ремонт бытовой техники','Электрика','Натяжные потолки','Окна','Двери','Ворота и шлагбаумы','Ковка и сварка','Кухни и шкафы','Мебель на заказ','Ремонт квартир','Строительство домов','Кровля и фасады','Заборы','Плитка и полы','Ландшафт и благоустройство','Клининг','Грузоперевозки и переезды','Автосервис','Автомойка','Шиномонтаж','Детейлинг','Эвакуатор','Автозапчасти','Барбершоп','Салон красоты','Маникюр','Косметология','Массаж','Стоматология','Клиника','Ветклиника','Фитнес и спорт','Кафе и ресторан','Доставка еды','Кондитерская и торты','Пекарня','Восточные сладости','Магазин','Интернет-магазин','Цветы','Одежда','Ювелирка','Детские товары','Репетитор','Курсы и обучение','Исламское образование','Детский центр','Автошкола','Эксперт / блогер','Фотограф и видео','Event и праздники','Туризм и туры','Гостиница и посуточно','Недвижимость','Юрист','Бухгалтер','Печать и реклама','Ремонт телефонов и ПК','Охрана и видеонаблюдение'],
- waits:['Разбор','4 смс','Ответ на вопрос','Пример / демо','Цену','Бриф','Предложение (КП)','Созвон','Встречу'],
+ waits:['Ответ','Ответ на предложение','Решение по демо или разбору','Созвон','Встречу','Бриф','Материалы (фото, тексты)','Предоплату'],
  next:['Написать первое сообщение','Задать вопрос','Отправить 4 смс','Предложить созвон','Провести созвон','Провести встречу','Сделать разбор','Сделать демо','Отправить бриф','Отправить предложение','Напомнить о себе','Дожать после предложения','Взять предоплату','Вернуться позже'],
  offer:['Сайт «Старт»','Сайт «Под ключ»','Сайт с калькулятором','Бот в Telegram','Бот на сайте','Порядок в WhatsApp','Бесплатный разбор']};
 function combo(sel){
   const k=sel.dataset.combo,inp=sel.parentElement.querySelector('.other'),v=inp.value.trim();
-  const opts=[...new Set([...DEF[k],...leads.map(l=>l[k]).filter(Boolean)])];
+  // только утверждённый список; своё значение карточки показываем, но в общий список не добавляем
+  const opts=['next','waits','city'].includes(k)?[...DEF[k]]:[...new Set([...DEF[k],...leads.map(l=>l[k]).filter(Boolean)])];
   if(v&&!opts.includes(v))opts.push(v);
   sel.innerHTML='<option value="">—</option>'+opts.map(o=>'<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>').join('')+'<option value="__o">Другое…</option>';
   inp.hidden=true;
@@ -507,7 +508,7 @@ async function write(id,o){
 $('#add').onclick=()=>open(null);
 function syncW(){const v=$('#form').elements.waitingSince.value;$('#wChk').checked=!!v;$('#wbox').classList.toggle('on',!!v);$('#wInfo').textContent=v?'молчит '+agoTxt(+v):'Ставится сама: стадия «Написал» / «4 смс» или ждёт «Ответ…»'}
 $('#wChk').onchange=e=>{$('#form').elements.waitingSince.value=e.target.checked?String(Date.now()):'';syncW()};
-$('#wReplied').onclick=()=>{const f=$('#form').elements;f.waitingSince.value='';curHist.push({d:fmtNow(),t:'Ответил (снята метка «жду ответа»)'});drawHist();syncW();if(WAITST.includes($('#stageSel').value))$('#stageSel').value='replied';if(/^Ответ/.test(f.waits.value||''))f.waits.value='';f.last.focus()};
+$('#wReplied').onclick=()=>{const f=$('#form').elements;f.waitingSince.value='';curHist.push({d:fmtNow(),t:'Ответили (снята метка «жду ответа»)'});drawHist();syncW();if(WAITST.includes($('#stageSel').value))$('#stageSel').value='replied';if(/^Ответ/.test(f.waits.value||''))f.waits.value='';f.last.focus()};
 async function copyNum(num,btn){try{await navigator.clipboard.writeText(num);btn.classList.add('ok');btn.innerHTML=OKI;note('Скопировано '+num+' — вставь в поиск WhatsApp');setTimeout(()=>{btn.classList.remove('ok');btn.innerHTML=CPI;note('')},1800)}catch(e){note('Не удалось скопировать: '+num)}}
 document.addEventListener('click',e=>{const b=e.target.closest('.cp[data-cp]');if(!b)return;e.stopPropagation();e.preventDefault();copyNum(b.dataset.cp,b)},true);
 $('#pCp').innerHTML=CPI;$('#pCp').onclick=()=>{const d=$('#cc').value+digits($('#phoneIn').value);if(digits($('#phoneIn').value).length<7){note('Сначала введи номер');return}copyNum('+'+d,$('#pCp'))};
