@@ -137,7 +137,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason||{};if(r
 .tbl td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
 .tbl tbody tr{cursor:pointer}.tbl tbody tr:hover{background:var(--bg3)}
 .tbl .nm b{display:block;font-weight:600}.tbl .nm small{color:var(--dim)}
-.tbl .ph{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.tbl .ph{display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap;width:100%}.tbl .ph .pt{flex:1;min-width:0}.tbl .ph .pb{display:flex;gap:8px;margin-left:auto;flex:none}
 .tbl .ph .wa{width:30px;height:30px;border-radius:8px}
 .stg{border:1px solid var(--line);border-left:4px solid var(--sc);background:var(--bg);border-radius:9px;padding:6px 8px;font-size:13.5px;max-width:190px}
 .tbl .dt{white-space:nowrap}.tbl .dt.late{color:var(--red);font-weight:600}
@@ -343,7 +343,7 @@ body.lock{overflow:hidden;touch-action:none}.scrim{touch-action:none}
   <div class="p-h"><h2 id="pTitle">Новый лид</h2><button class="x" id="pClose" type="button" aria-label="Закрыть">×</button></div>
   <form class="p-b" id="form" autocomplete="off">
     <label class="f"><span>Имя / компания *</span><input name="name" required placeholder="Напр. Мастерская котлов «Тепло»"></label>
-    <div class="f"><span>Телефон</span><div class="ph"><select id="cc" aria-label="Код страны"><option value="7">🇷🇺 +7</option><option value="994">🇦🇿 +994</option></select><input id="phoneIn" inputmode="tel" placeholder="(928) 000-00-00" aria-label="Номер"><button type="button" class="cp" id="pCp" aria-label="Скопировать номер для WhatsApp" style="width:44px;height:auto"></button></div><input type="hidden" name="phone"></div>
+    <div class="f"><span>Телефон</span><div class="ph"><select id="cc" aria-label="Код страны"><option value="7">🇷🇺 +7</option><option value="994">🇦🇿 +994</option></select><input id="phoneIn" inputmode="tel" placeholder="(928) 000-00-00" aria-label="Номер"><button type="button" class="cp" id="pCp" aria-label="Скопировать номер для WhatsApp" style="width:44px;height:auto"></button></div><input type="hidden" name="phone"><div class="ph" style="margin-top:6px;align-items:center"><span style="flex:none;font-size:13px;color:var(--dim);min-width:84px;padding-left:4px">WhatsApp</span><input id="waIn" inputmode="tel" placeholder="если другой номер" aria-label="WhatsApp, если другой номер"></div></div>
     <div class="row"><label class="f"><span>Город</span><select data-combo="city" aria-label="Город"></select><input name="city" class="other" placeholder="Введите город" hidden></label>
       <label class="f"><span>Ниша</span><select data-combo="niche" aria-label="Ниша"></select><input name="niche" class="other" placeholder="Введите нишу" hidden></label></div>
     <div class="row"><label class="f"><span>Стадия</span><select name="stage" id="stageSel"></select></label>
@@ -394,14 +394,16 @@ const agoTxt=ts=>{const m=Math.floor((Date.now()-ts)/60000);if(m<60)return m<=1?
 const wChip=l=>l.waitingSince?'<span class="chip wt">⏳ жду ответа · '+agoTxt(+l.waitingSince)+'</span>':'';
 const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');const t=today();if(s===t)return'сегодня';return d+'.'+m};
 const digits=p=>String(p||'').replace(/\D/g,'').replace(/^8(?=\d{10}$)/,'7');
+const PHRE=/\+?\d[\d\s()\-]{8,}\d/g;
+const splitPh=p=>{const s=String(p||'');const nums=(s.match(PHRE)||[]).map(digits).filter(d=>d.length>=10);const m=s.match(/WA\s*(\+?\d[\d\s()\-]{8,}\d)/i);let wa=m?digits(m[1]):'';if(!wa)wa=nums.find(d=>!/^7800/.test(d))||'';return{main:nums[0]||'',wa,mark:/\(WA\)/i.test(s)}};
 let leads=[],db=null,col=null,cur=null,curHist=[],dragId=null,sites=[],scol=null,sTab='all',sCur=null,hashDone=false;
 const note=t=>{$('#note').textContent=t||''};
 
 const waIcon='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.4.5-.3.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 1.9 1.1.9 2 1.2 2.3 1.4.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.4Z"/></svg>';
 const WEBWA=matchMedia('(pointer:fine)').matches&&innerWidth>800;
-const waLink=l=>{const d=digits(l.phone);return d.length>=10?'<a class="wa" href="'+(WEBWA?'https://web.whatsapp.com/send?phone='+d:'https://wa.me/'+d)+'" target="'+(WEBWA?'tamam-wa':'_blank')+'" rel="noopener" aria-label="Написать в WhatsApp" onclick="event.stopPropagation()">'+waIcon+'</a>':''};
+const waLink=l=>{const d=splitPh(l.phone).wa;return d.length>=10?'<a class="wa" href="'+(WEBWA?'https://web.whatsapp.com/send?phone='+d:'https://wa.me/'+d)+'" target="'+(WEBWA?'tamam-wa':'_blank')+'" rel="noopener" aria-label="Написать в WhatsApp" onclick="event.stopPropagation()">'+waIcon+'</a>':''};
 const CPI='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',OKI='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
-const cpBtn=l=>{const d=digits(l.phone);return d.length>=10?'<button type="button" class="cp" data-cp="+'+d+'" aria-label="Скопировать номер для WhatsApp" title="Скопировать +'+d+'">'+CPI+'</button>':''};
+const cpBtn=l=>{const d=splitPh(l.phone).wa;return d.length>=10?'<button type="button" class="cp" data-cp="+'+d+'" aria-label="Скопировать номер для WhatsApp" title="Скопировать +'+d+'">'+CPI+'</button>':''};
 
 function filtered(){
   const q=$('#q').value.trim().toLowerCase(),n=$('#fNiche').value;
@@ -457,10 +459,13 @@ document.addEventListener('change',e=>{const sel=e.target.closest('[data-combo]'
   if(sel.value==='__o'){inp.value='';inp.hidden=false;inp.focus()}else{inp.value=sel.value;inp.hidden=true}});
 const fmtPhone=(cc,d)=>{if(cc==='994'){d=d.slice(0,9);const p=[d.slice(0,2),d.slice(2,5),d.slice(5,7),d.slice(7,9)];return p[0]+(p[1]?' '+p[1]:'')+(p[2]?'-'+p[2]:'')+(p[3]?'-'+p[3]:'')}
   d=d.slice(0,10);let r='';if(d.length)r='('+d.slice(0,3);if(d.length>=3)r+=')';if(d.length>3)r+=' '+d.slice(3,6);if(d.length>6)r+='-'+d.slice(6,8);if(d.length>8)r+='-'+d.slice(8,10);return r};
-function setPhone(p){let d=String(p||'').replace(/\D/g,'');let cc='7';
+let phMark=false;
+function setPhone(p){const sp=splitPh(p);phMark=sp.mark&&!(sp.wa&&sp.wa!==sp.main);let d=sp.main||String(p||'').replace(/\D/g,'').slice(0,12);let cc='7';
+  const w=sp.wa&&sp.wa!==sp.main?sp.wa:'';$('#waIn').value=w?fmtPhone('7',w.replace(/^7/,'')):'';
   if(d.startsWith('994')){cc='994';d=d.slice(3)}else if(d.length===11&&/^[78]/.test(d))d=d.slice(1);
   $('#cc').value=cc;$('#phoneIn').value=fmtPhone(cc,d);syncPhone()}
-function syncPhone(){const cc=$('#cc').value,d=$('#phoneIn').value.replace(/\D/g,'');$('#form').elements.phone.value=d?'+'+cc+' '+fmtPhone(cc,d):''}
+function syncPhone(){const cc=$('#cc').value,d=$('#phoneIn').value.replace(/\D/g,''),w=$('#waIn').value.replace(/\D/g,'');$('#form').elements.phone.value=d?'+'+cc+' '+fmtPhone(cc,d)+(w.length>=10?' (WA +7 '+fmtPhone('7',w)+')':phMark?' (WA)':''):''}
+$('#waIn').addEventListener('input',e=>{let w=e.target.value.replace(/\D/g,'');if(w.length===11&&/^[78]/.test(w))w=w.slice(1);e.target.value=fmtPhone('7',w);syncPhone()});
 $('#phoneIn').addEventListener('input',e=>{const el=e.target;let d=el.value.replace(/\D/g,'');const cc=$('#cc').value;
   if(cc==='7'&&d.length===11&&/^[78]/.test(d))d=d.slice(1);if(cc==='994'&&d.startsWith('994'))d=d.slice(3);el.value=fmtPhone(cc,d);syncPhone()});
 $('#cc').addEventListener('change',()=>{$('#phoneIn').dispatchEvent(new Event('input'))});
@@ -511,7 +516,7 @@ $('#wChk').onchange=e=>{$('#form').elements.waitingSince.value=e.target.checked?
 $('#wReplied').onclick=()=>{const f=$('#form').elements;f.waitingSince.value='';curHist.push({d:fmtNow(),t:'Ответили (снята метка «жду ответа»)'});drawHist();syncW();if(WAITST.includes($('#stageSel').value))$('#stageSel').value='replied';if(/^Ответ/.test(f.waits.value||''))f.waits.value='';f.last.focus()};
 async function copyNum(num,btn){try{await navigator.clipboard.writeText(num);btn.classList.add('ok');btn.innerHTML=OKI;note('Скопировано '+num+' — вставь в поиск WhatsApp');setTimeout(()=>{btn.classList.remove('ok');btn.innerHTML=CPI;note('')},1800)}catch(e){note('Не удалось скопировать: '+num)}}
 document.addEventListener('click',e=>{const b=e.target.closest('.cp[data-cp]');if(!b)return;e.stopPropagation();e.preventDefault();copyNum(b.dataset.cp,b)},true);
-$('#pCp').innerHTML=CPI;$('#pCp').onclick=()=>{const d=$('#cc').value+digits($('#phoneIn').value);if(digits($('#phoneIn').value).length<7){note('Сначала введи номер');return}copyNum('+'+d,$('#pCp'))};
+$('#pCp').innerHTML=CPI;$('#pCp').onclick=()=>{const w=$('#waIn').value.replace(/\D/g,'');const d=w.length>=10?'7'+w:$('#cc').value+$('#phoneIn').value.replace(/\D/g,'');if(d.length<8){note('Сначала введи номер');return}copyNum('+'+d,$('#pCp'))};
 let view='kanban',sk='nextDate',sd=1;try{view=localStorage.getItem('tamam-crm-view')||'kanban'}catch(e){}
 const SO=Object.fromEntries(STAGES.map((s,i)=>[s[0],i]));
 function dueOf(list,t){return list.filter(l=>!['paid','lost'].includes(l.stage)&&((l.nextDate&&l.nextDate<=t)||(['warm','razbor','diag','offer'].includes(l.stage)&&!l.nextDate&&!l.waitingSince)))}
@@ -526,7 +531,7 @@ function renderList(list,t){
   document.querySelectorAll('.tbl th').forEach(h=>{h.classList.toggle('on',h.dataset.k===sk);h.textContent=h.textContent.replace(/ [↑↓]$/,'')+(h.dataset.k===sk?(sd>0?' ↑':' ↓'):'')});
   $('#lvBody').innerHTML=rows.length?rows.map(l=>{const s=SN[l.stage||'new']||STAGES[0];const late=isLate(l,t);
     return '<tr data-id="'+esc(l.id)+'" style="--sc:'+s[2]+'"><td class="nm"><b>'+esc(l.name||'Без названия')+'</b>'+(l.waitingSince?'<small style="color:var(--amber)">⏳ молчит '+agoTxt(+l.waitingSince)+'</small> ':'')+(l.textOnly?'<small>только текст</small>':'')+'</td>'+
-    '<td><div class="ph">'+esc(l.phone||'')+cpBtn(l)+waLink(l)+'</div></td><td class="c-city">'+esc(l.city||'')+'</td><td class="c-niche">'+esc(l.niche||'')+'</td>'+
+    '<td><div class="ph"><span class="pt">'+esc(l.phone||'')+'</span><span class="pb">'+cpBtn(l)+waLink(l)+'</span></div></td><td class="c-city">'+esc(l.city||'')+'</td><td class="c-niche">'+esc(l.niche||'')+'</td>'+
     '<td class="c-stage"><select class="stg" style="--sc:'+s[2]+'" data-st="'+esc(l.id)+'" aria-label="Стадия">'+STAGES.map(x=>'<option value="'+x[0]+'"'+(x[0]===(l.stage||'new')?' selected':'')+'>'+x[1]+'</option>').join('')+'</select></td>'+
     '<td class="c-step">'+esc(l.next||(l.waits?'Ждёт: '+l.waits:''))+'</td><td class="dt'+(late?' late':'')+'">'+fmtDT(l,t)+'</td></tr>'}).join(''):'<tr><td colspan="7" class="lv-empty">'+(view==='today'?'На сегодня всё чисто.':view==='wait'?'Никто не молчит.':'Ничего не найдено.')+'</td></tr>';
 }
