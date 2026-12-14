@@ -1,0 +1,90 @@
+/**
+ * Tamam CRM на Cloudflare: Hono + D1 + статика из public/.
+ * Пароль только в секрете CRM_PASSWORD (Cloudflare: Worker, Settings, Variables and Secrets).
+ *
+ * /api/login, /api/logout   вход и выход
+ * /api/v2/leads, /api/v2/sites   новый REST API (для React)
+ * /api/leads, /api/sites   старый API для public/index.html
+ */
+import { Hono } from 'hono';
+import { readCookie, sameString, SESSION_COOKIE, sessionToken } from './auth/session';
+import { ensureSchema } from './db/schema';
+import type { AppEnv } from './env';
+import { HttpError } from './lib/http';
+import { DEFAULT_TZ } from './lib/time';
+import { createD1Repositories } from './repositories/d1';
+import { authApi } from './routes/auth';
+import { legacyApi } from './routes/legacy';
+import { leadsV2 } from './routes/v2/leads';
+import { sitesV2 } from './routes/v2/sites';
+
+const PUBLIC = new Set(['/login.html', '/logo.png', '/splash.gif', '/favicon.ico', '/favicon.svg', '/favicon-32.png', '/apple-touch-icon.png', '/icon-512.png']);
+const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+const app = new Hono<AppEnv>();
+
+app.onError((err, c) => {
+  c.header('Cache-Control', 'no-store');
+  if (err instanceof HttpError) return c.json({ error: err.code, details: err.details }, err.status);
+  console.error(err);
+  return c.json({ error: 'db_error', detail: String(err?.message ?? err).slice(0, 300) }, 500);
+});
+
+app.use('*', async (c, next) => {
+  if (!c.env.CRM_PASSWORD) {
+    return c.text('CRM не настроена: добавьте секрет CRM_PASSWORD в Cloudflare (Worker, Settings, Variables and Secrets).', 500);
+  }
+  await next();
+});
+
+app.use('/api/*', async (c, next) => {
+  await next();
+  c.res.headers.set('Cache-Control', 'no-store');
+});
+
+app.route('/api', authApi);
+
+// Всё остальное под /api только после входа.
+app.use('/api/*', async (c, next) => {
+  const token = await sessionToken(c.env.CRM_PASSWORD);
+  if (!sameString(readCookie(c.req.header('Cookie'), SESSION_COOKIE), token)) return c.json({ error: 'unauthorized' }, 401);
+  await ensureSchema(c.env.DB);
+  c.set('repos', createD1Repositories(c.env.DB));
+  c.set('tz', c.env.CRM_TZ || DEFAULT_TZ);
+  await next();
+});
+
+// API v2 принимает изменяющие запросы только со своего сайта.
+app.use('/api/v2/*', async (c, next) => {
+  if (MUTATING.has(c.req.method)) {
+    const origin = c.req.header('Origin');
+    if (origin && origin !== new URL(c.req.url).origin) throw new HttpError(403, 'bad_origin');
+  }
+  await next();
+});
+
+app.route('/api/v2/leads', leadsV2);
+app.route('/api/v2/sites', sitesV2);
+app.all('/api/v2/*', (c) => c.json({ error: 'not_found' }, 404));
+app.route('/api', legacyApi);
+app.all('/api/*', (c) => c.json({ error: 'not_found' }, 404));
+
+// Страницы и статика.
+app.all('*', async (c) => {
+  const url = new URL(c.req.url);
+  const path = url.pathname;
+  const authed = sameString(readCookie(c.req.header('Cookie'), SESSION_COOKIE), await sessionToken(c.env.CRM_PASSWORD));
+  if (!authed && !PUBLIC.has(path)) return c.redirect(new URL('/login.html', url).toString(), 302);
+  if (authed && path === '/login.html') return c.redirect(new URL('/', url).toString(), 302);
+
+  const assetUrl = new URL(url);
+  if (assetUrl.pathname === '/') assetUrl.pathname = '/index.html';
+  const res = await c.env.ASSETS.fetch(new Request(assetUrl.toString(), c.req.raw));
+  const h = new Headers(res.headers);
+  h.set('X-Robots-Tag', 'noindex, nofollow');
+  h.set('X-Frame-Options', 'DENY');
+  if (path === '/' || path.endsWith('.html')) h.set('Cache-Control', 'no-store');
+  return new Response(res.body, { status: res.status, headers: h });
+});
+
+export default app;
