@@ -1,4 +1,5 @@
 import { LEAD_TEXT_COLUMNS, LEAD_TEXT_FIELDS, type HistoryEntry, type LeadRecord } from '../../domain/lead';
+import { DEFAULT_NEXT_TYPE, isNextType, ownerFromWaiting } from '../../domain/nextAction';
 import { isDbStage } from '../../domain/stages';
 
 export type LeadRow = Record<string, string | number | null>;
@@ -14,12 +15,16 @@ export function rowToLead(r: LeadRow): LeadRecord {
   const text = Object.fromEntries(
     LEAD_TEXT_FIELDS.map((f) => [f, String(r[LEAD_TEXT_COLUMNS[f]] ?? '')]),
   ) as Record<(typeof LEAD_TEXT_FIELDS)[number], string>;
+  const waitingSince = r.waiting_since ? Number(r.waiting_since) : null;
   return {
     ...text,
     id: String(r.id),
     stage: isDbStage(r.stage) ? r.stage : 'new',
     textOnly: Boolean(r.text_only),
-    waitingSince: r.waiting_since ? Number(r.waiting_since) : null,
+    waitingSince,
+    // Метку «жду ответа» мог поменять старый интерфейс, поэтому чей ход читаем из неё.
+    nextActionOwner: ownerFromWaiting(waitingSince),
+    nextActionType: isNextType(r.next_action_type) ? r.next_action_type : DEFAULT_NEXT_TYPE,
     extra,
     created: Number(r.created),
     updated: Number(r.updated),
@@ -32,6 +37,8 @@ export function leadToRow(l: LeadRecord): LeadRow {
     stage: l.stage,
     text_only: l.textOnly ? 1 : 0,
     waiting_since: l.waitingSince,
+    next_action_owner: l.nextActionOwner,
+    next_action_type: l.nextActionType,
     extra: JSON.stringify(l.extra),
     created: l.created,
     updated: l.updated,

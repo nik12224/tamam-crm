@@ -4,24 +4,49 @@
  */
 import { LEAD_TEXT_FIELDS, type HistoryEntry, type HistoryItem, type LeadRecord } from './lead';
 import { SITE_KINDS, type SiteKind, type SiteRecord } from './site';
+import { DEFAULT_NEXT_TYPE, isNextType, ownerFromWaiting } from './nextAction';
 import { isDbStage } from './stages';
 
 type Doc = Record<string, unknown>;
 
-const KNOWN = new Set<string>([...LEAD_TEXT_FIELDS, 'stage', 'textOnly', 'waitingSince', 'history', 'updated', 'created', 'id']);
+const KNOWN = new Set<string>([
+  ...LEAD_TEXT_FIELDS,
+  'stage',
+  'textOnly',
+  'waitingSince',
+  'nextActionOwner',
+  'nextActionType',
+  'history',
+  'updated',
+  'created',
+  'id',
+]);
 const str = (v: unknown, max = 20000): string => (v == null ? '' : String(v)).slice(0, max);
 
-export function legacyDocToLead(id: string, d: Doc, now: number): { record: LeadRecord; history: HistoryEntry[] } {
+/**
+ * Старый интерфейс не знает про тип «Следующего шага»: если его нет в документе,
+ * берём значение из базы (current), чтобы старый PUT его не затёр.
+ * Чей ход всегда следует за меткой «жду ответа», которую старый интерфейс ведёт сам.
+ */
+export function legacyDocToLead(
+  id: string,
+  d: Doc,
+  now: number,
+  current: LeadRecord | null = null,
+): { record: LeadRecord; history: HistoryEntry[] } {
   const extra: Record<string, unknown> = {};
   for (const k of Object.keys(d)) if (!KNOWN.has(k)) extra[k] = d[k];
   const ws = Number(d.waitingSince);
   const text = Object.fromEntries(LEAD_TEXT_FIELDS.map((f) => [f, str(d[f])])) as Record<(typeof LEAD_TEXT_FIELDS)[number], string>;
+  const waitingSince = d.waitingSince && Number.isFinite(ws) && ws > 0 ? Math.round(ws) : null;
   const record: LeadRecord = {
     ...text,
     id,
     stage: isDbStage(d.stage) ? d.stage : 'new',
     textOnly: Boolean(d.textOnly),
-    waitingSince: d.waitingSince && Number.isFinite(ws) && ws > 0 ? Math.round(ws) : null,
+    waitingSince,
+    nextActionOwner: ownerFromWaiting(waitingSince),
+    nextActionType: isNextType(d.nextActionType) ? d.nextActionType : (current?.nextActionType ?? DEFAULT_NEXT_TYPE),
     extra,
     created: Number(d.created) || Number(d.updated) || now,
     updated: Number(d.updated) || now,
@@ -39,6 +64,8 @@ export function leadToLegacyDoc(r: LeadRecord, history: HistoryItem[]): Doc {
     stage: r.stage,
     textOnly: r.textOnly,
     waitingSince: r.waitingSince ? String(r.waitingSince) : '',
+    nextActionOwner: r.nextActionOwner,
+    nextActionType: r.nextActionType,
     history: history.map((h) => ({ d: h.at, t: h.text })),
     updated: r.updated,
     created: r.created,

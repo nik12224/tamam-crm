@@ -3,10 +3,10 @@ import { toLeadDto } from '../../domain/leadDto';
 import { DB_STAGES, normalizeStage } from '../../domain/stages';
 import { notFound } from '../../lib/http';
 import { historyStamp } from '../../lib/time';
-import { createLead, patchLead, scheduleNote, type ChangeContext } from '../../services/leadService';
+import { completeStep, createLead, patchLead, scheduleNote, type ChangeContext } from '../../services/leadService';
 import type { AppEnv } from '../../env';
 import { idSchema, parseBody, parseValue } from '../../validation/common';
-import { bulkSchema, leadCreateSchema, leadListQuery, leadPatchSchema, noteSchema } from '../../validation/lead';
+import { bulkSchema, completeStepSchema, leadCreateSchema, leadListQuery, leadPatchSchema, noteSchema } from '../../validation/lead';
 
 const ctxOf = (tz: string): ChangeContext => ({ now: Date.now(), stamp: historyStamp(tz) });
 
@@ -85,4 +85,15 @@ export const leadsV2 = new Hono<AppEnv>()
     const change = patchLead(current, {}, ctx, [{ at: ctx.stamp, text }]);
     await c.var.repos.leads.save([change]);
     return c.json({ items: await c.var.repos.history.listByLead(id) }, 201);
+  })
+
+  // «✓ Готово»: итог шага в историю и новый шаг (или пауза, отказ) одной транзакцией.
+  .post('/:id/complete-step', async (c) => {
+    const id = parseValue(idSchema, c.req.param('id'));
+    const input = await parseBody(c, completeStepSchema);
+    const current = await c.var.repos.leads.get(id);
+    if (!current) throw notFound();
+    const change = completeStep(current, input, ctxOf(c.var.tz));
+    await c.var.repos.leads.save([change]);
+    return c.json({ lead: toLeadDto(change.record), history: await c.var.repos.history.listByLead(id) });
   });

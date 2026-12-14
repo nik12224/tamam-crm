@@ -40,7 +40,7 @@ export const legacyApi = new Hono<AppEnv>()
       const doc = data as Record<string, unknown>;
       const now = Date.now();
       if (col === 'leads') {
-        await leads.upsertReplacingHistory(legacyDocToLead(id, doc, now));
+        await leads.upsertReplacingHistory(legacyDocToLead(id, doc, now, await leads.get(id)));
       } else {
         let leadId = doc.leadId ? String(doc.leadId) : null;
         if (leadId && !(await leads.exists(leadId))) leadId = null;

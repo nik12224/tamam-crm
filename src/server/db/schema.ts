@@ -1,4 +1,4 @@
-// Та же схема, что в migrations/0001_init.sql. Таблицы создаются при первом запросе,
+// Та же схема, что в migrations/0001_init.sql (плюс колонки из следующих миграций ниже). Таблицы создаются при первом запросе,
 // чтобы новая локальная база и боевая работали без ручных шагов.
 const SCHEMA: readonly string[] = [
   `CREATE TABLE IF NOT EXISTS leads (id TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '', city TEXT NOT NULL DEFAULT '', niche TEXT NOT NULL DEFAULT '',
@@ -19,10 +19,47 @@ const SCHEMA: readonly string[] = [
   `CREATE INDEX IF NOT EXISTS idx_sites_kind ON sites(kind)`
 ];
 
+/**
+ * Колонки, добавленные позже (migrations/000N_*.sql). Боевая база получает их здесь же,
+ * при первом запросе после деплоя: только ADD COLUMN, данные не трогаются.
+ */
+const ADDED_COLUMNS: readonly { table: string; column: string; ddl: string }[] = [
+  // 0002_next_action.sql
+  {
+    table: 'leads',
+    column: 'next_action_owner',
+    ddl: `ALTER TABLE leads ADD COLUMN next_action_owner TEXT NOT NULL DEFAULT 'me' CHECK (next_action_owner IN ('me','client'))`,
+  },
+  {
+    table: 'leads',
+    column: 'next_action_type',
+    ddl: `ALTER TABLE leads ADD COLUMN next_action_type TEXT NOT NULL DEFAULT 'message' CHECK (next_action_type IN ('message','demo','call','followup','meeting'))`,
+  },
+];
+
+async function addMissingColumns(db: D1Database): Promise<void> {
+  const tables = [...new Set(ADDED_COLUMNS.map((c) => c.table))];
+  for (const table of tables) {
+    // Имя таблицы из списка выше, не из ввода.
+    const { results } = await db.prepare(`PRAGMA table_info(${table})`).all<{ name: string }>();
+    const have = new Set(results.map((r) => r.name));
+    for (const col of ADDED_COLUMNS) {
+      if (col.table !== table || have.has(col.column)) continue;
+      try {
+        await db.prepare(col.ddl).run();
+      } catch (err) {
+        // Параллельный запрос мог успеть добавить колонку раньше.
+        if (!/duplicate column/i.test(String((err as Error)?.message ?? err))) throw err;
+      }
+    }
+  }
+}
+
 let ready = false;
 
 export async function ensureSchema(db: D1Database): Promise<void> {
   if (ready) return;
   await db.batch(SCHEMA.map((q) => db.prepare(q)));
+  await addMissingColumns(db);
   ready = true;
 }
