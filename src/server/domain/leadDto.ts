@@ -1,4 +1,5 @@
 import type { LeadRecord, LeadTextField } from './lead';
+import type { NextOwner, NextType } from './nextAction';
 import { splitPhone, type PhoneParts } from './phone';
 import { normalizeStage, type DbStage, type Stage } from './stages';
 
@@ -12,6 +13,8 @@ export type LeadDto = Omit<Record<LeadTextField, string>, 'links'> & {
   phones: PhoneParts;
   textOnly: boolean;
   waitingSince: number | null;
+  nextActionOwner: NextOwner;
+  nextActionType: NextType;
   extra: Record<string, unknown>;
   created: number;
   updated: number;

@@ -1,3 +1,4 @@
+import { DEFAULT_NEXT_TYPE, ownerFromWaiting, type NextOwner, type NextType } from './nextAction';
 import type { DbStage } from './stages';
 
 /** Текстовые поля лида (имя в коде, справа колонка в D1). */
@@ -30,6 +31,10 @@ export type LeadRecord = Record<LeadTextField, string> & {
   textOnly: boolean;
   /** Время в мс, с которого ждём ответа, или null. */
   waitingSince: number | null;
+  /** «Следующий шаг»: чей ход. Всегда совпадает с waitingSince (см. ownerFromWaiting). */
+  nextActionOwner: NextOwner;
+  /** «Следующий шаг»: тип действия. Суть шага в next, срок в nextDate и nextTime. */
+  nextActionType: NextType;
   /** Прочие ключи из старого интерфейса, которых нет среди колонок. */
   extra: Record<string, unknown>;
   created: number;
@@ -49,5 +54,16 @@ export interface HistoryItem extends HistoryEntry {
 
 export function emptyLead(id: string, now: number): LeadRecord {
   const text = Object.fromEntries(LEAD_TEXT_FIELDS.map((f) => [f, ''])) as Record<LeadTextField, string>;
-  return { ...text, id, stage: 'new', textOnly: false, waitingSince: null, extra: {}, created: now, updated: now };
+  return {
+    ...text,
+    id,
+    stage: 'new',
+    textOnly: false,
+    waitingSince: null,
+    nextActionOwner: ownerFromWaiting(null),
+    nextActionType: DEFAULT_NEXT_TYPE,
+    extra: {},
+    created: now,
+    updated: now,
+  };
 }

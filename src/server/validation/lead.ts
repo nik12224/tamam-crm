@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { NEXT_OWNERS, NEXT_TYPES } from '../domain/nextAction';
 import { STAGES } from '../domain/stages';
 import { hhmm, idSchema, isoDate, text } from './common';
 
@@ -26,6 +27,9 @@ const leadFields = {
   textOnly: z.boolean(),
   /** Ручная метка «жду ответа»: мс или null, чтобы снять. */
   waitingSince: z.number().int().positive().nullable(),
+  /** Чей ход: client ставит метку «жду ответа», me снимает. */
+  nextActionOwner: z.enum(NEXT_OWNERS),
+  nextActionType: z.enum(NEXT_TYPES),
 };
 
 export const leadCreateSchema = z
@@ -54,6 +58,28 @@ export const bulkSchema = z.discriminatedUnion('action', [
 export type BulkInput = z.infer<typeof bulkSchema>;
 
 export const noteSchema = z.object({ text: text(5000).min(1, 'Пустая заметка') }).strict();
+
+/**
+ * «✓ Готово» в «Следующем шаге»: итог в историю, затем новый шаг, пауза или отказ.
+ * Без next и stage шаг просто очищается.
+ */
+export const completeStepSchema = z
+  .object({
+    result: text(500).min(1, 'Напишите итог'),
+    next: z
+      .object({
+        owner: z.enum(NEXT_OWNERS),
+        type: z.enum(NEXT_TYPES),
+        text: text(500),
+        date: isoDate.refine(Boolean, 'Нужна дата'),
+        time: hhmm.optional(),
+      })
+      .strict()
+      .optional(),
+    stage: z.enum(['pause', 'lost']).optional(),
+  })
+  .strict();
+export type CompleteStepInput = z.infer<typeof completeStepSchema>;
 
 export const leadListQuery = z.object({
   stage: z.enum(STAGES).optional(),
