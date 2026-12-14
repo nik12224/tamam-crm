@@ -8,10 +8,11 @@
 
 - **Хостинг:** Cloudflare Worker `tamam-crm` со статикой, адрес https://tamam-crm.tamam.workers.dev . Push в `main` = автодеплой (Workers Builds, `npx wrangler deploy`).
 - **`wrangler.jsonc`:** `run_worker_first: true` (все запросы идут через Worker, иначе статика отдаётся без авторизации), `html_handling: "none"`, D1 binding `DB` → база `tamam-crm` (id `bbbe75f6-b5e2-4c1d-8568-89f1c052a9a3`).
-- **`src/worker.js`:** вход по паролю + REST API.
+- **Бэкенд `src/server/` (Hono + TypeScript, DEVTAMAM-0029):** `index.ts` (вход, проверка cookie, статика), `routes/` (HTTP), `services/` (правила стадий и истории), `repositories/` (интерфейсы + реализация D1 в `repositories/d1`, SQL только там), `validation/` (zod), `domain/` (типы, стадии, формат старого UI).
   - `POST /api/login {password}`: сравнение с секретом `CRM_PASSWORD` (env, в коде нет), cookie `tamam_crm` = HMAC-SHA256(key=пароль, msg="tamam-crm-session-v1"), HttpOnly, Secure, SameSite=Lax, 30 дней.
   - `POST /api/logout`.
-  - `GET /api/leads|sites` → `[{id, data}]`; `PUT /api/leads|sites/:id` (upsert, тело = документ); `DELETE ...`.
+  - Старый API для `public/index.html` (без изменений формата): `GET /api/leads|sites` → `[{id, data}]`; `PUT /api/leads|sites/:id` (upsert, тело = документ); `DELETE ...`. Удалить после перехода на React.
+  - Новый API v2 (для React, zod, проверка Origin, ошибки `{error, details}`): `GET|POST /api/v2/leads` (`?stage=&q=`), `GET|PATCH|DELETE /api/v2/leads/:id`, `POST /api/v2/leads/bulk` (`stage` / `schedule` / `delete`), `GET /api/v2/leads/:id/history`, `POST /api/v2/leads/:id/notes`, `GET|POST /api/v2/sites`, `PATCH|DELETE /api/v2/sites/:id`. Стадии в v2 по новой воронке из 8: старые `sms4`, `warm`, `razbor` показываются как `wrote`, `replied`, `diag`, а при записи через v2 переводятся в базе с записью в историю.
   - Без входа доступны только `/login.html`, `/logo.png`, `/splash.gif`; страницы → 302 на `/login.html`, API → 401.
   - Таблицы создаются сами при первом запросе (`ensureSchema`).
 - **База (D1 / SQLite):** схема в `migrations/0001_init.sql`.
@@ -44,7 +45,8 @@
 ## Локальный запуск (текущая версия)
 
 ```bash
-npm i
+npm ci
 echo 'CRM_PASSWORD=test123' > .dev.vars
-npx wrangler dev --local     # http://localhost:8787, пароль test123, база локальная
+npm run dev          # http://localhost:8787, пароль test123, база локальная
+npm run typecheck    # проверка типов бэкенда
 ```

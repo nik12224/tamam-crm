@@ -1,0 +1,60 @@
+import { LEAD_TEXT_COLUMNS, LEAD_TEXT_FIELDS, type HistoryEntry, type LeadRecord } from '../../domain/lead';
+import { isDbStage } from '../../domain/stages';
+
+export type LeadRow = Record<string, string | number | null>;
+
+export function rowToLead(r: LeadRow): LeadRecord {
+  let extra: Record<string, unknown> = {};
+  try {
+    const parsed: unknown = JSON.parse(String(r.extra ?? '{}'));
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) extra = parsed as Record<string, unknown>;
+  } catch {
+    extra = {};
+  }
+  const text = Object.fromEntries(
+    LEAD_TEXT_FIELDS.map((f) => [f, String(r[LEAD_TEXT_COLUMNS[f]] ?? '')]),
+  ) as Record<(typeof LEAD_TEXT_FIELDS)[number], string>;
+  return {
+    ...text,
+    id: String(r.id),
+    stage: isDbStage(r.stage) ? r.stage : 'new',
+    textOnly: Boolean(r.text_only),
+    waitingSince: r.waiting_since ? Number(r.waiting_since) : null,
+    extra,
+    created: Number(r.created),
+    updated: Number(r.updated),
+  };
+}
+
+export function leadToRow(l: LeadRecord): LeadRow {
+  const row: LeadRow = {
+    id: l.id,
+    stage: l.stage,
+    text_only: l.textOnly ? 1 : 0,
+    waiting_since: l.waitingSince,
+    extra: JSON.stringify(l.extra),
+    created: l.created,
+    updated: l.updated,
+  };
+  for (const f of LEAD_TEXT_FIELDS) row[LEAD_TEXT_COLUMNS[f]] = l[f];
+  return row;
+}
+
+/** Колонки известны заранее (не из ввода), поэтому их можно подставлять в SQL. */
+export function upsertLeadStmt(db: D1Database, l: LeadRecord): D1PreparedStatement {
+  const row = leadToRow(l);
+  const cols = Object.keys(row);
+  const set = cols.filter((c) => c !== 'id' && c !== 'created').map((c) => `${c}=excluded.${c}`).join(',');
+  return db
+    .prepare(`INSERT INTO leads (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')}) ON CONFLICT(id) DO UPDATE SET ${set}`)
+    .bind(...cols.map((c) => row[c]));
+}
+
+/** Дописывает запись в конец истории лида (pos = max + 1). */
+export function appendHistoryStmt(db: D1Database, leadId: string, h: HistoryEntry): D1PreparedStatement {
+  return db
+    .prepare(
+      'INSERT INTO lead_history (lead_id, pos, at, text) SELECT ?, COALESCE(MAX(pos), -1) + 1, ?, ? FROM lead_history WHERE lead_id = ?',
+    )
+    .bind(leadId, h.at, h.text, leadId);
+}

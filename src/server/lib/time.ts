@@ -1,0 +1,21 @@
+export const DEFAULT_TZ = 'Asia/Baku';
+
+function parts(tz: string, now: Date, opts: Intl.DateTimeFormatOptions): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const p of new Intl.DateTimeFormat('en-GB', { timeZone: tz, hourCycle: 'h23', ...opts }).formatToParts(now)) {
+    out[p.type] = p.value;
+  }
+  return out;
+}
+
+/** Отметка для истории лида в формате старого интерфейса: «14.12 23:15». */
+export function historyStamp(tz: string, now = new Date()): string {
+  const p = parts(tz, now, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  return `${p.day}.${p.month} ${p.hour}:${p.minute}`;
+}
+
+/** «2026-12-14» превращает в «14.12» для текстов истории. */
+export function shortDate(isoDate: string): string {
+  const [, m, d] = isoDate.split('-');
+  return `${d}.${m}`;
+}
