@@ -1,0 +1,53 @@
+@use 'scale' as *;
+
+.Funnel {
+  &__row {
+    display: flex;
+    gap: 2px;
+    margin: 0 0 $sp-4;
+    padding: 0;
+    list-style: none;
+    overflow-x: auto;
+  }
+  // Стрелка: правый край выступает, левый вдавлен
+  &__step {
+    flex: 1 0 128px;
+    display: grid;
+    gap: $sp-0;
+    justify-items: start;
+    padding: $sp-3 $sp-5 $sp-3 $sp-6;
+    background: color-mix(in srgb, var(--funnel-color) 16%, var(--card));
+    border-top: 3px solid var(--funnel-color);
+    clip-path: polygon(
+      0 0,
+      calc(100% - 14px) 0,
+      100% 50%,
+      calc(100% - 14px) 100%,
+      0 100%,
+      14px 50%
+    );
+    &:first-child {
+      padding-left: $sp-4;
+      clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%);
+    }
+  }
+  &__name {
+    font-size: $fs-xs;
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  &__count {
+    font:
+      700 #{$fs-2xl} 'Inter Tight',
+      Inter,
+      sans-serif;
+    line-height: 1.1;
+  }
+  &__sum {
+    min-height: $sp-4;
+    font-size: $fs-xs;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}

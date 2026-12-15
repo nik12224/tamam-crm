@@ -1,0 +1,59 @@
+@use 'scale' as *;
+
+.DataCards {
+  &__card {
+    display: grid;
+    gap: $sp-3;
+    padding: $sp-5;
+    border: 1px solid var(--line);
+    border-radius: $r-4;
+    background: var(--card);
+    box-shadow: 0 1px 2px var(--shadow);
+  }
+  &__title {
+    margin: 0;
+    font-size: $fs-lg;
+  }
+  &__text {
+    margin: 0;
+    color: var(--muted);
+    font-size: $fs-md;
+    line-height: 1.5;
+  }
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $sp-2;
+  }
+  &__field {
+    display: grid;
+    gap: $sp-1;
+    > span:first-child {
+      font-size: $fs-xs;
+      font-weight: 600;
+      color: var(--muted);
+    }
+  }
+  &__area {
+    min-height: 120px;
+    font:
+      12px/1.4 ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      monospace;
+  }
+  &__sum {
+    margin: 0;
+    font-size: $fs-md;
+    font-weight: 600;
+  }
+  &__confirm {
+    display: grid;
+    gap: $sp-4;
+  }
+  @media (max-width: 760px) {
+    &__actions > * {
+      flex: 1;
+    }
+  }
+}

@@ -1,0 +1,17 @@
+.BoardCard {
+  &__root {
+    // палец: вертикальная прокрутка колонки работает, перетаскивание начинается после удержания
+    touch-action: manipulation;
+    outline: none;
+    &[data-draggable='true'] {
+      cursor: grab;
+    }
+    &[data-dragging='true'] {
+      opacity: 0.35;
+    }
+    &:focus-visible {
+      border-radius: 12px;
+      box-shadow: 0 0 0 2px var(--teal-strong);
+    }
+  }
+}

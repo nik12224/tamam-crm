@@ -1,0 +1,88 @@
+@use 'scale' as *;
+
+.Modal {
+  &__overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: var(--scrim);
+    animation: fade 0.18s;
+  }
+  &__box {
+    position: fixed;
+    z-index: 41;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    width: min(560px, calc(100vw - #{$sp-6}));
+    max-height: min(86vh, 760px);
+    overflow: hidden;
+    border-radius: $r-5;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    box-shadow: 0 24px 64px var(--shadow);
+    animation: pop 0.18s ease-out;
+  }
+  &__sm {
+    width: min(420px, calc(100vw - #{$sp-6}));
+  }
+  // Стекло: плотная «простыня» цвета темы, чтобы поля и текст читались
+  &__box:global(.lg-host)::before {
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+  }
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $sp-3;
+    padding: $sp-4 $sp-4 $sp-3 $sp-6;
+  }
+  &__title {
+    font-size: $fs-xl;
+    line-height: 1.2;
+  }
+  &__body {
+    overflow-y: auto;
+    padding: $sp-2 $sp-6 $sp-6;
+  }
+  @media (max-width: 760px) {
+    &__box,
+    &__sm {
+      top: auto;
+      bottom: 0;
+      left: 0;
+      width: 100vw;
+      max-height: 92vh;
+      transform: none;
+      border-width: 1px 0 0;
+      border-radius: $r-4 $r-4 0 0;
+      animation: sheet 0.22s ease-out;
+    }
+    &__head {
+      padding-left: $sp-4;
+    }
+    &__body {
+      padding: $sp-2 $sp-4 calc(#{$sp-6} + env(safe-area-inset-bottom));
+    }
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 8px)) scale(0.98);
+  }
+}
+@keyframes sheet {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}

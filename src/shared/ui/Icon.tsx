@@ -110,6 +110,7 @@ const PATHS = {
     </>
   ),
   down: <path d="m6 9 6 6 6-6" />,
+  download: <path d="M12 3v12M7 10l5 5 5-5M4 20h16" />,
   arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
   note: <path d="M12 20h9M16.5 3.5a2.100 2.100 0 0 1 3 3L7 19l-4 1 1-4z" />,
   external: (

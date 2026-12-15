@@ -9,10 +9,16 @@ import { SCROLL_SHADOW_PX } from '../config/ui';
 export default function PageHeader({
   title,
   sub,
+  searchLabel = 'Найти лида',
+  search = true,
   children,
 }: {
   title: string;
   sub?: string;
+  /** Подпись и подсказка поля поиска. */
+  searchLabel?: string;
+  /** Показывать ли поле поиска (на экранах без списка оно не нужно). */
+  search?: boolean;
   children?: ReactNode;
 }) {
   const ref = useGlass<HTMLElement>({ type: 'rounded', radius: 26, blur: 2 });
@@ -58,19 +64,21 @@ export default function PageHeader({
         {sub && <div className={s.PageHeader__sub}>{sub}</div>}
       </div>
       <div className={s.PageHeader__spacer} />
-      <label className={s.PageHeader__search}>
-        <Icon name="search" size={16} />
-        <input
-          ref={input}
-          type="search"
-          placeholder="Найти лида"
-          aria-label="Найти лида"
-          maxLength={100}
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-        <kbd>⌘K</kbd>
-      </label>
+      {search && (
+        <label className={s.PageHeader__search}>
+          <Icon name="search" size={16} />
+          <input
+            ref={input}
+            type="search"
+            placeholder={searchLabel}
+            aria-label={searchLabel}
+            maxLength={100}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+          <kbd>⌘K</kbd>
+        </label>
+      )}
       {children && <div className={s.PageHeader__actions}>{children}</div>}
     </header>
   );

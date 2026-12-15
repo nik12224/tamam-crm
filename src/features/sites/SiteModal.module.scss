@@ -1,0 +1,37 @@
+@use 'scale' as *;
+
+.SiteModal {
+  &__form {
+    display: grid;
+    gap: $sp-4;
+  }
+  &__field {
+    display: grid;
+    gap: $sp-1;
+    min-width: 0;
+    > span:first-child {
+      font-size: $fs-xs;
+      font-weight: 600;
+      color: var(--muted);
+    }
+  }
+  &__row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: $sp-3;
+  }
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: $sp-2;
+    padding-top: $sp-2;
+  }
+  @media (max-width: 760px) {
+    &__row {
+      grid-template-columns: 1fr;
+    }
+    &__actions > * {
+      flex: 1;
+    }
+  }
+}
