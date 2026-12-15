@@ -1,0 +1,109 @@
+@use 'scale' as *;
+
+.BoardCardView {
+  &__card {
+    display: grid;
+    gap: $sp-1;
+    padding: $sp-3;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--line);
+    border-radius: $r-3;
+    background: var(--card);
+    box-shadow: 0 1px 2px var(--shadow);
+    transition:
+      box-shadow 0.15s,
+      transform 0.15s,
+      border-color 0.15s;
+    &:hover {
+      box-shadow: 0 6px 16px var(--shadow);
+      transform: translateY(-1px);
+    }
+    &[data-tone='overdue'] {
+      border-left-color: var(--red);
+    }
+    &[data-tone='today'] {
+      border-left-color: var(--teal-strong);
+    }
+    &[data-tone='amber'] {
+      border-left-color: var(--amber);
+    }
+    &[data-tone='warn'] {
+      border-left-color: var(--amber);
+    }
+    &[data-on='true'] {
+      border-color: var(--teal-strong);
+      background: var(--teal-bg);
+    }
+  }
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: $sp-2;
+    min-width: 0;
+  }
+  &__check {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    accent-color: var(--teal-strong);
+    cursor: pointer;
+  }
+  &__name {
+    min-width: 0;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font:
+      700 #{$fs-md} 'Inter Tight',
+      Inter,
+      sans-serif;
+    &:hover {
+      color: var(--teal-strong);
+    }
+  }
+  &__sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--muted);
+    font-size: $fs-xs;
+  }
+  &__step {
+    display: flex;
+    align-items: flex-start;
+    gap: $sp-2;
+    min-width: 0;
+    font-size: $fs-sm;
+    svg {
+      flex: none;
+      margin-top: $sp-0;
+      color: var(--muted);
+    }
+  }
+  &__text {
+    min-width: 0;
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+  &__due {
+    flex: none;
+    white-space: nowrap;
+    font-size: $fs-xs;
+    color: var(--muted);
+  }
+  &__card[data-tone='overdue'] &__due {
+    color: var(--red);
+  }
+  &__card[data-tone='today'] &__due {
+    color: var(--teal-strong);
+  }
+  &__card[data-tone='amber'] &__due,
+  &__card[data-tone='warn'] &__text {
+    color: var(--amber);
+  }
+  &__money {
+    font-size: $fs-sm;
+    font-weight: 700;
+  }
+}

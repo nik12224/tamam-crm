@@ -1,0 +1,129 @@
+@use 'scale' as *;
+
+.SiteCard {
+  &__card {
+    display: grid;
+    grid-template-columns: $tile-md 1fr auto;
+    gap: $sp-3;
+    align-items: start;
+    padding: $sp-3 $sp-4;
+    border: 1px solid var(--line);
+    border-radius: $r-3;
+    background: var(--card);
+    box-shadow: 0 1px 2px var(--shadow);
+    transition:
+      box-shadow 0.15s,
+      transform 0.15s;
+    &:hover {
+      box-shadow: 0 6px 16px var(--shadow);
+      transform: translateY(-1px);
+    }
+  }
+  &__tile {
+    display: grid;
+    place-items: center;
+    width: $tile-md;
+    height: $tile-md;
+    border-radius: $r-2;
+    background: var(--teal-bg);
+    color: var(--teal-strong);
+  }
+  &__main {
+    display: grid;
+    gap: $sp-1;
+    min-width: 0;
+  }
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: $sp-2;
+    min-width: 0;
+  }
+  &__title {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font:
+      700 #{$fs-md} 'Inter Tight',
+      Inter,
+      sans-serif;
+  }
+  &__kind {
+    flex: none;
+    padding: 0 $sp-2;
+    border-radius: $r-pill;
+    background: var(--chip);
+    color: var(--muted);
+    font-size: $fs-xs;
+    font-weight: 700;
+    line-height: 20px;
+    &[data-kind='demo'] {
+      background: var(--teal-bg);
+      color: var(--teal-strong);
+    }
+    &[data-kind='client'] {
+      background: color-mix(in srgb, var(--green) 16%, transparent);
+      color: var(--green);
+    }
+  }
+  &__sub {
+    color: var(--muted);
+    font-size: $fs-xs;
+  }
+  &__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $sp-2;
+  }
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: $sp-1;
+    max-width: 100%;
+    min-height: $h-sm;
+    padding: 0 $sp-3;
+    border-radius: $r-pill;
+    background: var(--chip);
+    font-size: $fs-xs;
+    font-weight: 600;
+    transition:
+      background-color 0.15s,
+      color 0.15s;
+    span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    &:hover {
+      background: var(--teal-bg);
+      color: var(--teal-strong);
+    }
+  }
+  &__bad {
+    color: var(--amber);
+    font-size: $fs-xs;
+    overflow-wrap: anywhere;
+  }
+  &__note {
+    margin: 0;
+    color: var(--muted);
+    font-size: $fs-sm;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+  &__actions {
+    display: flex;
+    gap: $sp-1;
+  }
+  @media (max-width: 760px) {
+    &__card {
+      grid-template-columns: $tile-md 1fr;
+    }
+    &__actions {
+      grid-column: 1 / -1;
+      justify-content: flex-end;
+    }
+  }
+}

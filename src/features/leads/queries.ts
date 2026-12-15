@@ -5,6 +5,7 @@ import type {
   TCompleteStepInput,
   IHistoryItem,
   TLeadDto,
+  LeadCreate,
   LeadPatch,
   TStage,
 } from '../../shared/api/types';
@@ -114,6 +115,20 @@ export function useCompleteStep() {
     onSuccess: ({ lead, history }) => {
       replaceLead(qc, lead);
       qc.setQueryData(leadKeys.history(lead.id), history);
+    },
+    onError: (err) => toast.show(err.message),
+  });
+}
+
+/** Новый лид. Ответ сервера сразу кладём в кеш. */
+export function useCreateLead() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: LeadCreate) =>
+      api<{ lead: TLeadDto }>('/api/v2/leads', { method: 'POST', body: input }).then((r) => r.lead),
+    onSuccess: (lead) => {
+      qc.setQueryData<TLeadDto[]>(leadKeys.list(), (old) => (old ? [lead, ...old] : [lead]));
+      void qc.invalidateQueries({ queryKey: leadKeys.list() });
     },
     onError: (err) => toast.show(err.message),
   });

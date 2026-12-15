@@ -34,3 +34,11 @@ export const TOAST_WITH_ACTION_MS = 9000;
 export const GLASS_FOLLOW_MS = 450;
 /** Ширина экрана, с которой панель лида плавает стеклом справа. Уже: полноэкранный лист. */
 export const PANEL_GLASS_MIN_WIDTH = 761;
+/** Импорт: файл и вставленный текст не больше этих размеров. */
+export const MAX_IMPORT_FILE_BYTES = 20_000_000;
+export const MAX_IMPORT_TEXT_CHARS = 20_000_000;
+
+/** Перетаскивание карточек: мышь начинает после сдвига, палец после удержания (иначе не прокрутить). */
+export const MOUSE_DRAG_DISTANCE_PX = 6;
+export const TOUCH_DRAG_DELAY_MS = 250;
+export const TOUCH_DRAG_TOLERANCE_PX = 8;

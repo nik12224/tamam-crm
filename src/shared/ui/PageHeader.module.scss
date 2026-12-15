@@ -42,7 +42,8 @@
     display: flex;
     align-items: center;
     gap: $sp-2;
-    width: 300px;
+    flex: 0 1 300px;
+    min-width: 140px;
     height: $tile-md;
     padding: 0 $sp-4;
     border-radius: $r-pill;
@@ -69,19 +70,38 @@
   }
   &__actions {
     display: flex;
+    flex: none;
+    align-items: center;
     gap: $sp-2;
   }
   @media (max-width: 760px) {
+    // телефон: заголовок, ниже действия, ещё ниже поиск на всю ширину; шапка не липнет
     &__top {
-      top: $sp-2;
+      position: relative;
+      top: 0;
+      flex-wrap: wrap;
+      gap: $sp-2;
       margin: 0 (-$sp-2) $sp-4;
-      padding: $sp-2 $sp-2 $sp-2 $sp-4;
+      padding: $sp-3 $sp-3 $sp-3 $sp-4;
     }
-    &__title h1 {
-      font-size: $fs-3xl;
+    &__title {
+      flex: 1 1 100%;
+    }
+    &__spacer {
+      display: none;
+    }
+    &__actions {
+      flex: 1 1 100%;
+      order: 2;
+      justify-content: space-between;
     }
     &__search {
-      display: none;
+      flex: 1 1 100%;
+      order: 3;
+      min-width: 0;
+      kbd {
+        display: none;
+      }
     }
   }
 }

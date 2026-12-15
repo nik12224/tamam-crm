@@ -1,0 +1,23 @@
+@use 'scale' as *;
+
+.DeleteSiteDialog {
+  &__box {
+    display: grid;
+    gap: $sp-4;
+  }
+  &__text {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: $sp-2;
+  }
+  @media (max-width: 760px) {
+    &__actions > * {
+      flex: 1;
+    }
+  }
+}

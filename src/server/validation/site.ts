@@ -6,7 +6,11 @@ import { LIMITS } from '../config/limits';
 const siteFields = {
   title: text(LIMITS.TITLE),
   kind: z.enum(SITE_KINDS),
-  url: text(LIMITS.MEDIUM),
+  // адрес: пусто или https (http поднимает клиент); javascript: и подобные не принимаем
+  url: text(LIMITS.MEDIUM).refine(
+    (v) => v === '' || /^https?:\/\//i.test(v),
+    'Адрес должен начинаться с https://',
+  ),
   city: text(LIMITS.SHORT),
   niche: text(LIMITS.SHORT),
   note: text(LIMITS.MEDIUM),

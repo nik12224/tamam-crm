@@ -148,6 +148,8 @@
   }
   &__seg button {
     min-height: $h-md;
+    padding: 0 $sp-3;
+    white-space: nowrap;
     border-radius: $r-2;
     font-weight: 500;
     color: var(--muted);

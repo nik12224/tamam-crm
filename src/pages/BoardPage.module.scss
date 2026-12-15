@@ -1,0 +1,14 @@
+@use 'scale' as *;
+
+.BoardPage {
+  &__scroll {
+    display: flex;
+    // колонки одной высоты: бросить карточку можно в любое место колонки
+    align-items: stretch;
+    gap: $sp-3;
+    margin: 0 (-$sp-4);
+    padding: 0 $sp-4 $sp-6;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+  }
+}

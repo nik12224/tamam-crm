@@ -5,6 +5,7 @@ export type { TStage } from '../../server/domain/stages';
 export type { TNextOwner, TNextType } from '../../server/domain/nextAction';
 export type { IHistoryItem } from '../../server/domain/lead';
 export type {
+  TLeadCreateInput as LeadCreate,
   TLeadPatchInput as LeadPatch,
   TCompleteStepInput,
 } from '../../server/validation/lead';

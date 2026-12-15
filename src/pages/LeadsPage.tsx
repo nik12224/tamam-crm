@@ -2,13 +2,14 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import { matchLead } from '../features/leads/filter';
 import { useLeads } from '../features/leads/queries';
-import { agoLabel, dueKey, dueLabel, isOpen, silentLabel, stepState } from '../features/leads/step';
+import { agoLabel, dueKey, isOpen } from '../features/leads/step';
+import { stepCell } from '../features/leads/stepCell';
 import { useOpenLead } from '../features/leads/useOpenLead';
 import { useSelection } from '../features/leads/useSelection';
 import BulkBar from '../features/leads/ui/BulkBar';
 import StageBadge from '../features/leads/ui/StageBadge';
-import { NEXT_TYPE_ICONS, NEXT_TYPE_LABELS } from '../features/leads/ui/stepMeta';
-import type { TLeadDto, TStage } from '../shared/api/types';
+import { NEXT_TYPE_ICONS } from '../features/leads/ui/stepMeta';
+import type { TStage } from '../shared/api/types';
 import { STAGES, STAGE_COLORS, STAGE_SHORT } from '../shared/config/stages';
 import Icon from '../shared/ui/Icon';
 import PageHeader from '../shared/ui/PageHeader';
@@ -20,15 +21,6 @@ type TStageFilter = 'active' | TStage;
 type TOwner = 'all' | 'me' | 'client';
 
 const isStage = (v: string | null): v is TStage => !!v && (STAGES as readonly string[]).includes(v);
-
-function stepCell(l: TLeadDto) {
-  if (!isOpen(l)) return { text: '', label: '', tone: 'none' };
-  if (!l.nextDate && l.nextActionOwner !== 'client')
-    return { text: 'Нет шага', label: '', tone: 'warn' };
-  const tone = l.nextActionOwner === 'client' ? 'amber' : stepState(l);
-  const label = l.nextActionOwner === 'client' ? silentLabel(l) : dueLabel(l);
-  return { text: l.next || NEXT_TYPE_LABELS[l.nextActionType], label, tone };
-}
 
 export default function LeadsPage() {
   const { data, isPending, isError, error, refetch } = useLeads();

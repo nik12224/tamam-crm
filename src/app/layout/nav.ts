@@ -17,6 +17,9 @@ export const NAV: INavItem[] = [
   { to: '/sites', label: 'Сайты и демо', icon: 'sites' },
 ];
 
+/** Служебные разделы: в меню слева внизу и на экране «Ещё» на телефоне. */
+export const EXTRA_NAV: INavItem[] = [{ to: '/data', label: 'Данные', icon: 'download' }];
+
 /** Нижняя панель телефона: 4 раздела и «+» посередине. */
 export const TABS: INavItem[] = [
   NAV[0]!,

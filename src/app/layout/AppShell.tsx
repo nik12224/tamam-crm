@@ -2,12 +2,13 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import { leadCounters } from '../../features/leads/today';
 import { useLeads } from '../../features/leads/queries';
+import { useNewLead } from '../../features/leads/useNewLead';
 import { useTheme, type TThemeMode } from '../../features/theme/useTheme';
 import Icon from '../../shared/ui/Icon';
 import ToastHost from '../../shared/ui/ToastHost';
 import { requestGlassSnapshot, useGlass } from '../../shared/ui/glass';
 import s from './AppShell.module.scss';
-import { NAV, TABS } from './nav';
+import { EXTRA_NAV, NAV, TABS } from './nav';
 
 const THEMES: [TThemeMode, string, 'auto' | 'sun' | 'moon'][] = [
   ['auto', 'Авто', 'auto'],
@@ -42,6 +43,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const counts = leadCounters(leads);
   const tabRef = useGlass<HTMLElement>({ type: 'pill', blur: 2 });
   const { pathname } = useLocation();
+  const { openNew } = useNewLead();
 
   // новый экран или новые данные: стекло обновляет снимок того, что под ним
   useEffect(() => {
@@ -57,6 +59,10 @@ export default function AppShell({ children }: { children: ReactNode }) {
           <i>T</i>
           <span className={s.AppShell__label}>Tamam CRM</span>
         </div>
+        <button type="button" className={s.AppShell__create} onClick={openNew} title="Новый лид">
+          <Icon name="plus" size={18} />
+          <span className={s.AppShell__label}>Новый лид</span>
+        </button>
         <nav>
           {NAV.map((n) => (
             <NavLink
@@ -75,6 +81,17 @@ export default function AppShell({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className={s.AppShell__foot}>
+          {EXTRA_NAV.map((n) => (
+            <NavLink
+              key={n.to}
+              to={n.to}
+              title={n.label}
+              className={({ isActive }) => `${s.AppShell__nav} ${isActive ? s.AppShell__on : ''}`}
+            >
+              <Icon name={n.icon} />
+              <span className={s.AppShell__label}>{n.label}</span>
+            </NavLink>
+          ))}
           <div className={s.AppShell__theme} role="group" aria-label="Тема">
             {THEMES.map(([m, label, icon]) => (
               <button
@@ -120,8 +137,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
           type="button"
           className={s.AppShell__add}
           aria-label="Новый лид"
-          title="Новый лид (Этап 3)"
-          disabled
+          title="Новый лид"
+          onClick={openNew}
         >
           <Icon name="plus" size={24} />
         </button>

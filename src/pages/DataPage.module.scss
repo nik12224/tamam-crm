@@ -1,0 +1,9 @@
+@use 'scale' as *;
+
+.DataPage {
+  &__grid {
+    display: grid;
+    gap: $sp-4;
+    max-width: 720px;
+  }
+}

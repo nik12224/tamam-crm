@@ -1,0 +1,24 @@
+@use 'scale' as *;
+
+.SitesPage {
+  &__filter {
+    width: fit-content;
+    max-width: 100%;
+    margin-bottom: $sp-4;
+    overflow-x: auto;
+    button {
+      display: inline-flex;
+      align-items: center;
+      gap: $sp-1;
+    }
+  }
+  &__count {
+    color: var(--muted);
+    font-size: $fs-xs;
+    font-weight: 700;
+  }
+  &__list {
+    display: grid;
+    gap: $sp-3;
+  }
+}
