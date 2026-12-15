@@ -409,6 +409,41 @@
     display: grid;
     gap: $sp-2;
   }
+  &__numbers {
+    display: grid;
+    gap: $sp-2;
+    margin-top: $sp-2;
+  }
+  &__numberList {
+    display: grid;
+    gap: $sp-2;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  &__number {
+    display: grid;
+    gap: $sp-2;
+    padding: $sp-3;
+    border-radius: $r-3;
+    border: 1px solid var(--line);
+    background: var(--card);
+  }
+  &__numberText {
+    display: grid;
+    gap: $sp-0;
+    min-width: 0;
+    span {
+      color: var(--muted);
+      font-size: $fs-sm;
+    }
+  }
+  &__numberBtns {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $sp-2;
+  }
   &__addField,
   &__addLink {
     display: grid;
@@ -478,6 +513,25 @@
       animation: up 0.22s ease-out;
     }
     // Кнопки шага: «Готово» на всю ширину, остальные поровну под ней
+    &__head {
+      padding: $sp-3 $sp-4 $sp-2;
+      padding-top: calc(#{$sp-3} + env(safe-area-inset-top));
+    }
+    &__stages {
+      padding: $sp-1 $sp-4 $sp-2;
+    }
+    // Контакты: номер строкой, под ним кнопки в сетке по две
+    &__contacts {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      padding: 0 $sp-4 $sp-3;
+    }
+    &__contacts > strong {
+      grid-column: 1 / -1;
+    }
+    &__scroll {
+      padding: 0 $sp-4 calc(#{$sp-8} + env(safe-area-inset-bottom));
+    }
     &__stepBtns {
       display: grid;
       grid-template-columns: 1fr 1fr;

@@ -6,7 +6,7 @@ import DonePopover from './DonePopover';
 import CopyButton from './CopyButton';
 import StageBadge from './StageBadge';
 import WaButton from './WaButton';
-import { NEXT_TYPE_ICONS, NEXT_TYPE_LABELS } from './stepMeta';
+import { stepIcon, stepLabel } from './stepMeta';
 import s from './LeadRow.module.scss';
 
 export type TRowMode = 'today' | 'waiting' | 'nostep';
@@ -32,11 +32,8 @@ export default function LeadRow({
   const tone = mode === 'waiting' ? 'amber' : mode === 'nostep' ? 'none' : state;
   const status =
     mode === 'waiting' ? silentLabel(lead) : mode === 'nostep' ? 'нет шага' : dueLabel(lead);
-  const icon = mode === 'nostep' ? 'alert' : NEXT_TYPE_ICONS[lead.nextActionType];
-  const what =
-    mode === 'nostep'
-      ? 'Следующий шаг не задан'
-      : lead.next || NEXT_TYPE_LABELS[lead.nextActionType];
+  const icon = mode === 'nostep' ? 'alert' : stepIcon(lead);
+  const what = mode === 'nostep' ? 'Следующий шаг не задан' : lead.next || stepLabel(lead);
 
   return (
     <div
@@ -77,7 +74,7 @@ export default function LeadRow({
           {lead.city && <span className={s.LeadRow__city}>{lead.city}</span>}
         </div>
         <div className={s.LeadRow__what}>
-          {mode !== 'nostep' && <b>{NEXT_TYPE_LABELS[lead.nextActionType]}</b>}
+          {mode !== 'nostep' && <b>{stepLabel(lead)}</b>}
           {mode !== 'nostep' && lead.next ? ' · ' : ''}
           {mode === 'nostep' ? what : lead.next}
         </div>

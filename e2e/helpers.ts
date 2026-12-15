@@ -35,9 +35,21 @@ export async function createLead(page: Page, lead: ILeadSeed): Promise<string> {
   return ((await res.json()) as { lead: { id: string } }).lead.id;
 }
 
-export async function getLead(page: Page, id: string) {
+export interface ILeadView {
+  id: string;
+  name: string;
+  stage: string;
+  phone: string;
+  phones: { main: string; wa: string };
+  extra: Record<string, unknown>;
+  next: string;
+  nextActionOwner: string;
+  nextActionType: string;
+}
+
+export async function getLead(page: Page, id: string): Promise<ILeadView> {
   const res = await page.request.get(`/api/v2/leads/${id}`);
-  return ((await res.json()) as { lead: Record<string, unknown> }).lead;
+  return ((await res.json()) as { lead: ILeadView }).lead;
 }
 
 export async function history(page: Page, id: string): Promise<string[]> {

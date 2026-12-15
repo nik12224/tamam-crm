@@ -6,6 +6,7 @@ import {
   formatPhone,
   isCompletePhone,
   replacePhones,
+  waHref,
   waLink,
 } from './phone';
 
@@ -94,6 +95,21 @@ describe('replacePhones', () => {
   });
   it('очистка обоих номеров оставляет только приписку', () => {
     expect(replacePhones('+7 900 111-22-33 директор', '', '')).toBe('директор');
+  });
+});
+
+describe('waHref', () => {
+  it('на телефоне всегда wa.me: приложение откроется само', () => {
+    expect(waHref('79001234567', 'app', true)).toBe('https://wa.me/79001234567');
+    expect(waHref('79001234567', 'web', true)).toBe('https://wa.me/79001234567');
+  });
+  it('на компьютере приложение открывается по протоколу, без страницы-вопроса', () => {
+    expect(waHref('79001234567', 'app', false)).toBe('whatsapp://send?phone=79001234567');
+  });
+  it('на компьютере веб-версия сразу открывает чат', () => {
+    expect(waHref('79001234567', 'web', false)).toBe(
+      'https://web.whatsapp.com/send?phone=79001234567',
+    );
   });
 });
 

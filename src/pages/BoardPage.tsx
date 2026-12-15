@@ -2,7 +2,6 @@ import {
   DndContext,
   DragOverlay,
   KeyboardSensor,
-  PointerSensor,
   TouchSensor,
   pointerWithin,
   useSensor,
@@ -13,6 +12,7 @@ import {
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import BoardCardView from '../features/board/BoardCardView';
+import MousePointerSensor from '../features/board/MousePointerSensor';
 import BoardColumn from '../features/board/BoardColumn';
 import Funnel from '../features/board/Funnel';
 import { dueColumns, stageColumns, type TBoardView } from '../features/board/columns';
@@ -53,7 +53,8 @@ export default function BoardPage() {
   const patch = usePatchLead();
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: MOUSE_DRAG_DISTANCE_PX } }),
+    // Мышь и палец разделены: палец берёт карточку только долгим нажатием, иначе свайп листает колонки
+    useSensor(MousePointerSensor, { activationConstraint: { distance: MOUSE_DRAG_DISTANCE_PX } }),
     useSensor(TouchSensor, {
       activationConstraint: { delay: TOUCH_DRAG_DELAY_MS, tolerance: TOUCH_DRAG_TOLERANCE_PX },
     }),

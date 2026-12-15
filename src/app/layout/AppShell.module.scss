@@ -5,6 +5,7 @@
     display: grid;
     grid-template-columns: 232px 1fr;
     min-height: 100vh;
+    min-height: 100dvh;
     transition: grid-template-columns 0.25s ease;
   }
   &__app#{&}__narrow {
@@ -14,6 +15,7 @@
     position: sticky;
     top: 0;
     height: 100vh;
+    height: 100dvh;
     display: flex;
     flex-direction: column;
     gap: $sp-1;

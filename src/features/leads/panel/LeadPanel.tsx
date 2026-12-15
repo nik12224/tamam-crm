@@ -1,6 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import * as Popover from '@radix-ui/react-popover';
 import * as Tabs from '@radix-ui/react-tabs';
+import { useState } from 'react';
 import { useLeads, usePatchLead } from '../queries';
 import { initials } from '../step';
 import { useOpenLead } from '../useOpenLead';
@@ -13,6 +14,7 @@ import { telegramHref } from '../../../shared/lib/links';
 import Button, { ui } from '../../../shared/ui/Button';
 import Icon from '../../../shared/ui/Icon';
 import CopyButton from '../ui/CopyButton';
+import LeadEditDialog from '../ui/LeadEditDialog';
 import WaButton from '../ui/WaButton';
 import AboutTab from './AboutTab';
 import PanelContent from './PanelContent';
@@ -27,6 +29,7 @@ export default function LeadPanel() {
   const { data, isPending } = useLeads();
   const { data: sites } = useSites();
   const patch = usePatchLead();
+  const [editing, setEditing] = useState(false);
   const lead = openId ? data?.find((l) => l.id === openId) : undefined;
   const sitesCount = (sites ?? []).filter((x) => x.leadId === openId).length;
   const tg = lead ? telegramHref(lead.links) : null;
@@ -66,10 +69,25 @@ export default function LeadPanel() {
                 <div className={s.LeadPanel__headText}>
                   <Dialog.Title>{lead.name || 'Без имени'}</Dialog.Title>
                   <div className={s.LeadPanel__muted}>
-                    {[lead.city, lead.niche].filter(Boolean).join(' · ')}
-                    {lead.created ? ` · в CRM с ${dayMonth(isoOf(new Date(lead.created)))}` : ''}
+                    {[
+                      lead.city,
+                      lead.niche,
+                      lead.created && `в CRM с ${dayMonth(isoOf(new Date(lead.created)))}`,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </div>
                 </div>
+                <Button
+                  icon
+                  variant="soft"
+                  aria-label="Изменить лида"
+                  title="Изменить лида"
+                  onClick={() => setEditing(true)}
+                >
+                  <Icon name="edit" size={18} />
+                </Button>
+                <LeadEditDialog lead={lead} open={editing} onOpenChange={setEditing} />
                 <Dialog.Close asChild>
                   <Button icon variant="soft" aria-label="Закрыть карточку">
                     <Icon name="close" size={18} />

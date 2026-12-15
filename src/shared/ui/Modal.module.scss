@@ -18,6 +18,7 @@
     flex-direction: column;
     width: min(560px, calc(100vw - #{$sp-6}));
     max-height: min(86vh, 760px);
+    max-height: min(86dvh, 760px);
     overflow: hidden;
     border-radius: $r-5;
     border: 1px solid var(--line);
@@ -54,7 +55,8 @@
       bottom: 0;
       left: 0;
       width: 100vw;
-      max-height: 92vh;
+      max-height: calc(100vh - #{$sp-6});
+      max-height: calc(100dvh - #{$sp-6} - env(safe-area-inset-top));
       transform: none;
       border-width: 1px 0 0;
       border-radius: $r-4 $r-4 0 0;

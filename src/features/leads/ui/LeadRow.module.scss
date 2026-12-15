@@ -138,8 +138,13 @@
       grid-column: 1 / 3;
       grid-row: 2;
       align-self: center;
+      min-width: 0;
       text-align: left;
       font-size: $fs-sm;
+      line-height: 1.25;
+      // на узком экране (360) срок переносится на вторую строку и не заезжает под кнопки
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
     &__actions {
       grid-column: 3;

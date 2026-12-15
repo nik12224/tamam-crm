@@ -9,7 +9,7 @@ import { useSelectMode } from '../features/leads/useSelectMode';
 import BulkBar from '../features/leads/ui/BulkBar';
 import SelectModeButton from '../features/leads/ui/SelectModeButton';
 import LeadRow, { type TRowMode } from '../features/leads/ui/LeadRow';
-import { NEXT_TYPE_LABELS } from '../features/leads/ui/stepMeta';
+import { stepLabel } from '../features/leads/ui/stepMeta';
 import type { TLeadDto } from '../shared/api/types';
 import { ACTIVE_STAGES, STAGE_COLORS, STAGE_SHORT } from '../shared/config/stages';
 import { longToday } from '../shared/lib/date';
@@ -178,7 +178,7 @@ export default function TodayPage() {
                   </small>
                   <b>{l.name}</b>
                   <span>
-                    {NEXT_TYPE_LABELS[l.nextActionType]}
+                    {stepLabel(l)}
                     {l.next ? ` · ${l.next}` : ''}
                   </span>
                 </button>

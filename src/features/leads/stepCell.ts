@@ -1,6 +1,6 @@
 import type { TLeadDto } from '../../shared/api/types';
 import { dueLabel, isOpen, silentLabel, stepState } from './step';
-import { NEXT_TYPE_LABELS } from './ui/stepMeta';
+import { stepLabel } from './ui/stepMeta';
 
 export type TStepTone = 'none' | 'warn' | 'amber' | 'overdue' | 'today' | 'later';
 
@@ -11,5 +11,5 @@ export function stepCell(l: TLeadDto): { text: string; label: string; tone: TSte
     return { text: 'Нет шага', label: '', tone: 'warn' };
   const tone = l.nextActionOwner === 'client' ? 'amber' : stepState(l);
   const label = l.nextActionOwner === 'client' ? silentLabel(l) : dueLabel(l);
-  return { text: l.next || NEXT_TYPE_LABELS[l.nextActionType], label, tone };
+  return { text: l.next || stepLabel(l), label, tone };
 }

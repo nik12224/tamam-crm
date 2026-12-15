@@ -5,6 +5,7 @@ import { formatPhone, isCompletePhone, replacePhones } from '../../../shared/lib
 import { linkInfo, safeHref } from '../../../shared/lib/links';
 import Button, { ui } from '../../../shared/ui/Button';
 import Icon from '../../../shared/ui/Icon';
+import ContactsList from './ContactsList';
 import PhoneField from '../../../shared/ui/PhoneField';
 import { toast } from '../../../shared/ui/toast';
 import { usePatchLead } from '../queries';
@@ -168,6 +169,7 @@ export default function AboutTab({ lead }: { lead: TLeadDto }) {
     >
       <Section value="contacts" title="Контакты">
         <PhoneEdit lead={lead} onSave={(phone) => save({ phone })} />
+        <ContactsList lead={lead} onSave={save} />
         <InlineField
           label="Город"
           value={lead.city}

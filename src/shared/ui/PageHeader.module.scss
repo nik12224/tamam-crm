@@ -75,10 +75,10 @@
     gap: $sp-2;
   }
   @media (max-width: 760px) {
-    // телефон: заголовок, ниже действия, ещё ниже поиск на всю ширину; шапка не липнет
+    // телефон: заголовок, ниже действия, ниже поиск. При прокрутке шапка липнет и сжимается
+    // до одной строки: короткий заголовок и поиск, действия прячутся
     &__top {
-      position: relative;
-      top: 0;
+      top: calc(#{$sp-2} + env(safe-area-inset-top));
       flex-wrap: wrap;
       gap: $sp-2;
       margin: 0 (-$sp-2) $sp-4;
@@ -102,6 +102,23 @@
       kbd {
         display: none;
       }
+    }
+    &__scrolled {
+      flex-wrap: nowrap;
+      align-items: center;
+      min-height: 0;
+      padding: $sp-2 $sp-3 $sp-2 $sp-4;
+    }
+    &__scrolled &__title {
+      flex: none;
+    }
+    &__scrolled &__actions {
+      display: none;
+    }
+    &__scrolled &__search {
+      flex: 1 1 0;
+      order: 0;
+      height: $tile-sm;
     }
   }
 }

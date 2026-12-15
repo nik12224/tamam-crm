@@ -1,7 +1,7 @@
 import type { TLeadDto } from '../../shared/api/types';
 import Icon from '../../shared/ui/Icon';
 import { stepCell } from '../leads/stepCell';
-import { NEXT_TYPE_ICONS } from '../leads/ui/stepMeta';
+import { stepIcon } from '../leads/ui/stepMeta';
 import { formatMoney } from './money';
 import { leadAmount } from './columns';
 import s from './BoardCardView.module.scss';
@@ -45,7 +45,7 @@ export default function BoardCardView({
       {sub && <div className={s.BoardCardView__sub}>{sub}</div>}
       {cell.text && (
         <div className={s.BoardCardView__step}>
-          <Icon name={NEXT_TYPE_ICONS[lead.nextActionType]} size={14} />
+          <Icon name={stepIcon(lead)} size={14} />
           <span className={s.BoardCardView__text}>{cell.text}</span>
           {cell.label && <b className={s.BoardCardView__due}>{cell.label}</b>}
         </div>

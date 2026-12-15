@@ -10,6 +10,10 @@
     flex-wrap: wrap;
     gap: $sp-2;
   }
+  &__hint {
+    color: var(--muted);
+    font-size: $fs-sm;
+  }
   &__time {
     display: flex;
     align-items: center;

@@ -6,8 +6,22 @@
     flex-wrap: wrap;
     gap: $sp-2;
     margin-bottom: $sp-3;
+    // телефон: одна лента, которую можно листать пальцем, а не четыре строки
+    @media (max-width: 760px) {
+      flex-wrap: nowrap;
+      margin-inline: (-$sp-2);
+      padding-inline: $sp-2;
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      scrollbar-width: none;
+      &::-webkit-scrollbar {
+        display: none;
+      }
+    }
   }
   &__pill {
+    flex: none;
+    scroll-snap-align: start;
     display: inline-flex;
     align-items: center;
     gap: $sp-2;
