@@ -2,6 +2,10 @@
   // Tamam CRM: Worker + статика + база D1
   "name": "tamam-crm",
   "main": "src/server/index.ts",
+  // Сборка React в public/app при каждом деплое (папка в .gitignore, без сборки /app пустой)
+  "build": {
+    "command": "npm run build",
+  },
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./public",
