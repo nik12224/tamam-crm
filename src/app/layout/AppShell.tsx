@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import { leadCounters } from '../../features/leads/today';
+import { useMe } from '../../features/auth/queries';
 import { useLeads } from '../../features/leads/queries';
 import { useNewLead } from '../../features/leads/useNewLead';
 import { useTheme, type TThemeMode } from '../../features/theme/useTheme';
@@ -38,6 +39,7 @@ function useNarrowMenu() {
 
 export default function AppShell({ children }: { children: ReactNode }) {
   const { narrow, toggle } = useNarrowMenu();
+  const me = useMe();
   const { mode, setMode } = useTheme();
   const { data: leads = [] } = useLeads();
   const counts = leadCounters(leads);
@@ -119,7 +121,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             <i>
               <Icon name="user" size={15} />
             </i>
-            <span className={s.AppShell__label}>Заур</span>
+            <span className={s.AppShell__label}>{me.data?.login ?? ''}</span>
           </div>
         </div>
       </aside>

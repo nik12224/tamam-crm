@@ -1,7 +1,7 @@
 /**
  * Контракты слоя данных. HTTP-роуты знают только эти интерфейсы, а не SQL.
- * Сейчас реализация на D1 (repositories/d1). Позже можно добавить PostgreSQL
- * (Яндекс Облако) и фильтр по workspace_id, не трогая роуты.
+ * Сейчас реализация на D1 (repositories/d1). Каждый экземпляр создаётся для одного владельца
+ * (ownerId) и видит только его данные: роуты фильтр по владельцу не пишут.
  */
 import type { IHistoryEntry, IHistoryItem, TLeadRecord } from '../domain/lead';
 import type { ISiteRecord } from '../domain/site';
@@ -25,6 +25,8 @@ export interface ILeadRepository {
   get(id: string): Promise<TLeadRecord | null>;
   getMany(ids: readonly string[]): Promise<TLeadRecord[]>;
   exists(id: string): Promise<boolean>;
+  /** Запись с таким id уже есть, но она чужая (или без владельца). */
+  takenByOther(id: string): Promise<boolean>;
   /** Новый лид и первые записи истории. */
   create(change: ILeadChange): Promise<void>;
   /** Сохраняет записи целиком и дописывает историю, всё в одной транзакции. */
@@ -44,6 +46,7 @@ export interface IHistoryRepository {
 export interface ISiteRepository {
   list(): Promise<ISiteRecord[]>;
   get(id: string): Promise<ISiteRecord | null>;
+  takenByOther(id: string): Promise<boolean>;
   upsert(site: ISiteRecord): Promise<void>;
   delete(id: string): Promise<void>;
 }

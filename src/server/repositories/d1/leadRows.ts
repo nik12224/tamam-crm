@@ -53,30 +53,42 @@ export function leadToRow(l: TLeadRecord): TLeadRow {
   return row;
 }
 
-/** Колонки известны заранее (не из ввода), поэтому их можно подставлять в SQL. */
-export function upsertLeadStmt(db: D1Database, l: TLeadRecord): D1PreparedStatement {
-  const row = leadToRow(l);
+/**
+ * Колонки известны заранее (не из ввода), поэтому их можно подставлять в SQL.
+ * Лид всегда пишется с владельцем. Если запись с таким id уже есть у другого человека,
+ * обновление её не затрагивает (условие WHERE в конце), чужой лид перезаписать нельзя.
+ */
+export function upsertLeadStmt(
+  db: D1Database,
+  l: TLeadRecord,
+  ownerId: string,
+): D1PreparedStatement {
+  const row: TLeadRow = { ...leadToRow(l), owner_id: ownerId };
   const cols = Object.keys(row);
   const set = cols
-    .filter((c) => c !== 'id' && c !== 'created')
+    .filter((c) => c !== 'id' && c !== 'created' && c !== 'owner_id')
     .map((c) => `${c}=excluded.${c}`)
     .join(',');
   return db
     .prepare(
-      `INSERT INTO leads (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')}) ON CONFLICT(id) DO UPDATE SET ${set}`,
+      `INSERT INTO leads (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})
+       ON CONFLICT(id) DO UPDATE SET ${set} WHERE leads.owner_id = excluded.owner_id`,
     )
     .bind(...cols.map((c) => row[c]));
 }
 
-/** Дописывает запись в конец истории лида (pos = max + 1). */
+/** Дописывает запись в конец истории лида (pos = max + 1), только если лид принадлежит этому человеку. */
 export function appendHistoryStmt(
   db: D1Database,
   leadId: string,
   h: IHistoryEntry,
+  ownerId: string,
 ): D1PreparedStatement {
   return db
     .prepare(
-      'INSERT INTO lead_history (lead_id, pos, at, text) SELECT ?, COALESCE(MAX(pos), -1) + 1, ?, ? FROM lead_history WHERE lead_id = ?',
+      `INSERT INTO lead_history (lead_id, pos, at, text)
+       SELECT l.id, COALESCE((SELECT MAX(pos) FROM lead_history WHERE lead_id = l.id), -1) + 1, ?, ?
+       FROM leads l WHERE l.id = ? AND l.owner_id = ?`,
     )
-    .bind(leadId, h.at, h.text, leadId);
+    .bind(h.at, h.text, leadId, ownerId);
 }

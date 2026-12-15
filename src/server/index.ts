@@ -1,19 +1,23 @@
 /**
  * Tamam CRM на Cloudflare: Hono + D1 + статика из public/.
- * Пароль только в секрете CRM_PASSWORD (Cloudflare: Worker, Settings, Variables and Secrets).
+ * Вход по логину и паролю, у каждого человека свои сессии и свои лиды (таблицы users, sessions, колонка owner_id).
+ * Секрет CRM_PASSWORD нужен один раз: им входит самый первый пользователь, пока в базе никого нет.
  *
  * /api/login, /api/logout   вход и выход
+ * /api/me, /api/me/password, /api/me/logout-all   о себе, смена пароля, выход на всех устройствах
  * /api/v2/leads, /api/v2/sites   новый REST API (для React)
  * /api/leads, /api/sites   старый API для public/old.html
  */
 import { Hono } from 'hono';
-import { readCookie, sameString, SESSION_COOKIE, sessionToken } from './auth/session';
+import { readCookie } from './auth/session';
+import { findSession } from './auth/store';
+import { AUTH } from './config/auth';
 import { ensureSchema } from './db/schema';
 import type { TAppEnv } from './env';
 import { HttpError } from './lib/http';
 import { DEFAULT_TZ } from './lib/time';
 import { createD1Repositories } from './repositories/d1';
-import { authApi } from './routes/auth';
+import { meApi, publicAuth } from './routes/auth';
 import { legacyApi } from './routes/legacy';
 import { leadsV2 } from './routes/v2/leads';
 import { sitesV2 } from './routes/v2/sites';
@@ -30,6 +34,10 @@ const PUBLIC = new Set([
   '/apple-touch-icon.png',
   '/icon-512.png',
 ]);
+/** Файлы сборки React с хешем в имени: в них нет данных, поэтому их отдаём без входа (экономит запросы к базе). */
+const PUBLIC_PREFIX = '/app/assets/';
+/** До смены временного пароля работает только это. */
+const BEFORE_PASSWORD_CHANGE = new Set(['/api/me', '/api/me/password', '/api/logout']);
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 const app = new Hono<TAppEnv>();
@@ -55,26 +63,18 @@ app.use('*', async (c, next) => {
   await next();
 });
 
+app.use('*', async (c, next) => {
+  await ensureSchema(c.env.DB);
+  await next();
+});
+
 app.use('/api/*', async (c, next) => {
   await next();
   c.res.headers.set('Cache-Control', 'no-store');
 });
 
-app.route('/api', authApi);
-
-// Всё остальное под /api только после входа.
+// Изменяющие запросы принимаем только со своего сайта (вход, смена пароля, данные).
 app.use('/api/*', async (c, next) => {
-  const token = await sessionToken(c.env.CRM_PASSWORD);
-  if (!sameString(readCookie(c.req.header('Cookie'), SESSION_COOKIE), token))
-    return c.json({ error: 'unauthorized' }, HTTP_STATUS.UNAUTHORIZED);
-  await ensureSchema(c.env.DB);
-  c.set('repos', createD1Repositories(c.env.DB));
-  c.set('tz', c.env.CRM_TZ || DEFAULT_TZ);
-  await next();
-});
-
-// API v2 принимает изменяющие запросы только со своего сайта.
-app.use('/api/v2/*', async (c, next) => {
   if (MUTATING.has(c.req.method)) {
     const origin = c.req.header('Origin');
     if (origin && origin !== new URL(c.req.url).origin)
@@ -82,6 +82,27 @@ app.use('/api/v2/*', async (c, next) => {
   }
   await next();
 });
+
+app.route('/api', publicAuth);
+
+// Всё остальное под /api только после входа. Дальше все данные запроса принадлежат этому человеку.
+app.use('/api/*', async (c, next) => {
+  const session = await findSession(
+    c.env.DB,
+    readCookie(c.req.header('Cookie'), AUTH.COOKIE),
+    Date.now(),
+  );
+  if (!session) return c.json({ error: 'unauthorized' }, HTTP_STATUS.UNAUTHORIZED);
+  if (session.user.mustChange && !BEFORE_PASSWORD_CHANGE.has(c.req.path))
+    return c.json({ error: 'password_change_required' }, HTTP_STATUS.FORBIDDEN);
+  c.set('user', session.user);
+  c.set('sessionId', session.id);
+  c.set('repos', createD1Repositories(c.env.DB, session.user.id));
+  c.set('tz', c.env.CRM_TZ || DEFAULT_TZ);
+  await next();
+});
+
+app.route('/api', meApi);
 
 app.route('/api/v2/leads', leadsV2);
 app.route('/api/v2/sites', sitesV2);
@@ -93,11 +114,18 @@ app.all('/api/*', (c) => c.json({ error: 'not_found' }, HTTP_STATUS.NOT_FOUND));
 app.all('*', async (c) => {
   const url = new URL(c.req.url);
   const path = url.pathname;
-  const authed = sameString(
-    readCookie(c.req.header('Cookie'), SESSION_COOKIE),
-    await sessionToken(c.env.CRM_PASSWORD),
-  );
-  if (!authed && !PUBLIC.has(path))
+  // Сборка React и картинки отдаём без запроса к базе, страницы только после входа.
+  const open = PUBLIC.has(path) && path !== '/login.html';
+  const assets = path.startsWith(PUBLIC_PREFIX);
+  const authed =
+    open || assets
+      ? false
+      : !!(await findSession(
+          c.env.DB,
+          readCookie(c.req.header('Cookie'), AUTH.COOKIE),
+          Date.now(),
+        ));
+  if (!authed && !PUBLIC.has(path) && !assets)
     return c.redirect(new URL('/login.html', url).toString(), HTTP_STATUS.FOUND);
   if (authed && path === '/login.html')
     return c.redirect(new URL('/', url).toString(), HTTP_STATUS.FOUND);

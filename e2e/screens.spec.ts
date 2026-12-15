@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createLead, login, today, watchConsole } from './helpers';
+import { createLead, login, PASSWORD, TESTER, today, watchConsole } from './helpers';
 
 const ROUTES = [
   '/app/',
@@ -21,12 +21,15 @@ test.describe('вход', () => {
   });
 
   test('неверный пароль не пускает, верный пускает', async ({ page }) => {
+    await login(page); // гарантирует, что тестовый человек создан
+    await page.context().clearCookies();
     await page.goto('/login.html');
+    await page.locator('#lg').fill(TESTER);
     await page.locator('input[type=password]').fill('неверный-пароль');
     await page.keyboard.press('Enter');
-    await expect(page.locator('#err')).toHaveText('Неверный пароль.');
+    await expect(page.locator('#err')).toHaveText('Неверный логин или пароль.');
     await expect(page).toHaveURL(/login\.html/);
-    await page.locator('input[type=password]').fill('e2e-test-pass');
+    await page.locator('input[type=password]').fill(PASSWORD);
     await page.keyboard.press('Enter');
     await expect(page).not.toHaveURL(/login\.html/);
   });

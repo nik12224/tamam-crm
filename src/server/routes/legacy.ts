@@ -51,13 +51,18 @@ export const legacyApi = new Hono<TAppEnv>()
       const doc = data as Record<string, unknown>;
       const now = Date.now();
       if (col === 'leads') {
-        await leads.upsertReplacingHistory(legacyDocToLead(id, doc, now, await leads.get(id)));
-      } else {
-        let leadId = doc.leadId ? String(doc.leadId) : null;
-        if (leadId && !(await leads.exists(leadId))) leadId = null;
-        await sites.upsert(legacyDocToSite(id, doc, leadId, now));
+        // id уже занят чужим лидом (например, оба загрузили один файл): сохраняем под новым id
+        const realId = (await leads.takenByOther(id)) ? crypto.randomUUID() : id;
+        await leads.upsertReplacingHistory(
+          legacyDocToLead(realId, doc, now, await leads.get(realId)),
+        );
+        return c.json({ ok: true, id: realId });
       }
-      return c.json({ ok: true });
+      let leadId = doc.leadId ? String(doc.leadId) : null;
+      if (leadId && !(await leads.exists(leadId))) leadId = null;
+      const realId = (await sites.takenByOther(id)) ? crypto.randomUUID() : id;
+      await sites.upsert(legacyDocToSite(realId, doc, leadId, now));
+      return c.json({ ok: true, id: realId });
     }
 
     if (c.req.method === 'DELETE') {

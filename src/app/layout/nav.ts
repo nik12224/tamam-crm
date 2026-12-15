@@ -17,7 +17,10 @@ export const NAV: INavItem[] = [
 ];
 
 /** Служебные разделы: в меню слева внизу и на экране «Ещё» на телефоне. */
-export const EXTRA_NAV: INavItem[] = [{ to: '/data', label: 'Данные', icon: 'download' }];
+export const EXTRA_NAV: INavItem[] = [
+  { to: '/data', label: 'Данные', icon: 'download' },
+  { to: '/settings', label: 'Настройки', icon: 'user' },
+];
 
 /** Нижняя панель телефона: 4 раздела и «+» посередине. «Жду ответа» живёт фильтром в «Все лиды». */
 export const TABS: INavItem[] = [

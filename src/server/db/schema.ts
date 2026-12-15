@@ -17,6 +17,21 @@ const SCHEMA: readonly string[] = [
     niche TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL, updated INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_sites_lead ON sites(lead_id)`,
   `CREATE INDEX IF NOT EXISTS idx_sites_kind ON sites(kind)`,
+  // 202612160900_users_sessions_owner.sql
+  `CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, login TEXT NOT NULL UNIQUE COLLATE NOCASE, password_hash TEXT NOT NULL,
+    must_change INTEGER NOT NULL DEFAULT 1 CHECK (must_change IN (0,1)), disabled INTEGER NOT NULL DEFAULT 0 CHECK (disabled IN (0,1)),
+    created INTEGER NOT NULL, updated INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    device TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL, last_seen INTEGER NOT NULL, expires INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)`,
+  `CREATE TABLE IF NOT EXISTS login_attempts (key TEXT PRIMARY KEY, fails INTEGER NOT NULL DEFAULT 0, first_at INTEGER NOT NULL,
+    locked_until INTEGER NOT NULL DEFAULT 0)`,
+];
+
+/** Индексы по колонкам, которые добавляются позже: создаём после addMissingColumns. */
+const LATE_INDEXES: readonly string[] = [
+  `CREATE INDEX IF NOT EXISTS idx_leads_owner ON leads(owner_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_sites_owner ON sites(owner_id)`,
 ];
 
 /**
@@ -35,6 +50,9 @@ const ADDED_COLUMNS: readonly { table: string; column: string; ddl: string }[] =
     column: 'next_action_type',
     ddl: `ALTER TABLE leads ADD COLUMN next_action_type TEXT NOT NULL DEFAULT 'message' CHECK (next_action_type IN ('message','demo','call','followup','meeting'))`,
   },
+  // 202612160900_users_sessions_owner.sql: чей лид и чей сайт (NULL у записей, созданных до входа по логинам)
+  { table: 'leads', column: 'owner_id', ddl: `ALTER TABLE leads ADD COLUMN owner_id TEXT` },
+  { table: 'sites', column: 'owner_id', ddl: `ALTER TABLE sites ADD COLUMN owner_id TEXT` },
 ];
 
 async function addMissingColumns(db: D1Database): Promise<void> {
@@ -57,9 +75,15 @@ async function addMissingColumns(db: D1Database): Promise<void> {
 
 let ready = false;
 
+/** Только для тестов: новая пустая база требует создать таблицы заново. */
+export function resetSchemaCache(): void {
+  ready = false;
+}
+
 export async function ensureSchema(db: D1Database): Promise<void> {
   if (ready) return;
   await db.batch(SCHEMA.map((q) => db.prepare(q)));
   await addMissingColumns(db);
+  await db.batch(LATE_INDEXES.map((q) => db.prepare(q)));
   ready = true;
 }

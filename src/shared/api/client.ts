@@ -36,8 +36,12 @@ export async function api<T>(
   if (res.status === HTTP_STATUS.UNAUTHORIZED) toLogin();
   const data: unknown = await res.json().catch(() => null);
   if (!res.ok) {
-    const e = (data ?? {}) as { error?: string; details?: unknown };
-    throw new ApiError(res.status, e.error ?? '', e.details);
+    const e = (data ?? {}) as { error?: string; details?: unknown; retryAfter?: number };
+    // Временный пароль ещё не заменён: страницу перезагружаем, откроется экран «Задайте свой пароль».
+    if (res.status === HTTP_STATUS.FORBIDDEN && e.error === 'password_change_required') {
+      location.reload();
+    }
+    throw new ApiError(res.status, e.error ?? '', e.details ?? e.retryAfter);
   }
   return data as T;
 }

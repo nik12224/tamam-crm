@@ -3,8 +3,12 @@ import { D1HistoryRepository } from './historyRepository';
 import { D1LeadRepository } from './leadRepository';
 import { D1SiteRepository } from './siteRepository';
 
-export const createD1Repositories = (db: D1Database): IRepositories => ({
-  leads: new D1LeadRepository(db),
-  history: new D1HistoryRepository(db),
-  sites: new D1SiteRepository(db),
+/**
+ * Слой данных одного человека. ownerId обязателен: без него репозиторий создать нельзя,
+ * поэтому забыть фильтр по владельцу в роуте невозможно.
+ */
+export const createD1Repositories = (db: D1Database, ownerId: string): IRepositories => ({
+  leads: new D1LeadRepository(db, ownerId),
+  history: new D1HistoryRepository(db, ownerId),
+  sites: new D1SiteRepository(db, ownerId),
 });
