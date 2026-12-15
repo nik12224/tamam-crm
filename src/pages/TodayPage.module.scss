@@ -153,8 +153,31 @@
     }
   }
   @media (max-width: 760px) {
+    // телефон: плитки 2 на 2, в каждой число и подпись в одну строку, плитка низкая
     &__stats {
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: $sp-2;
+      margin-bottom: $sp-4;
+    }
+    &__stat {
+      display: flex;
+      align-items: center;
+      gap: $sp-3;
+      min-height: $h-touch;
+      padding: $sp-2 $sp-4;
+      border-radius: $r-3;
+    }
+    &__stat b {
+      flex: none;
+      min-width: $sp-5;
+      font-size: $fs-2xl;
+    }
+    &__stat span {
+      min-width: 0;
+      overflow: hidden;
+      font-size: $fs-sm;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
   }
 }

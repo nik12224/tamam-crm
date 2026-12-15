@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { createLead, getLead, login, watchConsole } from './helpers';
 
+const DND_CLICK_GUARD_MS = 150;
+
 test.beforeEach(async ({ page }) => {
   await login(page);
 });
@@ -23,6 +25,8 @@ test('воронка: перетаскивание карточки меняет
   await page.mouse.move(to.x + to.width / 2, to.y + 120, { steps: 12 });
   await page.mouse.up();
   await expect.poll(async () => (await getLead(page, id)).stage).toBe('wrote');
+  // dnd-kit 50 мс после броска гасит любые клики: человек так быстро не кликает, тест ждёт
+  await page.waitForTimeout(DND_CLICK_GUARD_MS);
   await page.getByRole('button', { name: 'По срокам' }).click();
   await expect(
     page.getByRole('region', { name: /^Просрочено|^Сегодня|^Без шага/ }).first(),

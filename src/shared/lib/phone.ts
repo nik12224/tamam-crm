@@ -91,3 +91,17 @@ export function replacePhones(raw: string, main: string, wa: string): string {
 }
 
 export const waLink = (wa: string): string => `https://wa.me/${wa}`;
+
+export type TWaMode = 'app' | 'web';
+
+/**
+ * Куда вести кнопку WhatsApp. На телефоне wa.me сразу открывает приложение. На компьютере wa.me
+ * показывает страницу «открыть приложение или веб», поэтому ведём напрямую: в настольное приложение
+ * (протокол whatsapp://) или в веб-версию с уже открытым чатом.
+ */
+export function waHref(wa: string, mode: TWaMode, touch: boolean): string {
+  if (touch) return waLink(wa);
+  return mode === 'web'
+    ? `https://web.whatsapp.com/send?phone=${wa}`
+    : `whatsapp://send?phone=${wa}`;
+}

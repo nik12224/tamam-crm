@@ -6,13 +6,13 @@ import Button from '../../../shared/ui/Button';
 import Icon from '../../../shared/ui/Icon';
 import { toast } from '../../../shared/ui/toast';
 import { useBulk, usePatchLead } from '../queries';
-import { dueLabel, stepState } from '../step';
+import { dueLabel, silentLabel, stepState } from '../step';
 import CompleteForm from '../ui/CompleteForm';
 import StepEditor from '../ui/StepEditor';
 import DateChips from '../ui/DateChips';
 import { emptyDraft } from '../ui/stepDraft';
 import { type IStepDraft } from '../ui/stepDraft';
-import { NEXT_TYPE_ICONS, NEXT_TYPE_LABELS } from '../ui/stepMeta';
+import { stepIcon, stepLabel } from '../ui/stepMeta';
 import s from './LeadPanel.module.scss';
 
 type TMode = 'view' | 'done' | 'edit';
@@ -27,6 +27,7 @@ export default function NextStepBlock({ lead }: { lead: TLeadDto }) {
   const [moveOpen, setMoveOpen] = useState(false);
   const hasStep = !!(lead.next || lead.nextDate);
   const state = stepState(lead);
+  const waiting = lead.nextActionOwner === 'client';
 
   const edit = () => {
     setDraft({
@@ -45,7 +46,8 @@ export default function NextStepBlock({ lead }: { lead: TLeadDto }) {
         id: lead.id,
         patch: {
           nextActionOwner: draft.owner,
-          nextActionType: draft.type,
+          // в режиме ожидания тип всегда «дожим», старое сочетание вроде «ждём + демо» чистим
+          nextActionType: draft.owner === 'client' ? 'followup' : draft.type,
           next: draft.text.trim(),
           nextDate: draft.date,
           nextTime: draft.time,
@@ -71,7 +73,7 @@ export default function NextStepBlock({ lead }: { lead: TLeadDto }) {
         <span>Следующий шаг</span>
         <em className={s.LeadPanel__owner}>
           <Icon name="user" size={12} />
-          {lead.nextActionOwner === 'client' ? 'Ждём клиента' : 'Мой ход'}
+          {waiting ? 'Жду ответа' : 'Мне нужно'}
         </em>
       </div>
 
@@ -80,15 +82,18 @@ export default function NextStepBlock({ lead }: { lead: TLeadDto }) {
           {hasStep ? (
             <div className={s.LeadPanel__stepBody}>
               <span className={s.LeadPanel__stepIcon}>
-                <Icon name={NEXT_TYPE_ICONS[lead.nextActionType]} size={20} />
+                <Icon name={stepIcon(lead)} size={20} />
               </span>
               <div>
                 <div className={s.LeadPanel__stepText}>
-                  {NEXT_TYPE_LABELS[lead.nextActionType]}
-                  {lead.next ? `: ${lead.next}` : ''}
+                  {waiting ? 'Жду' : stepLabel(lead)}
+                  {lead.next ? `: ${lead.next}` : waiting ? ': ответ клиента' : ''}
                 </div>
                 <div className={s.LeadPanel__stepDue} data-state={state}>
-                  <Icon name="clock" size={13} /> {dueLabel(lead)}
+                  <Icon name="clock" size={13} />{' '}
+                  {waiting
+                    ? `${silentLabel(lead)}${lead.nextDate ? ` · напомнить ${dueLabel(lead)}` : ''}`
+                    : dueLabel(lead)}
                 </div>
               </div>
             </div>

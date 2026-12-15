@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router';
 import Icon from './Icon';
 import { useGlass } from './glass';
 import s from './PageHeader.module.scss';
-import { SCROLL_SHADOW_PX } from '../config/ui';
+import { HEADER_EXPAND_PX, HEADER_ROOM_PX, SCROLL_SHADOW_PX } from '../config/ui';
 
 /** Шапка экрана: плашка из стекла, при прокрутке заголовок уменьшается. Поиск живёт в адресе (?q=). */
 export default function PageHeader({
@@ -26,7 +26,14 @@ export default function PageHeader({
   const [params, setParams] = useSearchParams();
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    const on = () => setScrolled(scrollY > SCROLL_SHADOW_PX);
+    // Сжатие шапки укорачивает страницу. Без запаса прокрутки и без гистерезиса шапка мигала бы
+    // на коротких страницах: сжалась, страница стала короче, прокрутка сбросилась, шапка выросла.
+    const on = () =>
+      setScrolled((was) => {
+        if (was) return scrollY > HEADER_EXPAND_PX;
+        const room = document.documentElement.scrollHeight - innerHeight;
+        return scrollY > SCROLL_SHADOW_PX && room > HEADER_ROOM_PX;
+      });
     on();
     addEventListener('scroll', on, { passive: true });
     return () => removeEventListener('scroll', on);

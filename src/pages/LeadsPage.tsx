@@ -8,7 +8,7 @@ import { useOpenLead } from '../features/leads/useOpenLead';
 import { useSelection } from '../features/leads/useSelection';
 import BulkBar from '../features/leads/ui/BulkBar';
 import StageBadge from '../features/leads/ui/StageBadge';
-import { NEXT_TYPE_ICONS } from '../features/leads/ui/stepMeta';
+import { stepIcon } from '../features/leads/ui/stepMeta';
 import type { TStage } from '../shared/api/types';
 import { STAGES, STAGE_COLORS, STAGE_SHORT } from '../shared/config/stages';
 import Icon from '../shared/ui/Icon';
@@ -201,7 +201,7 @@ export default function LeadsPage() {
                         <td className={c.tone === 'warn' ? s.LeadsPage__warn : ''}>
                           <span className={s.LeadsPage__step}>
                             {(c.text && l.nextDate !== '') || l.nextActionOwner === 'client' ? (
-                              <Icon name={NEXT_TYPE_ICONS[l.nextActionType]} size={14} />
+                              <Icon name={stepIcon(l)} size={14} />
                             ) : null}
                             <span>{c.text}</span>
                           </span>

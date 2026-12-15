@@ -1,4 +1,5 @@
-import { waLink } from '../../../shared/lib/phone';
+import { waHref } from '../../../shared/lib/phone';
+import { isTouchDevice, useWaMode } from '../../../shared/lib/waMode';
 import { ui } from '../../../shared/ui/Button';
 import Icon from '../../../shared/ui/Icon';
 
@@ -12,6 +13,10 @@ export default function WaButton({
   size?: 'sm' | 'md';
   label?: string;
 }) {
+  const [mode] = useWaMode();
+  const touch = isTouchDevice();
+  // протокол приложения открывается без новой вкладки, иначе останется пустая вкладка
+  const appLink = !touch && mode === 'app';
   const cls = [
     ui.Button__btn,
     ui.Button__wa,
@@ -37,9 +42,9 @@ export default function WaButton({
   return (
     <a
       className={cls}
-      href={waLink(wa)}
-      target="_blank"
-      rel="noopener noreferrer"
+      href={waHref(wa, mode, touch)}
+      target={appLink ? undefined : '_blank'}
+      rel={appLink ? undefined : 'noopener noreferrer'}
       aria-label="Открыть WhatsApp"
       title="Открыть WhatsApp"
       onClick={(e) => e.stopPropagation()}

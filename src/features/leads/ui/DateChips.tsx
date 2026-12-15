@@ -16,15 +16,19 @@ const QUICK: [string, number][] = [
 export default function DateChips({
   date,
   onChange,
+  skipToday = false,
 }: {
   date: string;
   onChange: (iso: string) => void;
+  /** Для напоминания «если не ответит»: «Сегодня» не предлагаем. */
+  skipToday?: boolean;
 }) {
   const t = todayIso();
-  const quick = QUICK.some(([, d]) => addDaysIso(t, d) === date);
+  const options = skipToday ? QUICK.filter(([, d]) => d > 0) : QUICK;
+  const quick = options.some(([, d]) => addDaysIso(t, d) === date);
   return (
     <div className={s.DateChips__chips}>
-      {QUICK.map(([label, d]) => (
+      {options.map(([label, d]) => (
         <button
           key={label}
           type="button"

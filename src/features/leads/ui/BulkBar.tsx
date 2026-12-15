@@ -114,7 +114,14 @@ export default function BulkBar({
         <Icon name="trash" size={15} />
         Удалить
       </Button>
-      <Button size="sm" icon variant="soft" aria-label="Снять выбор" onClick={onClear}>
+      <Button
+        size="sm"
+        icon
+        variant="soft"
+        className={s.BulkBar__close}
+        aria-label="Снять выбор"
+        onClick={onClear}
+      >
         <Icon name="close" size={15} />
       </Button>
 

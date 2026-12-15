@@ -23,6 +23,10 @@ export const QUICK_SHORT_DAYS = 3;
 export const SKELETON_ROWS = 4;
 /** Шапка получает тень после прокрутки на столько пикселей. */
 export const SCROLL_SHADOW_PX = 24;
+/** Шапка снова разворачивается, когда страница почти у самого верха. */
+export const HEADER_EXPAND_PX = 4;
+/** Сжимаем шапку, только если страницу есть куда листать после сжатия. */
+export const HEADER_ROOM_PX = 240;
 /** Сколько повторов чтения при временном сбое. */
 export const READ_RETRIES = 2;
 /** Сколько уведомлений видно одновременно. */
@@ -40,5 +44,5 @@ export const MAX_IMPORT_TEXT_CHARS = 20_000_000;
 
 /** Перетаскивание карточек: мышь начинает после сдвига, палец после удержания (иначе не прокрутить). */
 export const MOUSE_DRAG_DISTANCE_PX = 6;
-export const TOUCH_DRAG_DELAY_MS = 250;
+export const TOUCH_DRAG_DELAY_MS = 350;
 export const TOUCH_DRAG_TOLERANCE_PX = 8;

@@ -6,7 +6,7 @@ import { useCompleteStep } from '../queries';
 import StepEditor from './StepEditor';
 import { emptyDraft } from './stepDraft';
 import { type IStepDraft } from './stepDraft';
-import { NEXT_TYPE_LABELS } from './stepMeta';
+import { stepLabel } from './stepMeta';
 import s from './CompleteForm.module.scss';
 
 const QUICK_RESULTS = ['Не дозвонился', 'Попросил КП', 'Думает'];
@@ -71,7 +71,7 @@ export default function CompleteForm({
       <h3 className={s.CompleteForm__title}>
         <Icon name="check" size={18} />
         <span>
-          {lead.nextActionType ? NEXT_TYPE_LABELS[lead.nextActionType] : 'Шаг'}: {lead.name}
+          {stepLabel(lead)}: {lead.name}
         </span>
       </h3>
       <input

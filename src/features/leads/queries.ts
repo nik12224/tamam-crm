@@ -1,3 +1,4 @@
+import { splitPhone } from '../../server/domain/phone';
 import { useRef } from 'react';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api/client';
@@ -44,6 +45,7 @@ export function applyPatch(l: TLeadDto, p: LeadPatch, now = Date.now()): TLeadDt
   const out: TLeadDto = { ...l };
   for (const [k, v] of Object.entries(rest)) if (v !== undefined) Object.assign(out, { [k]: v });
   if (links) out.links = links;
+  if (typeof p.phone === 'string') out.phones = splitPhone(p.phone);
   if (extra) {
     const merged = { ...l.extra };
     for (const [k, v] of Object.entries(extra)) {

@@ -10,7 +10,9 @@ test.beforeEach(async ({ page }) => {
   await login(page);
 });
 
-test('новый лид через форму: два телефона, WhatsApp берётся из своего поля', async ({ page }) => {
+test('новый лид через форму: два телефона, WhatsApp берётся из своего поля', async ({
+  page,
+}, info) => {
   const errors = watchConsole(page);
   await page.goto('/app/');
   await page.getByRole('button', { name: 'Новый лид' }).first().click();
@@ -22,7 +24,13 @@ test('новый лид через форму: два телефона, WhatsApp
   await dialog.getByRole('button', { name: 'Создать лид' }).click();
   await expect(page).toHaveURL(/lead=/);
   const wa = page.getByRole('link', { name: 'Открыть WhatsApp' }).first();
-  await expect(wa).toHaveAttribute('href', /wa\.me\/79004445566/);
+  // на телефоне wa.me, на компьютере напрямую в приложение: без страницы «открыть приложение или веб»
+  await expect(wa).toHaveAttribute(
+    'href',
+    info.project.name.startsWith('mobile')
+      ? /wa\.me\/79004445566/
+      : /whatsapp:\/\/send\?phone=79004445566/,
+  );
   expect(errors).toEqual([]);
 });
 
