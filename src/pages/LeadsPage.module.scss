@@ -1,0 +1,246 @@
+@use 'scale' as *;
+
+.LeadsPage {
+  &__filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $sp-2;
+    margin-bottom: $sp-3;
+  }
+  &__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: $sp-2;
+    min-height: $h-sm;
+    padding: 0 $sp-4;
+    border-radius: $r-pill;
+    border: 1px solid var(--line);
+    background: var(--card);
+    font-size: $fs-md;
+    font-weight: 500;
+    transition:
+      background-color 0.15s,
+      border-color 0.15s;
+  }
+  &__pill:hover {
+    border-color: var(--teal);
+  }
+  &__pill[aria-pressed='true'] {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #fff;
+  }
+  @at-root :global(:root[data-theme='dark']) &__pill[aria-pressed='true'] {
+    background: var(--teal-strong);
+    border-color: var(--teal-strong);
+  }
+  &__pill i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+  &__tabs {
+    display: inline-flex;
+    padding: $sp-1;
+    margin-bottom: $sp-4;
+    border-radius: $r-2;
+    background: var(--chip);
+  }
+  &__tabs button {
+    min-height: $h-sm;
+    padding: 0 $sp-4;
+    border-radius: $r-2;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  &__tabs button[aria-pressed='true'] {
+    background: var(--card);
+    color: var(--text);
+    box-shadow: 0 1px 4px var(--shadow);
+  }
+  &__card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--card);
+    overflow-x: auto;
+  }
+  // Фиксированная сетка: колонки одной ширины в каждой строке, лишнее обрезается многоточием
+  &__table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+  }
+  // Ширины колонок: галочка, лид (остаток), стадия, шаг, срок, сумма, обновлён
+  &__table :is(th, td):nth-child(1) {
+    width: $h-touch;
+  }
+  &__table :is(th, td):nth-child(3) {
+    width: 144px;
+  }
+  &__table :is(th, td):nth-child(4) {
+    width: 24%;
+  }
+  &__table :is(th, td):nth-child(5) {
+    width: 152px;
+  }
+  &__table :is(th, td):nth-child(6) {
+    width: 88px;
+  }
+  &__table :is(th, td):nth-child(7) {
+    width: 112px;
+  }
+  @media (max-width: 1180px) {
+    &__table :is(th, td):nth-child(6),
+    &__table :is(th, td):nth-child(7) {
+      display: none;
+    }
+  }
+  &__table th {
+    padding: $sp-3 $sp-4;
+    text-align: left;
+    font: 600 #{$fs-xs} Inter;
+    color: var(--muted);
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  &__table td {
+    padding: $sp-3 $sp-4;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+  &__table tbody tr {
+    cursor: pointer;
+    transition: background-color 0.15s;
+  }
+  &__table tbody tr:hover {
+    background: var(--hover);
+  }
+  &__table tbody tr[data-on='true'] {
+    background: var(--teal-bg);
+  }
+  &__table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  &__check {
+    width: $h-touch;
+  }
+  &__check input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--teal-strong);
+    cursor: pointer;
+  }
+  &__lead button,
+  &__lead small {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &__lead button {
+    font:
+      700 14.5px 'Inter Tight',
+      Inter,
+      sans-serif;
+    text-align: left;
+  }
+  &__lead button:hover {
+    color: var(--teal-strong);
+  }
+  &__lead small {
+    color: var(--muted);
+    font-size: $fs-xs;
+  }
+  // Иконка шага стоит по первой строке текста, длинный текст переносится рядом с ней
+  &__step {
+    display: flex;
+    align-items: flex-start;
+    gap: $sp-2;
+    svg {
+      flex: none;
+      margin-top: $sp-0;
+    }
+  }
+  &__sort {
+    font: inherit;
+    color: inherit;
+    font-weight: 600;
+    min-height: $h-sm;
+  }
+  &__sort:hover {
+    color: var(--text);
+  }
+  &__warn {
+    color: var(--amber);
+  }
+  &__due {
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--muted);
+  }
+  &__due[data-tone='overdue'] {
+    color: var(--red);
+  }
+  &__due[data-tone='today'] {
+    color: var(--teal-strong);
+  }
+  &__due[data-tone='amber'] {
+    color: var(--amber);
+  }
+  &__amount {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  &__upd {
+    color: var(--muted);
+    font-size: $fs-sm;
+    white-space: nowrap;
+  }
+  @media (max-width: 760px) {
+    &__table {
+      table-layout: auto;
+    }
+    &__table :is(th, td):nth-child(n) {
+      width: auto;
+    }
+    &__table thead {
+      display: none;
+    }
+    &__table tbody tr {
+      display: grid;
+      grid-template-columns: 36px 1fr auto;
+      gap: $sp-1 $sp-2;
+      padding: $sp-3;
+      border-bottom: 1px solid var(--line);
+    }
+    &__table td {
+      padding: 0;
+      border: 0;
+    }
+    &__table &__check {
+      grid-row: 1 / 3;
+      align-self: start;
+      width: auto;
+      padding-top: $sp-0;
+    }
+    &__table &__lead {
+      grid-column: 2;
+    }
+    &__table td:nth-child(3) {
+      grid-column: 3;
+      grid-row: 1;
+      justify-self: end;
+    }
+    &__table td:nth-child(4) {
+      grid-column: 2 / 4;
+    }
+    &__table &__due {
+      grid-column: 2;
+    }
+    &__table &__amount,
+    &__table &__upd {
+      display: none;
+    }
+  }
+}

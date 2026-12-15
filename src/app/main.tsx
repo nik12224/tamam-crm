@@ -5,6 +5,8 @@ import { RouterProvider } from 'react-router';
 import { ApiError } from '../shared/api/errors';
 import '../shared/styles/global.css';
 import { router } from './router';
+import { HTTP_STATUS } from '../shared/config/http';
+import { READ_RETRIES } from '../shared/config/ui';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -12,7 +14,9 @@ const queryClient = new QueryClient({
       staleTime: 20_000,
       refetchInterval: 20_000, // как старая CRM: подтягиваем изменения с другого устройства
       // повторяем только чтение и только временные сбои
-      retry: (n, err) => n < 2 && (!(err instanceof ApiError) || err.status === 0 || err.status >= 500),
+      retry: (n, err) =>
+        n < READ_RETRIES &&
+        (!(err instanceof ApiError) || err.status === 0 || err.status >= HTTP_STATUS.SERVER_ERROR),
     },
     mutations: { retry: false },
   },

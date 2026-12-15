@@ -1,0 +1,54 @@
+@use 'scale' as *;
+
+.Stub {
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: $sp-3;
+    margin-bottom: $sp-5;
+  }
+  &__kpi {
+    padding: $sp-4 $sp-4;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background: var(--card);
+  }
+  &__kpi b {
+    display: block;
+    font:
+      700 24px 'Inter Tight',
+      Inter,
+      sans-serif;
+  }
+  &__kpi span {
+    color: var(--muted);
+    font-size: $fs-sm;
+  }
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: $sp-3;
+    padding: $sp-3 $sp-4;
+    border-radius: $r-3;
+    border: 1px solid var(--line);
+    background: var(--card);
+    margin-bottom: $sp-2;
+    transition:
+      border-color 0.15s,
+      transform 0.15s;
+  }
+  &__row:hover {
+    border-color: var(--teal);
+    transform: translateY(-1px);
+  }
+  &__row i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: none;
+  }
+  &__row small {
+    margin-left: auto;
+    color: var(--muted);
+  }
+}

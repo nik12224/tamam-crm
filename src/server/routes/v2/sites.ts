@@ -1,25 +1,28 @@
 import { Hono } from 'hono';
-import type { SiteRecord } from '../../domain/site';
+import type { ISiteRecord } from '../../domain/site';
 import { HttpError, notFound } from '../../lib/http';
-import type { Repositories } from '../../repositories/types';
-import type { AppEnv } from '../../env';
+import type { IRepositories } from '../../repositories/types';
+import type { TAppEnv } from '../../env';
 import { idSchema, parseBody, parseValue } from '../../validation/common';
 import { siteCreateSchema, sitePatchSchema } from '../../validation/site';
+import { HTTP_STATUS } from '../../config/http';
 
-async function checkLead(repos: Repositories, leadId: string | null | undefined): Promise<void> {
+async function checkLead(repos: IRepositories, leadId: string | null | undefined): Promise<void> {
   if (leadId && !(await repos.leads.exists(leadId))) {
-    throw new HttpError(422, 'validation', { fields: [{ path: 'leadId', message: 'Лид не найден' }] });
+    throw new HttpError(HTTP_STATUS.UNPROCESSABLE_ENTITY, 'validation', {
+      fields: [{ path: 'leadId', message: 'Лид не найден' }],
+    });
   }
 }
 
-export const sitesV2 = new Hono<AppEnv>()
+export const sitesV2 = new Hono<TAppEnv>()
   .get('/', async (c) => c.json({ items: await c.var.repos.sites.list() }))
 
   .post('/', async (c) => {
     const input = await parseBody(c, siteCreateSchema);
     await checkLead(c.var.repos, input.leadId);
     const now = Date.now();
-    const site: SiteRecord = {
+    const site: ISiteRecord = {
       id: crypto.randomUUID(),
       leadId: input.leadId ?? null,
       title: input.title,
@@ -32,7 +35,7 @@ export const sitesV2 = new Hono<AppEnv>()
       updated: now,
     };
     await c.var.repos.sites.upsert(site);
-    return c.json({ site }, 201);
+    return c.json({ site }, HTTP_STATUS.CREATED);
   })
 
   .patch('/:id', async (c) => {
@@ -41,7 +44,7 @@ export const sitesV2 = new Hono<AppEnv>()
     const current = await c.var.repos.sites.get(id);
     if (!current) throw notFound();
     await checkLead(c.var.repos, patch.leadId);
-    const site: SiteRecord = { ...current, ...patch, updated: Date.now() };
+    const site: ISiteRecord = { ...current, ...patch, updated: Date.now() };
     await c.var.repos.sites.upsert(site);
     return c.json({ site });
   })

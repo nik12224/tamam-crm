@@ -1,9 +1,10 @@
-export type ErrorStatus = 400 | 401 | 403 | 404 | 405 | 409 | 413 | 422 | 500;
+import { HTTP_STATUS } from '../config/http';
+export type TErrorStatus = 400 | 401 | 403 | 404 | 405 | 409 | 413 | 422 | 500;
 
 /** Ошибка, которую обработчик ошибок превращает в JSON-ответ { error, details }. */
 export class HttpError extends Error {
   constructor(
-    readonly status: ErrorStatus,
+    readonly status: TErrorStatus,
     readonly code: string,
     readonly details?: unknown,
   ) {
@@ -11,4 +12,4 @@ export class HttpError extends Error {
   }
 }
 
-export const notFound = (): HttpError => new HttpError(404, 'not_found');
+export const notFound = (): HttpError => new HttpError(HTTP_STATUS.NOT_FOUND, 'not_found');

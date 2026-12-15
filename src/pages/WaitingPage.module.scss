@@ -1,0 +1,112 @@
+@use 'scale' as *;
+
+.WaitingPage {
+  &__wrap {
+    max-width: 980px;
+  }
+  &__hint {
+    display: flex;
+    gap: $sp-3;
+    align-items: flex-start;
+    padding: $sp-4 $sp-4;
+    margin-bottom: $sp-5;
+    border-radius: var(--radius);
+    background: var(--teal-bg);
+    color: var(--text);
+  }
+  &__hint svg {
+    flex: none;
+    margin-top: $sp-0;
+    color: var(--teal-strong);
+  }
+  &__group {
+    margin-bottom: $sp-6;
+  }
+  &__gh {
+    margin: 0 0 $sp-2 $sp-1;
+    font: 600 #{$fs-md} Inter;
+    color: var(--muted);
+  }
+  &__card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--card);
+    overflow: hidden;
+  }
+  &__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 190px auto;
+    gap: $sp-4;
+    align-items: center;
+    padding: $sp-4 $sp-4;
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+    transition: background-color 0.15s;
+  }
+  &__row:hover {
+    background: var(--hover);
+  }
+  &__row:last-child {
+    border-bottom: 0;
+  }
+  &__name {
+    font:
+      700 #{$fs-lg} 'Inter Tight',
+      Inter,
+      sans-serif;
+  }
+  &__name:hover {
+    color: var(--teal-strong);
+  }
+  &__city {
+    margin-left: $sp-2;
+    color: var(--muted);
+    font-size: $fs-xs;
+  }
+  &__what {
+    color: var(--muted);
+    font-size: $fs-md;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &__meter b {
+    display: block;
+    font-size: $fs-md;
+    color: var(--amber);
+    margin-bottom: $sp-1;
+  }
+  &__meter b[data-hot='true'] {
+    color: var(--red);
+  }
+  &__track {
+    display: block;
+    height: 5px;
+    border-radius: $r-1;
+    background: var(--chip);
+    overflow: hidden;
+  }
+  &__track i {
+    display: block;
+    height: 100%;
+    border-radius: $r-1;
+    background: var(--amber);
+  }
+  &__track i[data-hot='true'] {
+    background: var(--red);
+  }
+  &__actions {
+    display: flex;
+    gap: $sp-2;
+    align-items: center;
+  }
+  @media (max-width: 760px) {
+    &__row {
+      grid-template-columns: 1fr;
+      gap: $sp-3;
+    }
+    &__actions {
+      justify-content: flex-end;
+    }
+  }
+}

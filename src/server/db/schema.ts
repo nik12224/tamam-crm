@@ -16,7 +16,7 @@ const SCHEMA: readonly string[] = [
     kind TEXT NOT NULL DEFAULT 'demo' CHECK (kind IN ('mine','client','demo','razbor')), url TEXT NOT NULL DEFAULT '', city TEXT NOT NULL DEFAULT '',
     niche TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL, updated INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_sites_lead ON sites(lead_id)`,
-  `CREATE INDEX IF NOT EXISTS idx_sites_kind ON sites(kind)`
+  `CREATE INDEX IF NOT EXISTS idx_sites_kind ON sites(kind)`,
 ];
 
 /**

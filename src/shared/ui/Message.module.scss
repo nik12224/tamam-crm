@@ -1,0 +1,30 @@
+@use 'scale' as *;
+
+.Message {
+  &__box {
+    display: grid;
+    place-items: center;
+    gap: $sp-3;
+    padding: $sp-12 $sp-5;
+    text-align: center;
+    color: var(--muted);
+    border: 1px dashed var(--line);
+    border-radius: var(--radius);
+    background: var(--card);
+  }
+  &__box h2 {
+    font-size: $fs-xl;
+    color: var(--text);
+  }
+  &__box button {
+    min-height: $h-touch;
+    padding: 0 $sp-5;
+    border-radius: $r-pill;
+    color: #fff;
+    background: var(--teal-strong);
+    font-weight: 600;
+  }
+  &__box button:hover {
+    filter: brightness(1.08);
+  }
+}

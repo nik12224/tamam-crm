@@ -1,0 +1,192 @@
+import * as Dialog from '@radix-ui/react-dialog';
+import * as Popover from '@radix-ui/react-popover';
+import * as Tabs from '@radix-ui/react-tabs';
+import { useLeads, usePatchLead } from '../queries';
+import { initials } from '../step';
+import { useOpenLead } from '../useOpenLead';
+import { useSites } from '../../sites/queries';
+import { STAGES, STAGE_COLORS, STAGE_SHORT, ACTIVE_STAGES } from '../../../shared/config/stages';
+import type { TStage } from '../../../shared/api/types';
+import { dayMonth, isoOf } from '../../../shared/lib/date';
+import { formatPhone } from '../../../shared/lib/phone';
+import { telegramHref } from '../../../shared/lib/links';
+import Button, { ui } from '../../../shared/ui/Button';
+import Icon from '../../../shared/ui/Icon';
+import CopyButton from '../ui/CopyButton';
+import WaButton from '../ui/WaButton';
+import AboutTab from './AboutTab';
+import PanelContent from './PanelContent';
+import HistoryTab from './HistoryTab';
+import NextStepBlock from './NextStepBlock';
+import SitesTab from './SitesTab';
+import s from './LeadPanel.module.scss';
+
+/** Карточка лида: панель справа поверх экрана, открывается по ?lead=id. */
+export default function LeadPanel() {
+  const { openId, close } = useOpenLead();
+  const { data, isPending } = useLeads();
+  const { data: sites } = useSites();
+  const patch = usePatchLead();
+  const lead = openId ? data?.find((l) => l.id === openId) : undefined;
+  const sitesCount = (sites ?? []).filter((x) => x.leadId === openId).length;
+  const tg = lead ? telegramHref(lead.links) : null;
+  const move = (stage: TStage) =>
+    lead && lead.stage !== stage && patch.mutate({ id: lead.id, patch: { stage } });
+
+  return (
+    <Dialog.Root open={!!openId} onOpenChange={(o) => !o && close()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className={s.LeadPanel__overlay} data-glass-skip />
+        <PanelContent
+          className={s.LeadPanel__panel}
+          aria-describedby={undefined}
+          // Esc внутри поля ввода отменяет правку поля, карточку при этом не закрываем
+          onEscapeKeyDown={(e) => {
+            if ((e.target as HTMLElement | null)?.closest('input, textarea')) e.preventDefault();
+          }}
+        >
+          {!lead ? (
+            <>
+              <Dialog.Title className={s.LeadPanel__sr}>Карточка лида</Dialog.Title>
+              <div className={s.LeadPanel__pad}>
+                {isPending ? (
+                  <p className={s.LeadPanel__muted}>Загружаю…</p>
+                ) : (
+                  <p className={s.LeadPanel__muted}>Лид не найден: возможно, его удалили.</p>
+                )}
+                <Button onClick={close}>Закрыть</Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className={s.LeadPanel__head}>
+                <span className={s.LeadPanel__avatar} aria-hidden="true">
+                  {initials(lead.name)}
+                </span>
+                <div className={s.LeadPanel__headText}>
+                  <Dialog.Title>{lead.name || 'Без имени'}</Dialog.Title>
+                  <div className={s.LeadPanel__muted}>
+                    {[lead.city, lead.niche].filter(Boolean).join(' · ')}
+                    {lead.created ? ` · в CRM с ${dayMonth(isoOf(new Date(lead.created)))}` : ''}
+                  </div>
+                </div>
+                <Dialog.Close asChild>
+                  <Button icon variant="soft" aria-label="Закрыть карточку">
+                    <Icon name="close" size={18} />
+                  </Button>
+                </Dialog.Close>
+              </div>
+
+              <div className={s.LeadPanel__stages} role="group" aria-label="Стадия">
+                {ACTIVE_STAGES.map((st, i) => {
+                  const cur = ACTIVE_STAGES.indexOf(lead.stage as TStage);
+                  return (
+                    <button
+                      key={st}
+                      type="button"
+                      aria-pressed={lead.stage === st}
+                      data-past={cur > i}
+                      onClick={() => move(st)}
+                      title={STAGE_SHORT[st]}
+                    >
+                      {STAGE_SHORT[st]}
+                    </button>
+                  );
+                })}
+                <Popover.Root>
+                  <Popover.Trigger asChild>
+                    <button
+                      type="button"
+                      className={s.LeadPanel__more}
+                      aria-label="Пауза или отказ"
+                      data-on={lead.stage === 'pause' || lead.stage === 'lost'}
+                    >
+                      {lead.stage === 'pause' || lead.stage === 'lost' ? (
+                        STAGE_SHORT[lead.stage]
+                      ) : (
+                        <Icon name="more" size={16} />
+                      )}
+                    </button>
+                  </Popover.Trigger>
+                  <Popover.Portal>
+                    <Popover.Content
+                      className={s.LeadPanel__pop}
+                      align="end"
+                      sideOffset={8}
+                      collisionPadding={12}
+                    >
+                      {STAGES.filter((x) => x === 'pause' || x === 'lost').map((st) => (
+                        <Popover.Close key={st} asChild>
+                          <button
+                            type="button"
+                            className={s.LeadPanel__popItem}
+                            onClick={() => move(st)}
+                          >
+                            <i style={{ background: STAGE_COLORS[st] }} />
+                            {STAGE_SHORT[st]}
+                          </button>
+                        </Popover.Close>
+                      ))}
+                    </Popover.Content>
+                  </Popover.Portal>
+                </Popover.Root>
+              </div>
+
+              <div className={s.LeadPanel__contacts}>
+                <strong>
+                  {formatPhone(lead.phones.main || lead.phones.wa) || 'Телефон не указан'}
+                </strong>
+                <WaButton wa={lead.phones.wa} size="md" label="WhatsApp" />
+                {lead.phones.main ? (
+                  <a className={`${ui.Button__btn}`} href={`tel:+${lead.phones.main}`}>
+                    <Icon name="phone" size={16} />
+                    Позвонить
+                  </a>
+                ) : null}
+                {tg && (
+                  <a
+                    className={`${ui.Button__btn}`}
+                    href={tg}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Icon name="send" size={16} />
+                    Telegram
+                  </a>
+                )}
+                <CopyButton
+                  text={lead.phones.wa}
+                  title="Скопировать номер WhatsApp"
+                  size="md"
+                  done="Номер WhatsApp скопирован"
+                />
+              </div>
+
+              <div className={s.LeadPanel__scroll}>
+                <NextStepBlock key={lead.id} lead={lead} />
+                <Tabs.Root defaultValue="history" className={s.LeadPanel__tabs} key={lead.id}>
+                  <Tabs.List className={s.LeadPanel__tabList} aria-label="Разделы карточки">
+                    <Tabs.Trigger value="history">История</Tabs.Trigger>
+                    <Tabs.Trigger value="about">О клиенте</Tabs.Trigger>
+                    <Tabs.Trigger value="sites">
+                      Сайты{sitesCount > 0 && <small>{sitesCount}</small>}
+                    </Tabs.Trigger>
+                  </Tabs.List>
+                  <Tabs.Content value="history">
+                    <HistoryTab leadId={lead.id} />
+                  </Tabs.Content>
+                  <Tabs.Content value="about">
+                    <AboutTab lead={lead} />
+                  </Tabs.Content>
+                  <Tabs.Content value="sites">
+                    <SitesTab leadId={lead.id} />
+                  </Tabs.Content>
+                </Tabs.Root>
+              </div>
+            </>
+          )}
+        </PanelContent>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}

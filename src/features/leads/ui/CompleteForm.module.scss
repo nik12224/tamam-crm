@@ -1,0 +1,49 @@
+@use 'scale' as *;
+
+.CompleteForm {
+  &__form {
+    display: grid;
+    gap: $sp-3;
+  }
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: $sp-2;
+    font-size: $fs-lg;
+    svg {
+      flex: none;
+      color: var(--teal-strong);
+    }
+  }
+  &__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $sp-2;
+  }
+  &__label {
+    font-size: $fs-sm;
+    color: var(--muted);
+    margin-top: $sp-1;
+  }
+  &__muted {
+    color: var(--muted);
+    font-size: $fs-sm;
+  }
+  &__link {
+    justify-self: start;
+    color: var(--teal-strong);
+    font-size: $fs-sm;
+    font-weight: 600;
+    min-height: $h-sm;
+  }
+  &__link:hover {
+    text-decoration: underline;
+  }
+  &__row {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: $sp-2;
+    margin-top: $sp-0;
+  }
+}

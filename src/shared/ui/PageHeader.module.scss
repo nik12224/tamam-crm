@@ -1,0 +1,87 @@
+@use 'scale' as *;
+
+.PageHeader {
+  &__top {
+    position: sticky;
+    top: $sp-3;
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    gap: $sp-4;
+    min-height: 64px;
+    margin: 0 (-$sp-4) $sp-6;
+    padding: $sp-3 $sp-3 $sp-3 $sp-6;
+    border-radius: $r-5;
+    border: 1px solid var(--line);
+    background: var(--card);
+  }
+  &__title {
+    min-width: 0;
+  }
+  &__title h1 {
+    font-size: $fs-3xl;
+    line-height: 1.15;
+    transition: font-size 0.2s;
+    text-shadow: 0 1px 10px var(--bg);
+  }
+  &__sub {
+    color: var(--muted);
+    font-size: $fs-sm;
+    margin-top: $sp-0;
+  }
+  &__scrolled h1 {
+    font-size: $fs-lg;
+  }
+  &__scrolled &__sub {
+    display: none;
+  }
+  &__spacer {
+    flex: 1;
+  }
+  &__search {
+    display: flex;
+    align-items: center;
+    gap: $sp-2;
+    width: 300px;
+    height: $tile-md;
+    padding: 0 $sp-4;
+    border-radius: $r-pill;
+    border: 1px solid var(--lg-fline);
+    background: var(--lg-field);
+    color: var(--text);
+    box-shadow:
+      0 2px 8px rgba(11, 30, 58, 0.06),
+      inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  }
+  &__search svg {
+    color: var(--teal-strong);
+  }
+  &__search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: none;
+    outline: none;
+  }
+  &__search kbd {
+    font: 600 #{$fs-xs} Inter;
+    color: var(--muted);
+  }
+  &__actions {
+    display: flex;
+    gap: $sp-2;
+  }
+  @media (max-width: 760px) {
+    &__top {
+      top: $sp-2;
+      margin: 0 (-$sp-2) $sp-4;
+      padding: $sp-2 $sp-2 $sp-2 $sp-4;
+    }
+    &__title h1 {
+      font-size: $fs-3xl;
+    }
+    &__search {
+      display: none;
+    }
+  }
+}

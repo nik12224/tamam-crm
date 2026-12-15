@@ -1,5 +1,5 @@
-import { DEFAULT_NEXT_TYPE, ownerFromWaiting, type NextOwner, type NextType } from './nextAction';
-import type { DbStage } from './stages';
+import { DEFAULT_NEXT_TYPE, ownerFromWaiting, type TNextOwner, type TNextType } from './nextAction';
+import type { TDbStage } from './stages';
 
 /** Текстовые поля лида (имя в коде, справа колонка в D1). */
 export const LEAD_TEXT_COLUMNS = {
@@ -21,39 +21,42 @@ export const LEAD_TEXT_COLUMNS = {
   links: 'links',
 } as const;
 
-export type LeadTextField = keyof typeof LEAD_TEXT_COLUMNS;
-export const LEAD_TEXT_FIELDS = Object.keys(LEAD_TEXT_COLUMNS) as LeadTextField[];
+export type TLeadTextField = keyof typeof LEAD_TEXT_COLUMNS;
+export const LEAD_TEXT_FIELDS = Object.keys(LEAD_TEXT_COLUMNS) as TLeadTextField[];
 
 /** Лид так, как он хранится. Слой репозиториев работает только с этим типом. */
-export type LeadRecord = Record<LeadTextField, string> & {
+export type TLeadRecord = Record<TLeadTextField, string> & {
   id: string;
-  stage: DbStage;
+  stage: TDbStage;
   textOnly: boolean;
   /** Время в мс, с которого ждём ответа, или null. */
   waitingSince: number | null;
   /** «Следующий шаг»: чей ход. Всегда совпадает с waitingSince (см. ownerFromWaiting). */
-  nextActionOwner: NextOwner;
+  nextActionOwner: TNextOwner;
   /** «Следующий шаг»: тип действия. Суть шага в next, срок в nextDate и nextTime. */
-  nextActionType: NextType;
+  nextActionType: TNextType;
   /** Прочие ключи из старого интерфейса, которых нет среди колонок. */
   extra: Record<string, unknown>;
   created: number;
   updated: number;
 };
 
-export interface HistoryEntry {
+export interface IHistoryEntry {
   /** «14.12 23:15» */
   at: string;
   text: string;
 }
 
-export interface HistoryItem extends HistoryEntry {
+export interface IHistoryItem extends IHistoryEntry {
   id: number;
   pos: number;
 }
 
-export function emptyLead(id: string, now: number): LeadRecord {
-  const text = Object.fromEntries(LEAD_TEXT_FIELDS.map((f) => [f, ''])) as Record<LeadTextField, string>;
+export function emptyLead(id: string, now: number): TLeadRecord {
+  const text = Object.fromEntries(LEAD_TEXT_FIELDS.map((f) => [f, ''])) as Record<
+    TLeadTextField,
+    string
+  >;
   return {
     ...text,
     id,

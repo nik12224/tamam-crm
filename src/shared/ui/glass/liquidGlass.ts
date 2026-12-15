@@ -7,7 +7,7 @@
 import html2canvas from 'html2canvas';
 import Container from './vendor/container.js';
 
-export interface GlassOptions {
+export interface IGlassOptions {
   type?: 'rounded' | 'pill' | 'circle';
   radius?: number;
   /** Размытие под стеклом. */
@@ -18,6 +18,8 @@ export interface GlassOptions {
 }
 
 declare global {
+  // Расширение глобального типа браузера: имя Window задано стандартом, префикс I не нужен
+  // eslint-disable-next-line @typescript-eslint/naming-convention
   interface Window {
     glassControls?: Record<string, number>;
   }
@@ -41,7 +43,7 @@ export const isDarkTheme = (): boolean => {
 };
 
 let pendingEl: HTMLElement | null = null;
-let pendingOpt: GlassOptions = {};
+let pendingOpt: IGlassOptions = {};
 
 class TamamGlass extends Container {
   // declare: поля заполняет createElement, который библиотека зовёт из своего конструктора,
@@ -53,10 +55,14 @@ class TamamGlass extends Container {
   declare ro: ResizeObserver | undefined;
   declare onScroll: (() => void) | undefined;
 
-  constructor(el: HTMLElement, o: GlassOptions) {
+  constructor(el: HTMLElement, o: IGlassOptions) {
     pendingEl = el;
     pendingOpt = o;
-    super({ type: o.type ?? 'rounded', borderRadius: o.radius ?? 24, tintOpacity: isDarkTheme() ? 0 : 0.03 });
+    super({
+      type: o.type ?? 'rounded',
+      borderRadius: o.radius ?? 24,
+      tintOpacity: isDarkTheme() ? 0 : 0.03,
+    });
   }
 
   /** Вместо нового div библиотека рисует стекло внутри уже существующего элемента. */
@@ -69,7 +75,14 @@ class TamamGlass extends Container {
     this.element.classList.add('lg-host');
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'lg-canvas';
-    Object.assign(this.canvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', borderRadius: 'inherit', zIndex: '-2' });
+    Object.assign(this.canvas.style, {
+      position: 'absolute',
+      inset: '0',
+      width: '100%',
+      height: '100%',
+      borderRadius: 'inherit',
+      zIndex: '-2',
+    });
     this.element.prepend(this.canvas);
     // библиотека меряет элемент один раз: следим за размером, чтобы стекло совпадало с панелью
     this.ro = new ResizeObserver(() => {
@@ -151,10 +164,24 @@ class TamamGlass extends Container {
 /* ---------- общий снимок страницы ---------- */
 
 // html2canvas 1.4 не знает цвета color(srgb ...), в них браузер превращает color-mix: в копии страницы переводим их в rgba
-const COLOR_PROPS = ['color', 'background-color', 'background-image', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'outline-color', 'box-shadow', 'fill', 'stroke'];
+const COLOR_PROPS = [
+  'color',
+  'background-color',
+  'background-image',
+  'border-top-color',
+  'border-right-color',
+  'border-bottom-color',
+  'border-left-color',
+  'outline-color',
+  'box-shadow',
+  'fill',
+  'stroke',
+];
 const toRgba = (v: string): string =>
-  v.replace(/color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.e-]+))?\)/g, (_m, r: string, g: string, b: string, a?: string) =>
-    `rgba(${Math.round(+r * 255)}, ${Math.round(+g * 255)}, ${Math.round(+b * 255)}, ${a === undefined ? 1 : +a})`,
+  v.replace(
+    /color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.e-]+))?\)/g,
+    (_m, r: string, g: string, b: string, a?: string) =>
+      `rgba(${Math.round(+r * 255)}, ${Math.round(+g * 255)}, ${Math.round(+b * 255)}, ${a === undefined ? 1 : +a})`,
   );
 function fixColors(doc: Document): void {
   const win = doc.defaultView;
@@ -179,7 +206,12 @@ const hash = (t: string): number => {
   return h;
 };
 const pageKey = (): string =>
-  [isDarkTheme(), innerWidth, document.documentElement.scrollHeight, hash(document.querySelector('[data-glass-content]')?.innerHTML ?? '')].join('|');
+  [
+    isDarkTheme(),
+    innerWidth,
+    document.documentElement.scrollHeight,
+    hash(document.querySelector('[data-glass-content]')?.innerHTML ?? ''),
+  ].join('|');
 
 /** Попросить новый снимок. Дешёвый вызов: если под стеклом ничего не поменялось, снимка не будет. */
 export function requestGlassSnapshot(): void {
@@ -199,7 +231,9 @@ export function requestGlassSnapshot(): void {
         // само стекло и всплывающее в снимок не попадают
         ignoreElements: (el) => el.matches?.('[data-glass-skip], canvas.lg-canvas') ?? false,
         onclone: (doc) => {
-          doc.querySelectorAll<HTMLElement>('[data-glass-hide]').forEach((el) => (el.style.visibility = 'hidden'));
+          doc
+            .querySelectorAll<HTMLElement>('[data-glass-hide]')
+            .forEach((el) => (el.style.visibility = 'hidden'));
           fixColors(doc);
         },
       })
@@ -219,6 +253,11 @@ export function requestGlassSnapshot(): void {
   );
 }
 
+/** Перерисовать стекло без нового снимка: панель выехала или сдвинулась. */
+export function rerenderGlass(): void {
+  live.forEach((g) => g.render?.());
+}
+
 /** Сбросить снимок (смена темы): следующий запрос сделает новый сразу. */
 export function resetGlassSnapshot(): void {
   snapKey = '';
@@ -228,10 +267,12 @@ export function resetGlassSnapshot(): void {
 }
 
 export const glassSupported = (): boolean =>
-  typeof window !== 'undefined' && !matchMedia('(prefers-reduced-transparency: reduce)').matches && !!document.createElement('canvas').getContext('webgl');
+  typeof window !== 'undefined' &&
+  !matchMedia('(prefers-reduced-transparency: reduce)').matches &&
+  !!document.createElement('canvas').getContext('webgl');
 
 /** Включить стекло на элементе. Возвращает функцию, которая его снимает. */
-export function attachGlass(el: HTMLElement, o: GlassOptions = {}): () => void {
+export function attachGlass(el: HTMLElement, o: IGlassOptions = {}): () => void {
   if (!glassSupported()) return () => {};
   const g = new TamamGlass(el, o);
   live.add(g);

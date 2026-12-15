@@ -3,17 +3,33 @@ import { toLeadDto } from '../../domain/leadDto';
 import { DB_STAGES, normalizeStage } from '../../domain/stages';
 import { notFound } from '../../lib/http';
 import { historyStamp } from '../../lib/time';
-import { completeStep, createLead, patchLead, scheduleNote, type ChangeContext } from '../../services/leadService';
-import type { AppEnv } from '../../env';
+import {
+  completeStep,
+  createLead,
+  patchLead,
+  scheduleNote,
+  type IChangeContext,
+} from '../../services/leadService';
+import type { TAppEnv } from '../../env';
 import { idSchema, parseBody, parseValue } from '../../validation/common';
-import { bulkSchema, completeStepSchema, leadCreateSchema, leadListQuery, leadPatchSchema, noteSchema } from '../../validation/lead';
+import {
+  bulkSchema,
+  completeStepSchema,
+  leadCreateSchema,
+  leadListQuery,
+  leadPatchSchema,
+  noteSchema,
+} from '../../validation/lead';
+import { HTTP_STATUS } from '../../config/http';
 
-const ctxOf = (tz: string): ChangeContext => ({ now: Date.now(), stamp: historyStamp(tz) });
+const ctxOf = (tz: string): IChangeContext => ({ now: Date.now(), stamp: historyStamp(tz) });
 
-export const leadsV2 = new Hono<AppEnv>()
+export const leadsV2 = new Hono<TAppEnv>()
   .get('/', async (c) => {
     const query = parseValue(leadListQuery, c.req.query());
-    const stages = query.stage ? DB_STAGES.filter((s) => normalizeStage(s) === query.stage) : undefined;
+    const stages = query.stage
+      ? DB_STAGES.filter((s) => normalizeStage(s) === query.stage)
+      : undefined;
     const items = await c.var.repos.leads.list({ stages, q: query.q || undefined });
     return c.json({ items: items.map(toLeadDto) });
   })
@@ -22,7 +38,7 @@ export const leadsV2 = new Hono<AppEnv>()
     const input = await parseBody(c, leadCreateSchema);
     const change = createLead(crypto.randomUUID(), input, ctxOf(c.var.tz));
     await c.var.repos.leads.create(change);
-    return c.json({ lead: toLeadDto(change.record) }, 201);
+    return c.json({ lead: toLeadDto(change.record) }, HTTP_STATUS.CREATED);
   })
 
   .post('/bulk', async (c) => {
@@ -36,9 +52,13 @@ export const leadsV2 = new Hono<AppEnv>()
     const found = await leads.getMany(input.ids);
     const changes =
       input.action === 'stage'
-        ? found.filter((l) => l.stage !== input.stage).map((l) => patchLead(l, { stage: input.stage }, ctx))
+        ? found
+            .filter((l) => l.stage !== input.stage)
+            .map((l) => patchLead(l, { stage: input.stage }, ctx))
         : found.map((l) =>
-            patchLead(l, { nextDate: input.date, nextTime: input.time ?? l.nextTime }, ctx, [scheduleNote(input.date, input.time, ctx)]),
+            patchLead(l, { nextDate: input.date, nextTime: input.time ?? l.nextTime }, ctx, [
+              scheduleNote(input.date, input.time, ctx),
+            ]),
           );
     await leads.save(changes);
     return c.json({ ok: true, affected: changes.length });
@@ -84,7 +104,7 @@ export const leadsV2 = new Hono<AppEnv>()
     // Заметка не меняет полей, но обновляет время лида и, при старой стадии, переводит её в новую воронку.
     const change = patchLead(current, {}, ctx, [{ at: ctx.stamp, text }]);
     await c.var.repos.leads.save([change]);
-    return c.json({ items: await c.var.repos.history.listByLead(id) }, 201);
+    return c.json({ items: await c.var.repos.history.listByLead(id) }, HTTP_STATUS.CREATED);
   })
 
   // «✓ Готово»: итог шага в историю и новый шаг (или пауза, отказ) одной транзакцией.
@@ -95,5 +115,8 @@ export const leadsV2 = new Hono<AppEnv>()
     if (!current) throw notFound();
     const change = completeStep(current, input, ctxOf(c.var.tz));
     await c.var.repos.leads.save([change]);
-    return c.json({ lead: toLeadDto(change.record), history: await c.var.repos.history.listByLead(id) });
+    return c.json({
+      lead: toLeadDto(change.record),
+      history: await c.var.repos.history.listByLead(id),
+    });
   });

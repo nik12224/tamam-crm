@@ -1,0 +1,202 @@
+@use 'scale' as *;
+
+.Button {
+  &__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: $sp-2;
+    min-height: $h-md;
+    padding: 0 $sp-4;
+    border-radius: $r-2;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--text);
+    font-weight: 600;
+    white-space: nowrap;
+    transition:
+      background-color 0.15s,
+      border-color 0.15s,
+      box-shadow 0.15s,
+      transform 0.1s,
+      filter 0.15s;
+  }
+  &__btn:hover:not(:disabled) {
+    border-color: var(--teal);
+    background: var(--hover);
+  }
+  &__btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  &__btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  &__primary {
+    background: var(--teal-strong);
+    border-color: var(--teal-strong);
+    color: #fff;
+  }
+  &__primary:hover:not(:disabled) {
+    background: var(--teal-strong);
+    filter: brightness(1.1);
+    box-shadow: 0 6px 16px rgba(11, 133, 144, 0.35);
+  }
+  &__danger {
+    color: var(--red);
+  }
+  &__danger:hover:not(:disabled) {
+    border-color: var(--red);
+    background: var(--red-bg);
+  }
+  &__soft {
+    background: var(--chip);
+    border-color: transparent;
+  }
+  &__sm {
+    min-height: $h-sm;
+    padding: 0 $sp-3;
+    font-size: $fs-sm;
+  }
+  &__icon {
+    width: $tile-md;
+    padding: 0;
+  }
+  &__icon#{&}__sm {
+    width: $h-sm;
+  }
+  &__wa {
+    color: #128c4a;
+    border-color: color-mix(in srgb, #25d366 45%, var(--line));
+    background: color-mix(in srgb, #25d366 10%, var(--card));
+  }
+  &__wa:hover:not(:disabled) {
+    background: color-mix(in srgb, #25d366 20%, var(--card));
+    border-color: #25d366;
+  }
+  &__spin {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    animation: rot 0.7s linear infinite;
+  }
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: $sp-2;
+    min-height: $h-sm;
+    padding: 0 $sp-3;
+    border-radius: $r-pill;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--chip-text);
+    font-size: $fs-sm;
+    font-weight: 500;
+    transition:
+      background-color 0.15s,
+      border-color 0.15s,
+      color 0.15s;
+  }
+  &__chip:hover {
+    border-color: var(--teal);
+  }
+  &__chip[aria-pressed='true'] {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #fff;
+  }
+  @at-root :global(:root[data-theme='dark']) &__chip[aria-pressed='true'] {
+    background: var(--teal-strong);
+    border-color: var(--teal-strong);
+  }
+  &__input {
+    width: 100%;
+    min-height: $h-touch;
+    padding: 0 $sp-4;
+    border-radius: $r-2;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--text);
+    font-size: $fs-lg;
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s;
+  }
+  &__input:focus {
+    outline: none;
+    border-color: var(--teal);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--teal) 25%, transparent);
+  }
+  &__input[aria-invalid='true'] {
+    border-color: var(--red);
+  }
+  @at-root textarea#{&}__input {
+    padding: $sp-3 $sp-4;
+    min-height: 84px;
+    resize: vertical;
+    line-height: 1.45;
+  }
+  &__seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    padding: $sp-1;
+    border-radius: $r-2;
+    background: var(--chip);
+  }
+  &__seg button {
+    min-height: $h-md;
+    border-radius: $r-2;
+    font-weight: 500;
+    color: var(--muted);
+    transition:
+      background-color 0.15s,
+      color 0.15s;
+  }
+  &__seg button[aria-pressed='true'] {
+    background: var(--card);
+    color: var(--text);
+    box-shadow: 0 1px 4px var(--shadow);
+  }
+  &__err {
+    color: var(--red);
+    font-size: $fs-sm;
+    margin-top: $sp-1;
+  }
+  &__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  @at-root :global(:root[data-theme='dark']) &__wa {
+    color: #4ade80;
+  }
+  @media (prefers-color-scheme: dark) {
+    @at-root :global(:root:not([data-theme='light'])) &__wa {
+      color: #4ade80;
+    }
+  }
+  /* Телефон: цели нажатия от 44 px (правила Tamam, раздел 6). */
+  @media (max-width: 760px) {
+    &__sm {
+      min-height: $h-touch;
+    }
+    &__icon#{&}__sm {
+      width: $h-touch;
+    }
+    &__chip {
+      min-height: $h-touch;
+    }
+  }
+}
+
+@keyframes rot {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -1,6 +1,6 @@
-import type { LeadRecord } from '../../domain/lead';
-import type { LeadChange, LeadFilter, LeadRepository } from '../types';
-import { appendHistoryStmt, rowToLead, upsertLeadStmt, type LeadRow } from './leadRows';
+import type { TLeadRecord } from '../../domain/lead';
+import type { ILeadChange, ILeadFilter, ILeadRepository } from '../types';
+import { appendHistoryStmt, rowToLead, upsertLeadStmt, type TLeadRow } from './leadRows';
 
 /** D1 ограничивает число параметров в запросе, поэтому IN (...) режем на части. */
 const CHUNK = 90;
@@ -11,10 +11,10 @@ const chunks = <T>(arr: readonly T[]): T[][] => {
 };
 const marks = (n: number): string => Array.from({ length: n }, () => '?').join(',');
 
-export class D1LeadRepository implements LeadRepository {
+export class D1LeadRepository implements ILeadRepository {
   constructor(private readonly db: D1Database) {}
 
-  async list(filter: LeadFilter = {}): Promise<LeadRecord[]> {
+  async list(filter: ILeadFilter = {}): Promise<TLeadRecord[]> {
     const where: string[] = [];
     const params: unknown[] = [];
     if (filter.stages?.length) {
@@ -28,19 +28,28 @@ export class D1LeadRepository implements LeadRepository {
       params.push(like, like, like, like);
     }
     const sql = `SELECT * FROM leads${where.length ? ` WHERE ${where.join(' AND ')}` : ''} ORDER BY updated DESC`;
-    const { results } = await this.db.prepare(sql).bind(...params).all<LeadRow>();
+    const { results } = await this.db
+      .prepare(sql)
+      .bind(...params)
+      .all<TLeadRow>();
     return results.map(rowToLead);
   }
 
-  async get(id: string): Promise<LeadRecord | null> {
-    const row = await this.db.prepare('SELECT * FROM leads WHERE id = ?').bind(id).first<LeadRow>();
+  async get(id: string): Promise<TLeadRecord | null> {
+    const row = await this.db
+      .prepare('SELECT * FROM leads WHERE id = ?')
+      .bind(id)
+      .first<TLeadRow>();
     return row ? rowToLead(row) : null;
   }
 
-  async getMany(ids: readonly string[]): Promise<LeadRecord[]> {
-    const out: LeadRecord[] = [];
+  async getMany(ids: readonly string[]): Promise<TLeadRecord[]> {
+    const out: TLeadRecord[] = [];
     for (const part of chunks(ids)) {
-      const { results } = await this.db.prepare(`SELECT * FROM leads WHERE id IN (${marks(part.length)})`).bind(...part).all<LeadRow>();
+      const { results } = await this.db
+        .prepare(`SELECT * FROM leads WHERE id IN (${marks(part.length)})`)
+        .bind(...part)
+        .all<TLeadRow>();
       out.push(...results.map(rowToLead));
     }
     return out;
@@ -50,11 +59,11 @@ export class D1LeadRepository implements LeadRepository {
     return (await this.db.prepare('SELECT 1 FROM leads WHERE id = ?').bind(id).first()) !== null;
   }
 
-  async create(change: LeadChange): Promise<void> {
+  async create(change: ILeadChange): Promise<void> {
     await this.save([change]);
   }
 
-  async save(changes: readonly LeadChange[]): Promise<void> {
+  async save(changes: readonly ILeadChange[]): Promise<void> {
     if (!changes.length) return;
     const stmts = changes.flatMap(({ record, history }) => [
       upsertLeadStmt(this.db, record),
@@ -63,12 +72,14 @@ export class D1LeadRepository implements LeadRepository {
     await this.db.batch(stmts);
   }
 
-  async upsertReplacingHistory({ record, history }: LeadChange): Promise<void> {
+  async upsertReplacingHistory({ record, history }: ILeadChange): Promise<void> {
     await this.db.batch([
       upsertLeadStmt(this.db, record),
       this.db.prepare('DELETE FROM lead_history WHERE lead_id = ?').bind(record.id),
       ...history.map((h, i) =>
-        this.db.prepare('INSERT INTO lead_history (lead_id, pos, at, text) VALUES (?, ?, ?, ?)').bind(record.id, i, h.at, h.text),
+        this.db
+          .prepare('INSERT INTO lead_history (lead_id, pos, at, text) VALUES (?, ?, ?, ?)')
+          .bind(record.id, i, h.at, h.text),
       ),
     ]);
   }

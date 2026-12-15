@@ -1,19 +1,20 @@
 import { z } from 'zod';
 import { SITE_KINDS } from '../domain/site';
 import { idSchema, text } from './common';
+import { LIMITS } from '../config/limits';
 
 const siteFields = {
-  title: text(300),
+  title: text(LIMITS.TITLE),
   kind: z.enum(SITE_KINDS),
-  url: text(2000),
-  city: text(100),
-  niche: text(100),
-  note: text(2000),
+  url: text(LIMITS.MEDIUM),
+  city: text(LIMITS.SHORT),
+  niche: text(LIMITS.SHORT),
+  note: text(LIMITS.MEDIUM),
   leadId: idSchema.nullable(),
 };
 
 export const siteCreateSchema = z
-  .object({ ...siteFields, title: text(300).min(1, 'Укажите название') })
+  .object({ ...siteFields, title: text(LIMITS.TITLE).min(1, 'Укажите название') })
   .partial()
   .required({ title: true })
   .strict();

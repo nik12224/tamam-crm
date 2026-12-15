@@ -1,0 +1,154 @@
+@use 'scale' as *;
+
+.TodayPage {
+  &__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: $sp-6;
+    align-items: start;
+  }
+  &__stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: $sp-3;
+    margin-bottom: $sp-6;
+  }
+  &__stat {
+    padding: $sp-4 $sp-4;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background: var(--card);
+  }
+  &__stat b {
+    display: block;
+    font:
+      700 26px/1.1 'Inter Tight',
+      Inter,
+      sans-serif;
+  }
+  &__stat span {
+    color: var(--muted);
+    font-size: $fs-sm;
+  }
+  &__stat[data-tone='red'] b {
+    color: var(--red);
+  }
+  &__stat[data-tone='teal'] b {
+    color: var(--teal-strong);
+  }
+  &__stat[data-tone='amber'] b {
+    color: var(--amber);
+  }
+  &__group {
+    margin-bottom: $sp-6;
+  }
+  &__gh {
+    display: flex;
+    align-items: center;
+    gap: $sp-2;
+    margin: 0 0 $sp-2 $sp-1;
+    font: 600 #{$fs-md} Inter;
+    color: var(--muted);
+  }
+  &__gh i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+  &__card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--card);
+    overflow: hidden;
+  }
+  &__aside {
+    display: grid;
+    gap: $sp-4;
+    position: sticky;
+    top: 96px;
+  }
+  &__panel {
+    padding: $sp-4 $sp-5;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background: var(--card);
+  }
+  &__panel h2 {
+    font-size: $fs-lg;
+    margin-bottom: $sp-3;
+  }
+  &__funnel {
+    display: grid;
+    grid-template-columns: 1fr 110px 24px;
+    align-items: center;
+    gap: $sp-3;
+    min-height: $h-sm;
+    font-size: $fs-md;
+  }
+  &__funnel b {
+    text-align: right;
+    font-weight: 600;
+  }
+  &__track {
+    height: 6px;
+    border-radius: $r-1;
+    background: var(--chip);
+    overflow: hidden;
+  }
+  &__track i {
+    display: block;
+    height: 100%;
+    border-radius: $r-1;
+    transition: width 0.3s;
+  }
+  &__week {
+    display: block;
+    width: 100%;
+    padding: $sp-3 $sp-3;
+    margin-bottom: $sp-2;
+    border-radius: $r-3;
+    border: 1px solid var(--line);
+    text-align: left;
+    transition:
+      border-color 0.15s,
+      background-color 0.15s;
+  }
+  &__week:hover {
+    border-color: var(--teal);
+    background: var(--hover);
+  }
+  &__week small {
+    display: block;
+    color: var(--teal-strong);
+    font:
+      600 12px 'Inter Tight',
+      Inter,
+      sans-serif;
+  }
+  &__week b {
+    display: block;
+    font-size: $fs-md;
+  }
+  &__week span {
+    color: var(--muted);
+    font-size: $fs-sm;
+  }
+  &__empty {
+    padding: $sp-8 $sp-4;
+    text-align: center;
+    color: var(--muted);
+  }
+  @media (max-width: 1100px) {
+    &__layout {
+      grid-template-columns: 1fr;
+    }
+    &__aside {
+      position: static;
+    }
+  }
+  @media (max-width: 760px) {
+    &__stats {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+}

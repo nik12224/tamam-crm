@@ -1,14 +1,20 @@
-import { LEAD_TEXT_COLUMNS, LEAD_TEXT_FIELDS, type HistoryEntry, type LeadRecord } from '../../domain/lead';
+import {
+  LEAD_TEXT_COLUMNS,
+  LEAD_TEXT_FIELDS,
+  type IHistoryEntry,
+  type TLeadRecord,
+} from '../../domain/lead';
 import { DEFAULT_NEXT_TYPE, isNextType, ownerFromWaiting } from '../../domain/nextAction';
 import { isDbStage } from '../../domain/stages';
 
-export type LeadRow = Record<string, string | number | null>;
+export type TLeadRow = Record<string, string | number | null>;
 
-export function rowToLead(r: LeadRow): LeadRecord {
+export function rowToLead(r: TLeadRow): TLeadRecord {
   let extra: Record<string, unknown> = {};
   try {
     const parsed: unknown = JSON.parse(String(r.extra ?? '{}'));
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) extra = parsed as Record<string, unknown>;
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed))
+      extra = parsed as Record<string, unknown>;
   } catch {
     extra = {};
   }
@@ -31,8 +37,8 @@ export function rowToLead(r: LeadRow): LeadRecord {
   };
 }
 
-export function leadToRow(l: LeadRecord): LeadRow {
-  const row: LeadRow = {
+export function leadToRow(l: TLeadRecord): TLeadRow {
+  const row: TLeadRow = {
     id: l.id,
     stage: l.stage,
     text_only: l.textOnly ? 1 : 0,
@@ -48,17 +54,26 @@ export function leadToRow(l: LeadRecord): LeadRow {
 }
 
 /** Колонки известны заранее (не из ввода), поэтому их можно подставлять в SQL. */
-export function upsertLeadStmt(db: D1Database, l: LeadRecord): D1PreparedStatement {
+export function upsertLeadStmt(db: D1Database, l: TLeadRecord): D1PreparedStatement {
   const row = leadToRow(l);
   const cols = Object.keys(row);
-  const set = cols.filter((c) => c !== 'id' && c !== 'created').map((c) => `${c}=excluded.${c}`).join(',');
+  const set = cols
+    .filter((c) => c !== 'id' && c !== 'created')
+    .map((c) => `${c}=excluded.${c}`)
+    .join(',');
   return db
-    .prepare(`INSERT INTO leads (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')}) ON CONFLICT(id) DO UPDATE SET ${set}`)
+    .prepare(
+      `INSERT INTO leads (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')}) ON CONFLICT(id) DO UPDATE SET ${set}`,
+    )
     .bind(...cols.map((c) => row[c]));
 }
 
 /** Дописывает запись в конец истории лида (pos = max + 1). */
-export function appendHistoryStmt(db: D1Database, leadId: string, h: HistoryEntry): D1PreparedStatement {
+export function appendHistoryStmt(
+  db: D1Database,
+  leadId: string,
+  h: IHistoryEntry,
+): D1PreparedStatement {
   return db
     .prepare(
       'INSERT INTO lead_history (lead_id, pos, at, text) SELECT ?, COALESCE(MAX(pos), -1) + 1, ?, ? FROM lead_history WHERE lead_id = ?',
