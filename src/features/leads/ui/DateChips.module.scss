@@ -1,0 +1,28 @@
+@use 'scale' as *;
+
+.DateChips {
+  &__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $sp-2;
+  }
+  &__dateChip {
+    position: relative;
+    cursor: pointer;
+  }
+  &__dateChip input {
+    border: 0;
+    background: none;
+    font-size: $fs-sm;
+    width: 118px;
+    color: inherit;
+  }
+  &__dateChip[data-on='true'] {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #fff;
+  }
+  &__dateChip[data-on='true'] input {
+    color-scheme: dark;
+  }
+}

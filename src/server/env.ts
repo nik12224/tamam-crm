@@ -1,7 +1,7 @@
-import type { Repositories } from './repositories/types';
+import type { IRepositories } from './repositories/types';
 
 /** Привязки Worker из wrangler.jsonc и секреты Cloudflare. */
-export interface Env {
+export interface IEnv {
   DB: D1Database;
   ASSETS: Fetcher;
   /** Пароль входа: только секрет Cloudflare или .dev.vars. */
@@ -10,7 +10,7 @@ export interface Env {
   CRM_TZ?: string;
 }
 
-export type AppEnv = {
-  Bindings: Env;
-  Variables: { repos: Repositories; tz: string };
+export type TAppEnv = {
+  Bindings: IEnv;
+  Variables: { repos: IRepositories; tz: string };
 };

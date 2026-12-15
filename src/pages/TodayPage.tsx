@@ -1,0 +1,164 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { groupToday, leadCounters } from '../features/leads/today';
+import { matchLead } from '../features/leads/filter';
+import { useLeads } from '../features/leads/queries';
+import { isOpen } from '../features/leads/step';
+import { useOpenLead } from '../features/leads/useOpenLead';
+import LeadRow, { type TRowMode } from '../features/leads/ui/LeadRow';
+import { NEXT_TYPE_LABELS } from '../features/leads/ui/stepMeta';
+import type { TLeadDto } from '../shared/api/types';
+import { ACTIVE_STAGES, STAGE_COLORS, STAGE_SHORT } from '../shared/config/stages';
+import { longToday } from '../shared/lib/date';
+import PageHeader from '../shared/ui/PageHeader';
+import Loading from '../shared/ui/Loading';
+import Message from '../shared/ui/Message';
+import s from './TodayPage.module.scss';
+import { MS_PER_MINUTE } from '../shared/config/time';
+import { WEEK_PREVIEW_COUNT } from '../shared/config/ui';
+
+export default function TodayPage() {
+  const { data, isPending, isError, error, refetch } = useLeads();
+  const [params] = useSearchParams();
+  const q = params.get('q') ?? '';
+  const { open } = useOpenLead();
+  const all = useMemo(() => data ?? [], [data]);
+  const leads = useMemo(() => all.filter((l) => matchLead(l, q)), [all, q]);
+  // раз в минуту пересчитываем сроки: шаг на 15:00 после 15:00 становится «просрочено»
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), MS_PER_MINUTE);
+    return () => clearInterval(t);
+  }, []);
+  const g = useMemo(() => groupToday(leads, now), [leads, now]);
+  const c = leadCounters(all);
+
+  const funnel = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const l of all) if (isOpen(l)) counts.set(l.stage, (counts.get(l.stage) ?? 0) + 1);
+    return counts;
+  }, [all]);
+  const maxCount = Math.max(1, ...funnel.values());
+
+  const groups: [string, string, TLeadDto[], TRowMode][] = [
+    ['var(--red)', 'Просрочено', g.overdue, 'today'],
+    ['var(--teal)', 'На сегодня', g.today, 'today'],
+    ['var(--amber)', 'Ждём ответа клиента', g.waiting, 'waiting'],
+    ['var(--muted)', 'Активные без шага', g.noStep, 'nostep'],
+  ];
+  const shown = groups.reduce((n, [, , list]) => n + list.length, 0);
+
+  return (
+    <>
+      <PageHeader title="Сегодня" sub={longToday()} />
+      {isPending ? (
+        <Loading />
+      ) : isError ? (
+        <Message
+          title="Не получилось загрузить лидов"
+          action={{ label: 'Повторить', onClick: () => void refetch() }}
+        >
+          {error.message}
+        </Message>
+      ) : (
+        <div className={s.TodayPage__layout}>
+          <div>
+            <div className={s.TodayPage__stats}>
+              <div className={s.TodayPage__stat} data-tone="red">
+                <b>{g.overdue.length}</b>
+                <span>Просрочено</span>
+              </div>
+              <div className={s.TodayPage__stat} data-tone="teal">
+                <b>{g.today.length}</b>
+                <span>На сегодня</span>
+              </div>
+              <div className={s.TodayPage__stat} data-tone="amber">
+                <b>{g.waiting.length}</b>
+                <span>Ждём ответа</span>
+              </div>
+              <div className={s.TodayPage__stat}>
+                <b>{g.noStep.length}</b>
+                <span>Без шага</span>
+              </div>
+            </div>
+            {shown === 0 ? (
+              q ? (
+                <Message title="Ничего не найдено">Нет дел по запросу «{q}». Очисти поиск.</Message>
+              ) : (
+                <Message title="На сегодня всё">
+                  Дел с просроченным или сегодняшним сроком нет.
+                </Message>
+              )
+            ) : (
+              groups.map(([color, title, list, mode]) =>
+                list.length === 0 ? null : (
+                  <section key={title} className={s.TodayPage__group} aria-label={title}>
+                    <h2 className={s.TodayPage__gh}>
+                      <i style={{ background: color }} />
+                      {title} · {list.length}
+                    </h2>
+                    <div className={s.TodayPage__card}>
+                      {list.map((l) => (
+                        <LeadRow key={l.id} lead={l} mode={mode} onOpen={open} />
+                      ))}
+                    </div>
+                  </section>
+                ),
+              )
+            )}
+          </div>
+          <aside className={s.TodayPage__aside} aria-label="Сводка">
+            <section className={s.TodayPage__panel}>
+              <h2>Воронка</h2>
+              {ACTIVE_STAGES.map((st) => (
+                <div key={st} className={s.TodayPage__funnel}>
+                  <span>{STAGE_SHORT[st]}</span>
+                  <span className={s.TodayPage__track}>
+                    <i
+                      style={{
+                        width: `${((funnel.get(st) ?? 0) / maxCount) * 100}%`,
+                        background: STAGE_COLORS[st],
+                      }}
+                    />
+                  </span>
+                  <b>{funnel.get(st) ?? 0}</b>
+                </div>
+              ))}
+              <p className={s.TodayPage__empty} hidden={c.active > 0}>
+                Активных лидов нет
+              </p>
+            </section>
+            <section className={s.TodayPage__panel}>
+              <h2>Дальше на неделе</h2>
+              {g.week.length === 0 && (
+                <p style={{ color: 'var(--muted)' }}>Шагов на ближайшие 7 дней нет.</p>
+              )}
+              {g.week.slice(0, WEEK_PREVIEW_COUNT).map((l) => (
+                <button
+                  key={l.id}
+                  type="button"
+                  className={s.TodayPage__week}
+                  onClick={() => open(l.id)}
+                >
+                  <small>
+                    {new Date(`${l.nextDate}T12:00`).toLocaleDateString('ru-RU', {
+                      weekday: 'short',
+                      day: '2-digit',
+                      month: '2-digit',
+                    })}
+                    {l.nextTime ? `, ${l.nextTime}` : ''}
+                  </small>
+                  <b>{l.name}</b>
+                  <span>
+                    {NEXT_TYPE_LABELS[l.nextActionType]}
+                    {l.next ? ` · ${l.next}` : ''}
+                  </span>
+                </button>
+              ))}
+            </section>
+          </aside>
+        </div>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,18 @@
+@use 'scale' as *;
+
+.Loading {
+  &__skeleton {
+    height: 64px;
+    border-radius: var(--radius);
+    background: linear-gradient(90deg, var(--card), var(--hover), var(--card));
+    background-size: 200% 100%;
+    animation: shimmer 1.2s infinite;
+    margin-bottom: $sp-3;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}

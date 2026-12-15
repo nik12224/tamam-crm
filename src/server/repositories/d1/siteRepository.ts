@@ -1,16 +1,24 @@
-import { SITE_KINDS, type SiteKind, type SiteRecord } from '../../domain/site';
-import type { SiteRepository } from '../types';
+import { SITE_KINDS, type TSiteKind, type ISiteRecord } from '../../domain/site';
+import type { ISiteRepository } from '../types';
 
-type SiteRow = {
-  id: string; lead_id: string | null; title: string; kind: string; url: string;
-  city: string; niche: string; note: string; created: number; updated: number;
+type TSiteRow = {
+  id: string;
+  lead_id: string | null;
+  title: string;
+  kind: string;
+  url: string;
+  city: string;
+  niche: string;
+  note: string;
+  created: number;
+  updated: number;
 };
 
-const toSite = (r: SiteRow): SiteRecord => ({
+const toSite = (r: TSiteRow): ISiteRecord => ({
   id: r.id,
   leadId: r.lead_id || null,
   title: r.title,
-  kind: SITE_KINDS.includes(r.kind as SiteKind) ? (r.kind as SiteKind) : 'demo',
+  kind: SITE_KINDS.includes(r.kind as TSiteKind) ? (r.kind as TSiteKind) : 'demo',
   url: r.url,
   city: r.city,
   niche: r.niche,
@@ -19,20 +27,25 @@ const toSite = (r: SiteRow): SiteRecord => ({
   updated: Number(r.updated),
 });
 
-export class D1SiteRepository implements SiteRepository {
+export class D1SiteRepository implements ISiteRepository {
   constructor(private readonly db: D1Database) {}
 
-  async list(): Promise<SiteRecord[]> {
-    const { results } = await this.db.prepare('SELECT * FROM sites ORDER BY updated DESC').all<SiteRow>();
+  async list(): Promise<ISiteRecord[]> {
+    const { results } = await this.db
+      .prepare('SELECT * FROM sites ORDER BY updated DESC')
+      .all<TSiteRow>();
     return results.map(toSite);
   }
 
-  async get(id: string): Promise<SiteRecord | null> {
-    const row = await this.db.prepare('SELECT * FROM sites WHERE id = ?').bind(id).first<SiteRow>();
+  async get(id: string): Promise<ISiteRecord | null> {
+    const row = await this.db
+      .prepare('SELECT * FROM sites WHERE id = ?')
+      .bind(id)
+      .first<TSiteRow>();
     return row ? toSite(row) : null;
   }
 
-  async upsert(s: SiteRecord): Promise<void> {
+  async upsert(s: ISiteRecord): Promise<void> {
     await this.db
       .prepare(
         `INSERT INTO sites (id, lead_id, title, kind, url, city, niche, note, created, updated)

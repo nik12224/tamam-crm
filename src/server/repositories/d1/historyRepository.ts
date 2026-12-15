@@ -1,25 +1,25 @@
-import type { HistoryItem } from '../../domain/lead';
-import type { HistoryRepository } from '../types';
+import type { IHistoryItem } from '../../domain/lead';
+import type { IHistoryRepository } from '../types';
 
-type HistoryRow = { id: number; lead_id: string; pos: number; at: string; text: string };
-const toItem = (r: HistoryRow): HistoryItem => ({ id: r.id, pos: r.pos, at: r.at, text: r.text });
+type THistoryRow = { id: number; lead_id: string; pos: number; at: string; text: string };
+const toItem = (r: THistoryRow): IHistoryItem => ({ id: r.id, pos: r.pos, at: r.at, text: r.text });
 
-export class D1HistoryRepository implements HistoryRepository {
+export class D1HistoryRepository implements IHistoryRepository {
   constructor(private readonly db: D1Database) {}
 
-  async listByLead(leadId: string): Promise<HistoryItem[]> {
+  async listByLead(leadId: string): Promise<IHistoryItem[]> {
     const { results } = await this.db
       .prepare('SELECT id, lead_id, pos, at, text FROM lead_history WHERE lead_id = ? ORDER BY pos')
       .bind(leadId)
-      .all<HistoryRow>();
+      .all<THistoryRow>();
     return results.map(toItem);
   }
 
-  async listAllGrouped(): Promise<Map<string, HistoryItem[]>> {
+  async listAllGrouped(): Promise<Map<string, IHistoryItem[]>> {
     const { results } = await this.db
       .prepare('SELECT id, lead_id, pos, at, text FROM lead_history ORDER BY lead_id, pos')
-      .all<HistoryRow>();
-    const byLead = new Map<string, HistoryItem[]>();
+      .all<THistoryRow>();
+    const byLead = new Map<string, IHistoryItem[]>();
     for (const r of results) {
       const list = byLead.get(r.lead_id);
       if (list) list.push(toItem(r));

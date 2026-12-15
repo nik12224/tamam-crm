@@ -1,10 +1,10 @@
 import { STAGES, STAGE_LABELS } from '../../server/domain/stages';
-import type { Stage } from '../api/types';
+import type { TStage } from '../api/types';
 
 export { STAGES, STAGE_LABELS };
 
 /** Цвет точки стадии в воронке и списках (как в макете). */
-export const STAGE_COLORS: Record<Stage, string> = {
+export const STAGE_COLORS: Record<TStage, string> = {
   new: '#94A3B8',
   wrote: '#60A5FA',
   replied: '#14B8C4',
@@ -16,4 +16,16 @@ export const STAGE_COLORS: Record<Stage, string> = {
 };
 
 /** Активные стадии воронки (без итоговых Пауза и Отказ). */
-export const ACTIVE_STAGES: readonly Stage[] = STAGES.filter((s) => s !== 'pause' && s !== 'lost');
+export const ACTIVE_STAGES: readonly TStage[] = STAGES.filter((s) => s !== 'pause' && s !== 'lost');
+
+/** Короткие подписи для бейджей и узких колонок. */
+export const STAGE_SHORT: Record<TStage, string> = {
+  new: 'Новый',
+  wrote: 'Связались',
+  replied: 'В диалоге',
+  diag: 'Диагностика',
+  offer: 'Предложение',
+  paid: 'Оплата',
+  pause: 'Пауза',
+  lost: 'Отказ',
+};

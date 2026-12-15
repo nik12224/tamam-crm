@@ -1,29 +1,32 @@
-import type { LeadRecord, LeadTextField } from './lead';
-import type { NextOwner, NextType } from './nextAction';
-import { splitPhone, type PhoneParts } from './phone';
-import { normalizeStage, type DbStage, type Stage } from './stages';
+import type { TLeadRecord, TLeadTextField } from './lead';
+import type { TNextOwner, TNextType } from './nextAction';
+import { splitPhone, type IPhoneParts } from './phone';
+import { normalizeStage, type TDbStage, type TStage } from './stages';
 
 /** Лид в API v2: стадия уже по новой воронке, ссылки списком, телефон разобран. */
-export type LeadDto = Omit<Record<LeadTextField, string>, 'links'> & {
+export type TLeadDto = Omit<Record<TLeadTextField, string>, 'links'> & {
   id: string;
-  stage: Stage;
+  stage: TStage;
   /** Исходный ключ в базе, если он старый (sms4, warm, razbor), иначе null. */
-  legacyStage: DbStage | null;
+  legacyStage: TDbStage | null;
   links: string[];
-  phones: PhoneParts;
+  phones: IPhoneParts;
   textOnly: boolean;
   waitingSince: number | null;
-  nextActionOwner: NextOwner;
-  nextActionType: NextType;
+  nextActionOwner: TNextOwner;
+  nextActionType: TNextType;
   extra: Record<string, unknown>;
   created: number;
   updated: number;
 };
 
 export const splitLinks = (raw: string): string[] =>
-  raw.split('\n').map((s) => s.trim()).filter(Boolean);
+  raw
+    .split('\n')
+    .map((s) => s.trim())
+    .filter(Boolean);
 
-export function toLeadDto(r: LeadRecord): LeadDto {
+export function toLeadDto(r: TLeadRecord): TLeadDto {
   const stage = normalizeStage(r.stage);
   return {
     ...r,

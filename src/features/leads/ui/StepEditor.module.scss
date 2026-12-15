@@ -1,0 +1,23 @@
+@use 'scale' as *;
+
+.StepEditor {
+  &__root {
+    display: grid;
+    gap: $sp-3;
+  }
+  &__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $sp-2;
+  }
+  &__time {
+    display: flex;
+    align-items: center;
+    gap: $sp-3;
+    color: var(--muted);
+    font-size: $fs-sm;
+  }
+  &__time input {
+    width: 130px;
+  }
+}

@@ -1,8 +1,8 @@
 import { Link } from 'react-router';
 import { NAV } from '../app/layout/nav';
-import { Icon } from '../shared/ui/Icon';
-import { PageHeader } from '../shared/ui/PageHeader';
-import s from './Stub.module.css';
+import Icon from '../shared/ui/Icon';
+import PageHeader from '../shared/ui/PageHeader';
+import s from './Stub.module.scss';
 
 /** Телефон: разделы, которых нет в нижней панели. */
 export default function MorePage() {
@@ -10,7 +10,7 @@ export default function MorePage() {
     <>
       <PageHeader title="Ещё" />
       {NAV.filter((n) => n.to === '/leads' || n.to === '/sites').map((n) => (
-        <Link key={n.to} to={n.to} className={s.row}>
+        <Link key={n.to} to={n.to} className={s.Stub__row}>
           <Icon name={n.icon} />
           <b>{n.label}</b>
         </Link>

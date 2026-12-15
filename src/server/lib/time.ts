@@ -2,16 +2,29 @@ export const DEFAULT_TZ = 'Asia/Baku';
 
 function parts(tz: string, now: Date, opts: Intl.DateTimeFormatOptions): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const p of new Intl.DateTimeFormat('en-GB', { timeZone: tz, hourCycle: 'h23', ...opts }).formatToParts(now)) {
+  for (const p of new Intl.DateTimeFormat('en-GB', {
+    timeZone: tz,
+    hourCycle: 'h23',
+    ...opts,
+  }).formatToParts(now)) {
     out[p.type] = p.value;
   }
   return out;
 }
 
-/** Отметка для истории лида в формате старого интерфейса: «14.12 23:15». */
+/**
+ * Отметка для истории лида: «14.12.2026 23:15». Год нужен, чтобы записи разных лет не путались.
+ * Старые записи (без года, «14.12 23:15») остаются как есть, интерфейс читает оба вида.
+ */
 export function historyStamp(tz: string, now = new Date()): string {
-  const p = parts(tz, now, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-  return `${p.day}.${p.month} ${p.hour}:${p.minute}`;
+  const p = parts(tz, now, {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  return `${p.day}.${p.month}.${p.year} ${p.hour}:${p.minute}`;
 }
 
 /** «2026-12-14» превращает в «14.12» для текстов истории. */

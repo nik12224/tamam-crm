@@ -1,0 +1,22 @@
+@use 'scale' as *;
+
+.StageBadge {
+  &__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: $sp-2;
+    padding: $sp-0 $sp-3;
+    border-radius: $r-pill;
+    background: var(--chip);
+    color: var(--chip-text);
+    font-size: $fs-xs;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  &__badge i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex: none;
+  }
+}

@@ -7,6 +7,7 @@ export const siteKeys = { all: ['sites'] as const };
 export function useSites() {
   return useQuery({
     queryKey: siteKeys.all,
-    queryFn: ({ signal }) => api<{ items: SiteDto[] }>('/api/v2/sites', { signal }).then((r) => r.items),
+    queryFn: ({ signal }) =>
+      api<{ items: SiteDto[] }>('/api/v2/sites', { signal }).then((r) => r.items),
   });
 }

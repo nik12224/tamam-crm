@@ -1,31 +1,77 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Icon } from './Icon';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router';
+import Icon from './Icon';
 import { useGlass } from './glass';
-import s from './PageHeader.module.css';
+import s from './PageHeader.module.scss';
+import { SCROLL_SHADOW_PX } from '../config/ui';
 
-/** Шапка экрана: плашка из стекла, при прокрутке заголовок уменьшается, как в iOS. */
-export function PageHeader({ title, sub, children }: { title: string; sub?: string; children?: ReactNode }) {
-  const ref = useGlass<HTMLDivElement>({ type: 'rounded', radius: 26, blur: 2 });
+/** Шапка экрана: плашка из стекла, при прокрутке заголовок уменьшается. Поиск живёт в адресе (?q=). */
+export default function PageHeader({
+  title,
+  sub,
+  children,
+}: {
+  title: string;
+  sub?: string;
+  children?: ReactNode;
+}) {
+  const ref = useGlass<HTMLElement>({ type: 'rounded', radius: 26, blur: 2 });
   const [scrolled, setScrolled] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    const on = () => setScrolled(scrollY > 24);
+    const on = () => setScrolled(scrollY > SCROLL_SHADOW_PX);
     on();
     addEventListener('scroll', on, { passive: true });
     return () => removeEventListener('scroll', on);
   }, []);
+  // ⌘K или Ctrl+K ставит курсор в поиск
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        input.current?.focus();
+      }
+    };
+    addEventListener('keydown', on);
+    return () => removeEventListener('keydown', on);
+  }, []);
+  const q = params.get('q') ?? '';
+  const setQ = (v: string) =>
+    setParams(
+      (p) => {
+        const n = new URLSearchParams(p);
+        if (v) n.set('q', v);
+        else n.delete('q');
+        return n;
+      },
+      { replace: true },
+    );
   return (
-    <header ref={ref} className={`${s.top} ${scrolled ? s.scrolled : ''}`} data-glass-hide>
-      <div className={s.title}>
+    <header
+      ref={ref}
+      className={`${s.PageHeader__top} ${scrolled ? s.PageHeader__scrolled : ''}`}
+      data-glass-hide
+    >
+      <div className={s.PageHeader__title}>
         <h1>{title}</h1>
-        {sub && <div className={s.sub}>{sub}</div>}
+        {sub && <div className={s.PageHeader__sub}>{sub}</div>}
       </div>
-      <div className={s.spacer} />
-      <label className={s.search}>
+      <div className={s.PageHeader__spacer} />
+      <label className={s.PageHeader__search}>
         <Icon name="search" size={16} />
-        <input type="search" placeholder="Найти лида" aria-label="Найти лида" disabled title="Поиск появится на Этапе 3" />
+        <input
+          ref={input}
+          type="search"
+          placeholder="Найти лида"
+          aria-label="Найти лида"
+          maxLength={100}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
         <kbd>⌘K</kbd>
       </label>
-      {children && <div className={s.actions}>{children}</div>}
+      {children && <div className={s.PageHeader__actions}>{children}</div>}
     </header>
   );
 }

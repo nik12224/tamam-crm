@@ -1,11 +1,16 @@
 import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Outlet } from 'react-router';
-import { BoardPage, LeadsPage, TodayPage, WaitingPage } from '../pages/leadPages';
-import { NotFoundPage, RouteErrorPage } from '../pages/ErrorPages';
-import { Loading } from '../shared/ui/State';
-import { AppShell } from './layout/AppShell';
+import BoardPage from '../pages/BoardPage';
+import NotFoundPage from '../pages/NotFoundPage';
+import RouteErrorPage from '../pages/RouteErrorPage';
+import Loading from '../shared/ui/Loading';
+import LeadPanel from '../features/leads/panel/LeadPanel';
+import AppShell from './layout/AppShell';
 
 // Редкие экраны грузим лениво.
+const TodayPage = lazy(() => import('../pages/TodayPage'));
+const LeadsPage = lazy(() => import('../pages/LeadsPage'));
+const WaitingPage = lazy(() => import('../pages/WaitingPage'));
 const SitesPage = lazy(() => import('../pages/SitesPage'));
 const MorePage = lazy(() => import('../pages/MorePage'));
 
@@ -15,6 +20,7 @@ function Root() {
       <Suspense fallback={<Loading />}>
         <Outlet />
       </Suspense>
+      <LeadPanel />
     </AppShell>
   );
 }

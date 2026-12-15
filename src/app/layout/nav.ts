@@ -1,15 +1,15 @@
-import type { IconName } from '../../shared/ui/Icon';
+import type { TIconName } from '../../shared/ui/Icon';
 
-export interface NavItem {
+export interface INavItem {
   to: string;
   label: string;
-  icon: IconName;
+  icon: TIconName;
   /** Какой счётчик показывать рядом. */
   badge?: 'todo' | 'active' | 'waiting';
 }
 
 /** Разделы CRM. «Проекты» появятся на Этапе 6. */
-export const NAV: NavItem[] = [
+export const NAV: INavItem[] = [
   { to: '/', label: 'Сегодня', icon: 'today', badge: 'todo' },
   { to: '/board', label: 'Воронка', icon: 'board', badge: 'active' },
   { to: '/leads', label: 'Все лиды', icon: 'list' },
@@ -18,4 +18,9 @@ export const NAV: NavItem[] = [
 ];
 
 /** Нижняя панель телефона: 4 раздела и «+» посередине. */
-export const TABS: NavItem[] = [NAV[0]!, { ...NAV[1]!, badge: undefined }, { ...NAV[3]!, label: 'Ждём', badge: undefined }, { to: '/more', label: 'Ещё', icon: 'more' }];
+export const TABS: INavItem[] = [
+  NAV[0]!,
+  { ...NAV[1]!, badge: undefined },
+  { ...NAV[3]!, label: 'Ждём', badge: undefined },
+  { to: '/more', label: 'Ещё', icon: 'more' },
+];

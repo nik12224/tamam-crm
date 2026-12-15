@@ -1,0 +1,74 @@
+import { ui } from '../../../shared/ui/Button';
+import Icon from '../../../shared/ui/Icon';
+import { NEXT_TYPES, NEXT_TYPE_ICONS, NEXT_TYPE_LABELS } from './stepMeta';
+import DateChips from './DateChips';
+import type { IStepDraft } from './stepDraft';
+import s from './StepEditor.module.scss';
+
+/** Структурированный «Следующий шаг»: чей ход, тип, суть, срок. */
+export default function StepEditor({
+  value,
+  onChange,
+  withTime = true,
+}: {
+  value: IStepDraft;
+  onChange: (v: IStepDraft) => void;
+  withTime?: boolean;
+}) {
+  const set = <K extends keyof IStepDraft>(k: K, v: IStepDraft[K]) =>
+    onChange({ ...value, [k]: v });
+  return (
+    <div className={s.StepEditor__root}>
+      <div className={ui.Button__seg} role="group" aria-label="Чей ход">
+        <button
+          type="button"
+          aria-pressed={value.owner === 'me'}
+          onClick={() => set('owner', 'me')}
+        >
+          Мой ход
+        </button>
+        <button
+          type="button"
+          aria-pressed={value.owner === 'client'}
+          onClick={() => set('owner', 'client')}
+        >
+          Ждём клиента
+        </button>
+      </div>
+      <div className={s.StepEditor__chips} role="group" aria-label="Тип действия">
+        {NEXT_TYPES.map((t) => (
+          <button
+            key={t}
+            type="button"
+            className={ui.Button__chip}
+            aria-pressed={value.type === t}
+            onClick={() => set('type', t)}
+          >
+            <Icon name={NEXT_TYPE_ICONS[t]} size={14} />
+            {NEXT_TYPE_LABELS[t]}
+          </button>
+        ))}
+      </div>
+      <input
+        className={ui.Button__input}
+        maxLength={500}
+        placeholder="Что нужно сделать или чего ждём"
+        aria-label="Суть действия"
+        value={value.text}
+        onChange={(e) => set('text', e.target.value)}
+      />
+      <DateChips date={value.date} onChange={(d) => set('date', d)} />
+      {withTime && (
+        <label className={s.StepEditor__time}>
+          Время
+          <input
+            className={ui.Button__input}
+            type="time"
+            value={value.time}
+            onChange={(e) => set('time', e.target.value)}
+          />
+        </label>
+      )}
+    </div>
+  );
+}

@@ -2,13 +2,14 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import { leadCounters } from '../../features/leads/today';
 import { useLeads } from '../../features/leads/queries';
-import { useTheme, type ThemeMode } from '../../features/theme/useTheme';
-import { Icon } from '../../shared/ui/Icon';
+import { useTheme, type TThemeMode } from '../../features/theme/useTheme';
+import Icon from '../../shared/ui/Icon';
+import ToastHost from '../../shared/ui/ToastHost';
 import { requestGlassSnapshot, useGlass } from '../../shared/ui/glass';
-import s from './AppShell.module.css';
+import s from './AppShell.module.scss';
 import { NAV, TABS } from './nav';
 
-const THEMES: [ThemeMode, string, 'auto' | 'sun' | 'moon'][] = [
+const THEMES: [TThemeMode, string, 'auto' | 'sun' | 'moon'][] = [
   ['auto', 'Авто', 'auto'],
   ['light', 'Светлая', 'sun'],
   ['dark', 'Тёмная', 'moon'],
@@ -34,7 +35,7 @@ function useNarrowMenu() {
   return { narrow, toggle };
 }
 
-export function AppShell({ children }: { children: ReactNode }) {
+export default function AppShell({ children }: { children: ReactNode }) {
   const { narrow, toggle } = useNarrowMenu();
   const { mode, setMode } = useTheme();
   const { data: leads = [] } = useLeads();
@@ -50,52 +51,78 @@ export function AppShell({ children }: { children: ReactNode }) {
   const badge = (k?: 'todo' | 'active' | 'waiting') => (k ? counts[k] : 0);
 
   return (
-    <div className={`${s.app} ${narrow ? s.narrow : ''}`}>
-      <aside className={s.side} data-glass-hide aria-label="Разделы">
-        <div className={s.logo}>
+    <div className={`${s.AppShell__app} ${narrow ? s.AppShell__narrow : ''}`}>
+      <aside className={s.AppShell__side} data-glass-hide aria-label="Разделы">
+        <div className={s.AppShell__logo}>
           <i>T</i>
-          <span className={s.label}>Tamam CRM</span>
+          <span className={s.AppShell__label}>Tamam CRM</span>
         </div>
         <nav>
           {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} end title={n.label} className={({ isActive }) => `${s.nav} ${isActive ? s.on : ''}`}>
+            <NavLink
+              key={n.to}
+              to={n.to}
+              end
+              title={n.label}
+              className={({ isActive }) => `${s.AppShell__nav} ${isActive ? s.AppShell__on : ''}`}
+            >
               <Icon name={n.icon} />
-              <span className={s.label}>{n.label}</span>
-              {badge(n.badge) > 0 && <b className={n.badge === 'todo' ? s.red : undefined}>{badge(n.badge)}</b>}
+              <span className={s.AppShell__label}>{n.label}</span>
+              {badge(n.badge) > 0 && (
+                <b className={n.badge === 'todo' ? s.AppShell__red : undefined}>{badge(n.badge)}</b>
+              )}
             </NavLink>
           ))}
         </nav>
-        <div className={s.foot}>
-          <div className={s.theme} role="group" aria-label="Тема">
+        <div className={s.AppShell__foot}>
+          <div className={s.AppShell__theme} role="group" aria-label="Тема">
             {THEMES.map(([m, label, icon]) => (
-              <button key={m} type="button" aria-pressed={mode === m} title={`Тема: ${label}`} onClick={() => setMode(m)}>
+              <button
+                key={m}
+                type="button"
+                aria-pressed={mode === m}
+                title={`Тема: ${label}`}
+                onClick={() => setMode(m)}
+              >
                 <Icon name={icon} size={14} />
-                <span className={s.label}>{label}</span>
+                <span className={s.AppShell__label}>{label}</span>
               </button>
             ))}
           </div>
-          <button type="button" className={`${s.nav} ${s.collapse}`} onClick={toggle} title={narrow ? 'Развернуть меню' : 'Свернуть меню'}>
+          <button
+            type="button"
+            className={`${s.AppShell__nav} ${s.AppShell__collapse}`}
+            onClick={toggle}
+            title={narrow ? 'Развернуть меню' : 'Свернуть меню'}
+          >
             <Icon name={narrow ? 'chev' : 'back'} size={16} />
-            <span className={s.label}>Свернуть меню</span>
+            <span className={s.AppShell__label}>Свернуть меню</span>
           </button>
-          <div className={s.me}>
+          <div className={s.AppShell__me}>
             <i>
               <Icon name="user" size={15} />
             </i>
-            <span className={s.label}>Заур</span>
+            <span className={s.AppShell__label}>Заур</span>
           </div>
         </div>
       </aside>
 
-      <main className={s.main} data-glass-content>
+      <ToastHost />
+      <main className={s.AppShell__main} data-glass-content>
         {children}
       </main>
 
-      <nav ref={tabRef} className={s.tabbar} data-glass-skip aria-label="Разделы">
+      <nav ref={tabRef} className={s.AppShell__tabbar} data-glass-skip aria-label="Разделы">
         {TABS.slice(0, 2).map((t) => (
           <TabLink key={t.to} item={t} count={badge(t.badge)} />
         ))}
-        <button type="button" className={s.add} aria-label="Новый лид" title="Новый лид (Этап 3)" disabled>
+        <button
+          type="button"
+          className={s.AppShell__add}
+          aria-label="Новый лид"
+          title="Новый лид (Этап 3)"
+          disabled
+        >
           <Icon name="plus" size={24} />
         </button>
         {TABS.slice(2).map((t) => (
@@ -108,7 +135,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 function TabLink({ item, count }: { item: (typeof TABS)[number]; count: number }) {
   return (
-    <NavLink to={item.to} end className={({ isActive }) => `${s.tab} ${isActive ? s.on : ''}`}>
+    <NavLink
+      to={item.to}
+      end
+      className={({ isActive }) => `${s.AppShell__tab} ${isActive ? s.AppShell__on : ''}`}
+    >
       <Icon name={item.icon} size={22} />
       {item.label}
       {count > 0 && <em>{count}</em>}

@@ -1,0 +1,50 @@
+@use 'scale' as *;
+
+.ToastHost {
+  &__host {
+    position: fixed;
+    z-index: 60;
+    left: 50%;
+    bottom: calc(#{$sp-6} + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    display: grid;
+    gap: $sp-2;
+    width: min(440px, calc(100vw - 24px));
+    pointer-events: none;
+  }
+  &__toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: $sp-3;
+    padding: $sp-3 $sp-4 $sp-3 $sp-4;
+    border-radius: $r-3;
+    background: var(--navy);
+    color: #fff;
+    box-shadow: 0 12px 30px var(--shadow);
+    animation: up 0.18s ease-out;
+  }
+  &__toast span {
+    flex: 1;
+  }
+  &__toast button {
+    min-height: $h-sm;
+    padding: 0 $sp-3;
+    border-radius: $r-pill;
+    font-weight: 600;
+    color: var(--navy);
+    background: var(--teal-2);
+  }
+  @media (max-width: 760px) {
+    &__host {
+      bottom: calc(100px + env(safe-area-inset-bottom));
+    }
+  }
+}
+
+@keyframes up {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}

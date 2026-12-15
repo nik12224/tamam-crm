@@ -1,0 +1,127 @@
+@use 'scale' as *;
+
+.BulkBar {
+  &__bar {
+    position: fixed;
+    z-index: 30;
+    left: 50%;
+    bottom: $sp-6;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: $sp-2;
+    padding: $sp-2 $sp-3 $sp-2 $sp-4;
+    border-radius: $r-pill;
+    background: var(--navy);
+    color: #fff;
+    box-shadow: 0 14px 36px var(--shadow);
+    animation: up 0.18s ease-out;
+    max-width: calc(100vw - 20px);
+  }
+  @at-root :global(:root[data-theme='dark']) &__bar {
+    background: #16345c;
+  }
+  &__count {
+    font-weight: 600;
+    margin-right: $sp-1;
+    white-space: nowrap;
+  }
+  &__bar :is(button, a) {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+    border-color: transparent;
+  }
+  &__bar button:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: transparent;
+  }
+  &__del {
+    color: #ffb4b6 !important;
+  }
+  &__pop {
+    z-index: 50;
+    display: grid;
+    gap: $sp-2;
+    min-width: 220px;
+    padding: $sp-3;
+    border-radius: $r-3;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--text);
+    box-shadow: 0 18px 48px var(--shadow);
+  }
+  &__title {
+    font-size: $fs-sm;
+    color: var(--muted);
+  }
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: $sp-3;
+    min-height: $h-md;
+    padding: 0 $sp-3;
+    border-radius: $r-2;
+    text-align: left;
+  }
+  &__item:hover {
+    background: var(--hover);
+  }
+  &__item i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+  &__overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    background: var(--scrim);
+    animation: fade 0.15s;
+  }
+  &__dialog {
+    position: fixed;
+    z-index: 71;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(420px, calc(100vw - 24px));
+    display: grid;
+    gap: $sp-3;
+    padding: $sp-6;
+    border-radius: $r-4;
+    background: var(--card);
+    box-shadow: 0 24px 60px var(--shadow);
+  }
+  &__dialog h2 {
+    font-size: $fs-2xl;
+  }
+  &__dialog p {
+    color: var(--muted);
+  }
+  &__dialogRow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: $sp-2;
+    margin-top: $sp-2;
+  }
+  @media (max-width: 760px) {
+    &__bar {
+      bottom: calc(92px + env(safe-area-inset-bottom));
+      flex-wrap: wrap;
+      justify-content: center;
+      border-radius: $r-5;
+    }
+  }
+}
+
+@keyframes up {
+  from {
+    transform: translate(-50%, 10px);
+    opacity: 0;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}

@@ -1,0 +1,27 @@
+@use 'scale' as *;
+
+.PhoneField {
+  &__wrap {
+    display: flex;
+    gap: $sp-2;
+  }
+  &__codes {
+    display: flex;
+    padding: $sp-1;
+    border-radius: $r-2;
+    background: var(--chip);
+    flex: none;
+  }
+  &__codes button {
+    min-width: $tile-lg;
+    border-radius: $r-2;
+    font-weight: 600;
+    font-size: $fs-sm;
+    color: var(--muted);
+  }
+  &__codes button[aria-pressed='true'] {
+    background: var(--card);
+    color: var(--text);
+    box-shadow: 0 1px 4px var(--shadow);
+  }
+}
