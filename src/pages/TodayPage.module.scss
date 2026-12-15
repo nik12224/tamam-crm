@@ -50,6 +50,12 @@
     font: 600 #{$fs-md} Inter;
     color: var(--muted);
   }
+  &__check {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--teal-strong);
+    cursor: pointer;
+  }
   &__gh i {
     width: 8px;
     height: 8px;

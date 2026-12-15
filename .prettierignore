@@ -6,5 +6,5 @@ package-lock.json
 src/shared/ui/glass/vendor
 
 # Старый интерфейс: боевой, не форматируем, удалим после перехода на React
-public/index.html
+public/old.html
 public/login.html

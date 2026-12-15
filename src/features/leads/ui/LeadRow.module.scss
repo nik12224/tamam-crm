@@ -16,6 +16,15 @@
   &__row:hover {
     background: var(--hover);
   }
+  &__row[data-on] {
+    background: var(--teal-bg);
+  }
+  &__check {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--teal-strong);
+    cursor: pointer;
+  }
   &__row:last-child {
     border-bottom: 0;
   }

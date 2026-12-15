@@ -12,7 +12,7 @@ export interface IPhoneParts {
   wa: string;
 }
 
-/** Разбор поля phone старого формата «+7 ... (WA +7 ...)», та же логика, что splitPh в index.html. */
+/** Разбор поля phone старого формата «+7 ... (WA +7 ...)», та же логика, что splitPh в old.html. */
 export function splitPhone(raw: string): IPhoneParts {
   const nums = (raw.match(PHONE_RE) ?? []).map(digits).filter((d) => d.length >= MIN_PHONE_DIGITS);
   const m = raw.match(WA_RE);

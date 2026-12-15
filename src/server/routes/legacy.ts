@@ -1,5 +1,5 @@
 /**
- * Старые эндпоинты для public/index.html: GET /api/leads|sites, PUT и DELETE /api/leads|sites/:id.
+ * Старые эндпоинты для public/old.html: GET /api/leads|sites, PUT и DELETE /api/leads|sites/:id.
  * Формат ответов и ошибок прежний. Удалить после перехода на React.
  */
 import { Hono } from 'hono';

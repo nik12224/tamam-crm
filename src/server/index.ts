@@ -4,7 +4,7 @@
  *
  * /api/login, /api/logout   вход и выход
  * /api/v2/leads, /api/v2/sites   новый REST API (для React)
- * /api/leads, /api/sites   старый API для public/index.html
+ * /api/leads, /api/sites   старый API для public/old.html
  */
 import { Hono } from 'hono';
 import { readCookie, sameString, SESSION_COOKIE, sessionToken } from './auth/session';
@@ -102,19 +102,20 @@ app.all('*', async (c) => {
   if (authed && path === '/login.html')
     return c.redirect(new URL('/', url).toString(), HTTP_STATUS.FOUND);
 
+  // Главная ведёт в новую CRM. Старый интерфейс остаётся на /old.html на время перехода.
+  if (path === '/') return c.redirect(new URL('/app/', url).toString(), HTTP_STATUS.FOUND);
   // Новая CRM на React (/app): адреса экранов без расширения отдают её index.html, дальше маршруты ведёт React.
   if (path === '/app') return c.redirect(new URL('/app/', url).toString(), HTTP_STATUS.FOUND);
   const isApp = path.startsWith('/app/');
   const appPage = isApp && !/\.[a-z0-9]+$/i.test(path);
 
   const assetUrl = new URL(url);
-  if (assetUrl.pathname === '/') assetUrl.pathname = '/index.html';
   if (appPage) assetUrl.pathname = '/app/index.html';
   const res = await c.env.ASSETS.fetch(new Request(assetUrl.toString(), c.req.raw));
   const h = new Headers(res.headers);
   h.set('X-Robots-Tag', 'noindex, nofollow');
   h.set('X-Frame-Options', 'DENY');
-  if (path === '/' || path.endsWith('.html') || appPage) h.set('Cache-Control', 'no-store');
+  if (path.endsWith('.html') || appPage) h.set('Cache-Control', 'no-store');
   // Файлы сборки с хешем в имени не меняются: их можно держать в кеше браузера.
   else if (path.startsWith('/app/assets/') && res.ok)
     h.set('Cache-Control', 'public, max-age=31536000, immutable');

@@ -23,6 +23,9 @@
     margin-bottom: $sp-6;
   }
   &__gh {
+    display: flex;
+    align-items: center;
+    gap: $sp-2;
     margin: 0 0 $sp-2 $sp-1;
     font: 600 #{$fs-md} Inter;
     color: var(--muted);
@@ -45,6 +48,17 @@
   }
   &__row:hover {
     background: var(--hover);
+  }
+  &__row[data-on] {
+    background: var(--teal-bg);
+  }
+  &__check {
+    width: 18px;
+    height: 18px;
+    margin-right: $sp-2;
+    vertical-align: middle;
+    accent-color: var(--teal-strong);
+    cursor: pointer;
   }
   &__row:last-child {
     border-bottom: 0;

@@ -3,3 +3,5 @@ node_modules/
 .dev.vars
 dumps/
 public/app/
+test-results/
+playwright-report/

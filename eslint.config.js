@@ -69,7 +69,7 @@ export default tseslint.config(
 
   // В тестах числа в проверках допустимы
   {
-    files: ['**/*.test.ts', 'src/shared/ui/glass/**', 'src/shared/ui/Icon.tsx'],
+    files: ['**/*.test.ts', 'e2e/**', 'src/shared/ui/glass/**', 'src/shared/ui/Icon.tsx'],
     rules: { '@typescript-eslint/no-magic-numbers': 'off' },
   },
 

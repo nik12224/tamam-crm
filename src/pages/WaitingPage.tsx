@@ -4,6 +4,9 @@ import { matchLead } from '../features/leads/filter';
 import { useLeads, usePatchLead } from '../features/leads/queries';
 import { isWaiting, silentDays, silentLabel } from '../features/leads/step';
 import { useOpenLead } from '../features/leads/useOpenLead';
+import { useSelectMode } from '../features/leads/useSelectMode';
+import BulkBar from '../features/leads/ui/BulkBar';
+import SelectModeButton from '../features/leads/ui/SelectModeButton';
 import DonePopover from '../features/leads/ui/DonePopover';
 import WaButton from '../features/leads/ui/WaButton';
 import type { TLeadDto } from '../shared/api/types';
@@ -23,6 +26,7 @@ export default function WaitingPage() {
   const q = params.get('q') ?? '';
   const { open } = useOpenLead();
   const patch = usePatchLead();
+  const sel = useSelectMode();
 
   const list = useMemo(
     () =>
@@ -56,20 +60,50 @@ export default function WaitingPage() {
     items.length === 0 ? null : (
       <section className={s.WaitingPage__group} aria-label={title}>
         <h2 className={s.WaitingPage__gh}>
+          {sel.selecting && (
+            <input
+              type="checkbox"
+              className={s.WaitingPage__check}
+              aria-label={`Выбрать всех: ${title}`}
+              checked={items.every((l) => sel.ids.has(l.id))}
+              onChange={(e) =>
+                sel.setMany(
+                  items.map((l) => l.id),
+                  e.target.checked,
+                )
+              }
+            />
+          )}
           {title} · {items.length}
         </h2>
         <div className={s.WaitingPage__card}>
           {items.map((l) => {
             const d = silentDays(l);
             return (
-              <div key={l.id} className={s.WaitingPage__row} onClick={() => open(l.id)}>
+              <div
+                key={l.id}
+                className={s.WaitingPage__row}
+                data-on={sel.ids.has(l.id) || undefined}
+                onClick={() => (sel.selecting ? sel.toggle(l.id) : open(l.id))}
+              >
                 <div>
+                  {sel.selecting && (
+                    <input
+                      type="checkbox"
+                      className={s.WaitingPage__check}
+                      checked={sel.ids.has(l.id)}
+                      aria-label={`Выбрать: ${l.name || 'Без имени'}`}
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={() => sel.toggle(l.id)}
+                    />
+                  )}
                   <button
                     type="button"
                     className={s.WaitingPage__name}
                     onClick={(e) => {
                       e.stopPropagation();
-                      open(l.id);
+                      if (sel.selecting) sel.toggle(l.id);
+                      else open(l.id);
                     }}
                   >
                     {l.name || 'Без имени'}
@@ -107,7 +141,9 @@ export default function WaitingPage() {
 
   return (
     <>
-      <PageHeader title="Жду ответа" sub="Ход клиента: ты написал и ждёшь" />
+      <PageHeader title="Жду ответа" sub="Ход клиента: ты написал и ждёшь">
+        <SelectModeButton selecting={sel.selecting} onToggle={sel.toggleSelecting} />
+      </PageHeader>
       {isPending ? (
         <Loading />
       ) : isError ? (
@@ -137,6 +173,7 @@ export default function WaitingPage() {
           {group('Сегодня', fresh)}
         </div>
       )}
+      <BulkBar ids={sel.ids} onClear={sel.clear} />
     </>
   );
 }

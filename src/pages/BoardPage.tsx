@@ -21,7 +21,8 @@ import { matchLead } from '../features/leads/filter';
 import { useLeads, usePatchLead } from '../features/leads/queries';
 import { isOpen } from '../features/leads/step';
 import { useOpenLead } from '../features/leads/useOpenLead';
-import { useSelection } from '../features/leads/useSelection';
+import { useSelectMode } from '../features/leads/useSelectMode';
+import SelectModeButton from '../features/leads/ui/SelectModeButton';
 import BulkBar from '../features/leads/ui/BulkBar';
 import type { TStage } from '../shared/api/types';
 import { ACTIVE_STAGES, STAGES } from '../shared/config/stages';
@@ -30,7 +31,7 @@ import {
   TOUCH_DRAG_TOLERANCE_PX,
   MOUSE_DRAG_DISTANCE_PX,
 } from '../shared/config/ui';
-import Button, { ui } from '../shared/ui/Button';
+import { ui } from '../shared/ui/Button';
 import Loading from '../shared/ui/Loading';
 import Message from '../shared/ui/Message';
 import PageHeader from '../shared/ui/PageHeader';
@@ -45,8 +46,8 @@ export default function BoardPage() {
   const [params, setParams] = useSearchParams();
   const view: TBoardView = params.get('view') === 'due' ? 'due' : 'stages';
   const q = params.get('q') ?? '';
-  const sel = useSelection();
-  const [selecting, setSelecting] = useState(false);
+  const sel = useSelectMode();
+  const selecting = sel.selecting;
   const [activeId, setActiveId] = useState<string | null>(null);
   const { open } = useOpenLead();
   const patch = usePatchLead();
@@ -86,10 +87,6 @@ export default function BoardPage() {
       },
       { replace: true },
     );
-  const toggleSelecting = () => {
-    if (selecting) sel.clear();
-    setSelecting(!selecting);
-  };
   const onStart = (e: DragStartEvent) => setActiveId(String(e.active.id));
   const onEnd = (e: DragEndEvent) => {
     setActiveId(null);
@@ -111,14 +108,7 @@ export default function BoardPage() {
             По срокам
           </button>
         </div>
-        <Button
-          size="sm"
-          variant={selecting ? 'primary' : 'soft'}
-          aria-pressed={selecting}
-          onClick={toggleSelecting}
-        >
-          Выбрать
-        </Button>
+        <SelectModeButton selecting={selecting} onToggle={sel.toggleSelecting} />
       </PageHeader>
       {isPending ? (
         <Loading />
