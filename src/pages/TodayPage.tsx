@@ -5,6 +5,9 @@ import { matchLead } from '../features/leads/filter';
 import { useLeads } from '../features/leads/queries';
 import { isOpen } from '../features/leads/step';
 import { useOpenLead } from '../features/leads/useOpenLead';
+import { useSelectMode } from '../features/leads/useSelectMode';
+import BulkBar from '../features/leads/ui/BulkBar';
+import SelectModeButton from '../features/leads/ui/SelectModeButton';
 import LeadRow, { type TRowMode } from '../features/leads/ui/LeadRow';
 import { NEXT_TYPE_LABELS } from '../features/leads/ui/stepMeta';
 import type { TLeadDto } from '../shared/api/types';
@@ -22,6 +25,7 @@ export default function TodayPage() {
   const [params] = useSearchParams();
   const q = params.get('q') ?? '';
   const { open } = useOpenLead();
+  const sel = useSelectMode();
   const all = useMemo(() => data ?? [], [data]);
   const leads = useMemo(() => all.filter((l) => matchLead(l, q)), [all, q]);
   // раз в минуту пересчитываем сроки: шаг на 15:00 после 15:00 становится «просрочено»
@@ -50,7 +54,9 @@ export default function TodayPage() {
 
   return (
     <>
-      <PageHeader title="Сегодня" sub={longToday()} />
+      <PageHeader title="Сегодня" sub={longToday()}>
+        <SelectModeButton selecting={sel.selecting} onToggle={sel.toggleSelecting} />
+      </PageHeader>
       {isPending ? (
         <Loading />
       ) : isError ? (
@@ -94,12 +100,34 @@ export default function TodayPage() {
                 list.length === 0 ? null : (
                   <section key={title} className={s.TodayPage__group} aria-label={title}>
                     <h2 className={s.TodayPage__gh}>
+                      {sel.selecting && (
+                        <input
+                          type="checkbox"
+                          className={s.TodayPage__check}
+                          aria-label={`Выбрать всех: ${title}`}
+                          checked={list.every((l) => sel.ids.has(l.id))}
+                          onChange={(e) =>
+                            sel.setMany(
+                              list.map((l) => l.id),
+                              e.target.checked,
+                            )
+                          }
+                        />
+                      )}
                       <i style={{ background: color }} />
                       {title} · {list.length}
                     </h2>
                     <div className={s.TodayPage__card}>
                       {list.map((l) => (
-                        <LeadRow key={l.id} lead={l} mode={mode} onOpen={open} />
+                        <LeadRow
+                          key={l.id}
+                          lead={l}
+                          mode={mode}
+                          onOpen={open}
+                          selecting={sel.selecting}
+                          selected={sel.ids.has(l.id)}
+                          onToggle={sel.toggle}
+                        />
                       ))}
                     </div>
                   </section>
@@ -159,6 +187,7 @@ export default function TodayPage() {
           </aside>
         </div>
       )}
+      <BulkBar ids={sel.ids} onClear={sel.clear} />
     </>
   );
 }

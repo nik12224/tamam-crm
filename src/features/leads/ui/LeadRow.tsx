@@ -16,10 +16,17 @@ export default function LeadRow({
   lead,
   mode,
   onOpen,
+  selecting,
+  selected,
+  onToggle,
 }: {
   lead: TLeadDto;
   mode: TRowMode;
   onOpen: (id: string) => void;
+  /** Режим «Выбрать»: вместо плитки галочка, клик по строке ставит и снимает её. */
+  selecting?: boolean;
+  selected?: boolean;
+  onToggle?: (id: string) => void;
 }) {
   const state = stepState(lead);
   const tone = mode === 'waiting' ? 'amber' : mode === 'nostep' ? 'none' : state;
@@ -32,10 +39,28 @@ export default function LeadRow({
       : lead.next || NEXT_TYPE_LABELS[lead.nextActionType];
 
   return (
-    <div className={s.LeadRow__row} data-tone={tone} onClick={() => onOpen(lead.id)}>
-      <span className={s.LeadRow__tile} aria-hidden="true">
-        <Icon name={icon} size={18} />
-      </span>
+    <div
+      className={s.LeadRow__row}
+      data-tone={tone}
+      data-on={selected || undefined}
+      onClick={() => (selecting ? onToggle?.(lead.id) : onOpen(lead.id))}
+    >
+      {selecting ? (
+        <span className={s.LeadRow__tile}>
+          <input
+            type="checkbox"
+            className={s.LeadRow__check}
+            checked={!!selected}
+            aria-label={`Выбрать: ${lead.name || 'Без имени'}`}
+            onClick={(e) => e.stopPropagation()}
+            onChange={() => onToggle?.(lead.id)}
+          />
+        </span>
+      ) : (
+        <span className={s.LeadRow__tile} aria-hidden="true">
+          <Icon name={icon} size={18} />
+        </span>
+      )}
       <div className={s.LeadRow__main}>
         <div className={s.LeadRow__head}>
           <button
@@ -43,7 +68,8 @@ export default function LeadRow({
             className={s.LeadRow__name}
             onClick={(e) => {
               e.stopPropagation();
-              onOpen(lead.id);
+              if (selecting) onToggle?.(lead.id);
+              else onOpen(lead.id);
             }}
           >
             {lead.name || 'Без имени'}

@@ -1,5 +1,5 @@
 /**
- * Формат старого интерфейса public/index.html: { id, data } с документом в camelCase.
+ * Формат старого интерфейса public/old.html: { id, data } с документом в camelCase.
  * Логика перенесена из прежнего src/worker.js без изменений, чтобы старая CRM работала как раньше.
  */
 import { LEAD_TEXT_FIELDS, type IHistoryEntry, type IHistoryItem, type TLeadRecord } from './lead';
