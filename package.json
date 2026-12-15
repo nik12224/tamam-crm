@@ -15,7 +15,12 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "user:add": "node scripts/user.mjs add",
+    "user:passwd": "node scripts/user.mjs passwd",
+    "user:disable": "node scripts/user.mjs disable",
+    "user:enable": "node scripts/user.mjs enable",
+    "user:list": "node scripts/user.mjs list"
   },
   "engines": {
     "node": ">=22.19.0"

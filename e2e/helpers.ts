@@ -1,17 +1,62 @@
+import { execFileSync } from 'node:child_process';
 import { expect, type Page } from '@playwright/test';
 
-export const PASSWORD = 'e2e-test-pass';
+/** Секрет CRM_PASSWORD тестового сервера: нужен только для самого первого входа. */
+export const BOOTSTRAP_PASSWORD = 'e2e-test-pass';
+/** Основной тестовый человек и его постоянный пароль (после обязательной смены). */
+export const TESTER = 'tester';
+export const PASSWORD = 'e2e-tester-pass-1';
 
-const origin = 'http://localhost:8799';
+export const ORIGIN = 'http://localhost:8799';
+const origin = ORIGIN;
 const json = { 'Content-Type': 'application/json', Origin: origin };
 
-/** Вход: сервер ставит cookie в контекст браузера, дальше страницы открываются как у Заура. */
+/**
+ * Вход тестового человека. Первый запуск на пустой базе: логин и CRM_PASSWORD создают первого
+ * человека (если уже есть другие люди, тестового создаёт команда), сразу меняем пароль на
+ * постоянный. Дальше обычный вход.
+ */
 export async function login(page: Page): Promise<void> {
-  const res = await page.request.post('/api/login', {
-    data: { password: PASSWORD },
+  const normal = await page.request.post('/api/login', {
+    data: { login: TESTER, password: PASSWORD },
     headers: json,
   });
-  expect(res.ok()).toBeTruthy();
+  if (normal.ok()) return;
+  const bootstrap = () =>
+    page.request.post('/api/login', {
+      data: { login: TESTER, password: BOOTSTRAP_PASSWORD },
+      headers: json,
+    });
+  let first = await bootstrap();
+  if (!first.ok()) {
+    // Таблица людей уже не пуста (другой сценарий успел создать своих): создаём тестового командой.
+    addUser(TESTER, BOOTSTRAP_PASSWORD);
+    first = await bootstrap();
+  }
+  expect(first.ok()).toBeTruthy();
+  const changed = await page.request.post('/api/me/password', {
+    data: { current: BOOTSTRAP_PASSWORD, next: PASSWORD },
+    headers: json,
+  });
+  expect(changed.ok()).toBeTruthy();
+}
+
+/** Второй и следующие люди: создаются командой, как у владельца (`npm run user:add`). */
+export function addUser(loginName: string, password: string): void {
+  execFileSync(
+    'node',
+    [
+      'scripts/user.mjs',
+      'add',
+      loginName,
+      '--local',
+      '--persist-to',
+      '.wrangler/e2e',
+      '--password',
+      password,
+    ],
+    { stdio: 'pipe' },
+  );
 }
 
 export interface ILeadSeed {

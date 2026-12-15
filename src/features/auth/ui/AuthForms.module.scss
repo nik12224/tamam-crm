@@ -1,0 +1,87 @@
+@use 'scale' as *;
+
+.AuthForms {
+  &__form {
+    display: grid;
+    gap: $sp-4;
+  }
+  &__field {
+    display: grid;
+    gap: $sp-1;
+    > span {
+      font-size: $fs-xs;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    input {
+      height: 44px;
+      padding: 0 $sp-3;
+      border: 1.5px solid var(--line);
+      border-radius: $r-3;
+      background: var(--bg);
+      font-size: 16px;
+      &[aria-invalid='true'] {
+        border-color: var(--red);
+      }
+    }
+    small {
+      color: var(--muted);
+      font-size: $fs-xs;
+    }
+    em {
+      min-height: 0;
+      color: var(--red);
+      font-size: $fs-sm;
+      font-style: normal;
+      &:empty {
+        display: none;
+      }
+    }
+  }
+  &__error {
+    margin: 0;
+    color: var(--red);
+    font-size: $fs-md;
+  }
+  &__card {
+    display: grid;
+    gap: $sp-3;
+    padding: $sp-5;
+    border: 1px solid var(--line);
+    border-radius: $r-4;
+    background: var(--card);
+    box-shadow: 0 1px 2px var(--shadow);
+  }
+  &__title {
+    margin: 0;
+    font-size: $fs-lg;
+  }
+  &__text {
+    margin: 0;
+    color: var(--muted);
+    font-size: $fs-md;
+    line-height: 1.5;
+  }
+  &__setup {
+    display: grid;
+    place-items: center;
+    min-height: 100dvh;
+    padding: $sp-5;
+    background: var(--bg);
+  }
+  &__setupBox {
+    display: grid;
+    gap: $sp-4;
+    width: min(420px, 100%);
+  }
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $sp-2;
+  }
+  @media (max-width: 760px) {
+    &__actions > * {
+      flex: 1;
+    }
+  }
+}

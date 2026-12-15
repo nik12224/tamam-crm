@@ -1,10 +1,14 @@
+import type { IUser } from './auth/store';
 import type { IRepositories } from './repositories/types';
 
 /** Привязки Worker из wrangler.jsonc и секреты Cloudflare. */
 export interface IEnv {
   DB: D1Database;
   ASSETS: Fetcher;
-  /** Пароль входа: только секрет Cloudflare или .dev.vars. */
+  /**
+   * Пароль первого входа: нужен один раз, пока в базе нет ни одного человека.
+   * Тот, кто вводит его с логином, становится первым пользователем и забирает уже существующих лидов.
+   */
   CRM_PASSWORD: string;
   /** Часовой пояс для отметок в истории, по умолчанию Asia/Baku. */
   CRM_TZ?: string;
@@ -12,5 +16,12 @@ export interface IEnv {
 
 export type TAppEnv = {
   Bindings: IEnv;
-  Variables: { repos: IRepositories; tz: string };
+  Variables: {
+    repos: IRepositories;
+    tz: string;
+    /** Вошедший человек: все данные в запросе принадлежат ему. */
+    user: IUser;
+    /** Идентификатор текущей сессии (хеш токена). */
+    sessionId: string;
+  };
 };
