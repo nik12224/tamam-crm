@@ -1,0 +1,52 @@
+@import './tokens.css';
+
+*,
+*::before,
+*::after { box-sizing: border-box; margin: 0; }
+html, body { background: var(--bg); }
+body {
+  font: 14px/1.45 Inter, system-ui, sans-serif;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { font-family: 'Inter Tight', Inter, sans-serif; letter-spacing: -0.01em; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 8px; }
+@media (min-width: 761px) { html { scrollbar-gutter: stable; } }
+
+/* Liquid Glass: общий слой для всех стеклянных панелей (класс ставит shared/ui/glass). */
+.lg-host {
+  isolation: isolate;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: var(--lg-drop) !important;
+  color: var(--lg-text);
+  -webkit-backdrop-filter: blur(3px) saturate(1.6);
+  backdrop-filter: blur(3px) saturate(1.6);
+}
+.lg-host > canvas.lg-canvas { pointer-events: none; opacity: 0; transition: opacity 0.15s; }
+.lg-host > canvas.lg-canvas.on { opacity: 1; }
+.lg-host::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--lg-tint);
+  box-shadow:
+    inset 1px 1px 0 var(--lg-rim),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 0 0 1px var(--lg-fline);
+}
+/* Система просит меньше прозрачности или браузер без размытия: панели плотные. */
+@media (prefers-reduced-transparency: reduce) {
+  .lg-host { background: var(--card) !important; backdrop-filter: none; }
+  .lg-host > canvas.lg-canvas { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

@@ -1,0 +1,6 @@
+.box { display: grid; place-items: center; gap: 10px; padding: 48px 20px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--radius); background: var(--card); }
+.box h2 { font-size: 18px; color: var(--text); }
+.box button { min-height: 44px; padding: 0 18px; border-radius: 999px; color: #fff; background: var(--teal-strong); font-weight: 600; }
+.box button:hover { filter: brightness(1.08); }
+.skeleton { height: 64px; border-radius: var(--radius); background: linear-gradient(90deg, var(--card), var(--hover), var(--card)); background-size: 200% 100%; animation: shimmer 1.2s infinite; margin-bottom: 10px; }
+@keyframes shimmer { to { background-position: -200% 0; } }

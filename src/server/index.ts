@@ -77,13 +77,21 @@ app.all('*', async (c) => {
   if (!authed && !PUBLIC.has(path)) return c.redirect(new URL('/login.html', url).toString(), 302);
   if (authed && path === '/login.html') return c.redirect(new URL('/', url).toString(), 302);
 
+  // Новая CRM на React (/app): адреса экранов без расширения отдают её index.html, дальше маршруты ведёт React.
+  if (path === '/app') return c.redirect(new URL('/app/', url).toString(), 302);
+  const isApp = path.startsWith('/app/');
+  const appPage = isApp && !/\.[a-z0-9]+$/i.test(path);
+
   const assetUrl = new URL(url);
   if (assetUrl.pathname === '/') assetUrl.pathname = '/index.html';
+  if (appPage) assetUrl.pathname = '/app/index.html';
   const res = await c.env.ASSETS.fetch(new Request(assetUrl.toString(), c.req.raw));
   const h = new Headers(res.headers);
   h.set('X-Robots-Tag', 'noindex, nofollow');
   h.set('X-Frame-Options', 'DENY');
-  if (path === '/' || path.endsWith('.html')) h.set('Cache-Control', 'no-store');
+  if (path === '/' || path.endsWith('.html') || appPage) h.set('Cache-Control', 'no-store');
+  // Файлы сборки с хешем в имени не меняются: их можно держать в кеше браузера.
+  else if (path.startsWith('/app/assets/') && res.ok) h.set('Cache-Control', 'public, max-age=31536000, immutable');
   return new Response(res.body, { status: res.status, headers: h });
 });
 
