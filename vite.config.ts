@@ -1,4 +1,5 @@
 import react from '@vitejs/plugin-react';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
 // Новая CRM на React живёт по адресу /app, пока старая public/index.html остаётся главной.
@@ -8,6 +9,12 @@ export default defineConfig({
   base: '/app/',
   publicDir: false,
   plugins: [react()],
+  // @use 'scale' в любом модуле берёт src/shared/styles/_scale.scss
+  css: {
+    preprocessorOptions: {
+      scss: { loadPaths: [fileURLToPath(new URL('./src/shared/styles', import.meta.url))] },
+    },
+  },
   build: { outDir: '../../public/app', emptyOutDir: true },
   server: {
     port: 5173,

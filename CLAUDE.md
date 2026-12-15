@@ -14,7 +14,7 @@
   - Старый API для `public/index.html` (без изменений формата): `GET /api/leads|sites` → `[{id, data}]`; `PUT /api/leads|sites/:id` (upsert, тело = документ); `DELETE ...`. Удалить после перехода на React.
   - Новый API v2 (для React, zod, проверка Origin, ошибки `{error, details}`): `GET|POST /api/v2/leads` (`?stage=&q=`), `GET|PATCH|DELETE /api/v2/leads/:id`, `POST /api/v2/leads/bulk` (`stage` / `schedule` / `delete`), `GET /api/v2/leads/:id/history`, `POST /api/v2/leads/:id/notes`, `POST /api/v2/leads/:id/complete-step` (`{result, next?: {owner, type, text, date, time?}, stage?: pause|lost}`: итог шага в историю, новый шаг или очистка, одной транзакцией), `GET|POST /api/v2/sites`, `PATCH|DELETE /api/v2/sites/:id`. Стадии в v2 по новой воронке из 8: старые `sms4`, `warm`, `razbor` показываются как `wrote`, `replied`, `diag`, а при записи через v2 переводятся в базе с записью в историю.
   - Без входа доступны только `/login.html`, `/logo.png`, `/splash.gif`; страницы → 302 на `/login.html`, API → 401.
-  - Таблицы создаются сами при первом запросе (`ensureSchema`), недостающие колонки из новых миграций добавляются там же (`ADDED_COLUMNS` в `db/schema.ts`). Новую колонку добавлять и в `migrations/000N_*.sql`, и в `ADDED_COLUMNS`.
+  - Таблицы создаются сами при первом запросе (`ensureSchema`), недостающие колонки из новых миграций добавляются там же (`ADDED_COLUMNS` в `db/schema.ts`). Новую колонку добавлять и в новую миграцию (с откатом), и в `ADDED_COLUMNS`.
   - «Следующий шаг»: суть в `next`, срок в `nextDate`/`nextTime`, тип в `nextActionType`, чей ход в `nextActionOwner`. Чей ход всегда равен метке «жду ответа»: `client` ⇔ `waitingSince` есть (метка главная, её ведёт ещё и старый интерфейс). Старый PUT без `nextActionType` не затирает тип в базе.
 - **База (D1 / SQLite):** схема в `migrations/0001_init.sql` и `0002_next_action.sql`.
   - `leads` (id, name, phone, city, niche, stage CHECK, approach, tone, text_only, last_msg, decided, waits, next_step, next_date YYYY-MM-DD, next_time HH:MM, waiting_since ms|NULL, pains, offer, amount, links, extra JSON, created, updated, next_action_owner me|client, next_action_type message|demo|call|followup|meeting)
@@ -24,7 +24,7 @@
 - **Интерфейс:** `public/index.html`, один файл ванильного JS (~1000 строк): канбан по стадиям, список с сортировкой, «Сегодня», «Жду ответа», раздел «Сайты и демо», карточка лида (панель справа / снизу на телефоне), экспорт/импорт JSON, тема светлая/тёмная/авто. Слой данных: объект `CFDB` (имитирует коллекции: `collection(name).onSnapshot`, `doc(id).set/delete`, опрос каждые 20 с).
 - Стадии: new Новый, wrote Написал, replied Ответил, sms4 «4 смс отправлены», warm Тёплый, razbor «На разбор», diag «Диагностика / созвон», offer Предложение, paid Оплата, pause Пауза, lost Отказ. «Жду ответа» ставится сам при стадиях wrote/sms4.
 
-- **Новая CRM на React (Этап 2, DEVTAMAM-0030):** живёт по адресу `/app`, старая `public/index.html` пока главная. Исходники: `src/app` (вход, роутер, оболочка), `src/pages`, `src/features`, `src/shared` (api, config, ui, styles, `ui/glass`). Сборка Vite кладёт файлы в `public/app/` (в .gitignore); Worker отдаёт `/app/*` без расширения как `public/app/index.html`. Liquid Glass: `src/shared/ui/glass` на liquid-glass-js (MIT, файл в `vendor/` без изменений, кроме строки export) + html2canvas, движок грузится отдельным файлом. Стекло только у шапки экрана, правой панели, окон и нижней панели телефона; левое меню без стекла.
+- **Новая CRM на React (Этап 2, DEVTAMAM-0030):** живёт по адресу `/app`, старая `public/index.html` пока главная. Исходники: `src/app` (вход, роутер, оболочка), `src/pages`, `src/features`, `src/shared` (api, config, ui, styles, `ui/glass`). Сборка Vite кладёт файлы в `public/app/` (в .gitignore); Worker отдаёт `/app/*` без расширения как `public/app/index.html`. Liquid Glass: `src/shared/ui/glass` на liquid-glass-js (MIT, файл в `vendor/` без изменений, кроме строки export) + html2canvas, движок грузится отдельным файлом. Стекло только у шапки экрана, правой панели, окон и нижней панели телефона; левое меню без стекла. Правая панель лида и окно «Готово» берут стекло через `PanelContent` и `DoneContent` (хук `useGlass` с третьим аргументом: ref от Radix Portal нельзя терять). Под текстом у них плотная подложка `color-mix(var(--bg) 92%)`, на телефоне панель без стекла.
 - **Cloudflare:** чтобы `/app` появился на боевой, в Workers Builds нужна команда сборки `npm run build` (без неё старая CRM работает как раньше, `/app` просто пустой).
 
 ## План: перепись на React (задача Заура)
@@ -32,8 +32,8 @@
 1. **Фронтенд:** React + Vite + TypeScript, сборка в `public/` (или `dist/` и поправить `assets.directory`). Компоненты: Kanban, LeadCard, LeadPanel, ListView, TodayStrip, WaitView, SitesView, SiteModal, ImportExport, Login. Типы `Lead`, `Site`, `Stage`. UI: **Radix UI Primitives + CSS Modules** (решение Заура 05.12, без Ant Design). Данные: **TanStack Query**. Структура `app → pages → features → shared` (см. правила).
 2. **API:** Hono на Worker, те же эндпоинты и формат, чтобы данные и экспорт/импорт остались совместимыми. Валидация (zod).
 3. **Авторизация (решение Заура 05.12: свои серверные сессии):** таблица `sessions` (хеш случайного токена, срок idle/абсолютный, устройство), cookie `__Host-session`, «выйти на всех устройствах», лимит попыток входа, проверка Origin на изменяющих запросах. Своя страница входа в стиле Tamam.
-3а. **Доступ Claude к CRM (решение Заура 05.12):** отдельный API-токен для Claude (секрет `CLAUDE_API_TOKEN`, заголовок Authorization: Bearer), права: читать лидов и сайты, создавать и обновлять, **без удаления**; все записи через те же проверки zod, что и из UI; журнал изменений (кто, что, когда). После этого коннектор Cloudflare у Claude отключаем.
-4. **Миграции D1** через `wrangler d1 migrations` (новые изменения схемы = новый файл `000N_*.sql`), не ломать существующие данные.
+   3а. **Доступ Claude к CRM (решение Заура 05.12):** отдельный API-токен для Claude (секрет `CLAUDE_API_TOKEN`, заголовок Authorization: Bearer), права: читать лидов и сайты, создавать и обновлять, **без удаления**; все записи через те же проверки zod, что и из UI; журнал изменений (кто, что, когда). После этого коннектор Cloudflare у Claude отключаем.
+4. **Миграции D1** через `wrangler d1 migrations`: новый файл `ГГГГММДДЧЧММ_что_делает.sql` и откат `migrations/down/…down.sql` (см. `migrations/README.md`), не ломать существующие данные. Старые `0001`, `0002` не переименовывать.
 5. Сохранить весь функционал и дизайн (бренд Tamam: navy `#0B1E3A` / `#0C2D57`, бирюза `#14B8C4`, Inter Tight + Inter, светлая и тёмная тема), мобильная версия обязательна.
 
 ## Правила
@@ -45,6 +45,7 @@
 - UI: богатые hover-эффекты, плавное раскрытие аккордеонов и панелей, `prefers-reduced-motion`.
 - В текстах интерфейса и в ответах Зауру не использовать длинные тире «—» и «–»: двоеточие, запятая или точка.
 - Предлагать варианты и спрашивать Заура перед крупными решениями (архитектура, библиотеки, авторизация).
+- **Стиль кода:** раздел 9 в `docs/TAMAM_CODE_RULES.md` (Prettier 2 пробела, интерфейсы `I…`, типы `T…`, `export default` у компонентов, классы `Компонент__блок`, константы вместо магических чисел). Коммит: `DEVTAMAM-0030 feat(область): Что сделал`, проверяет хук. Перед коммитом: `npm run lint`, `npm run typecheck`, `npm test`.
 
 ## Локальный запуск (текущая версия)
 
@@ -53,6 +54,9 @@ npm ci
 echo 'CRM_PASSWORD=test123' > .dev.vars
 npm run dev          # http://localhost:8787, пароль test123, база локальная
 npm run typecheck    # проверка типов бэкенда и React
+npm run lint         # ESLint
+npm run format       # Prettier
+npm test             # Vitest
 npm run build        # сборка React в public/app (нужна для /app в wrangler dev)
 npm run dev:web      # React с горячей перезагрузкой: http://localhost:5173/app/ (API идёт на npm run dev)
 ```
