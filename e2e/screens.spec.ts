@@ -5,7 +5,7 @@ const ROUTES = [
   '/app/',
   '/app/board',
   '/app/leads',
-  '/app/waiting',
+  '/app/leads?owner=client',
   '/app/sites',
   '/app/data',
   '/app/more',

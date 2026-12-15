@@ -117,13 +117,27 @@
     display: flex;
     gap: $sp-1;
   }
+  // телефон: название в две строки, вид под ним, кнопки столбиком справа, ссылки под палец
   @media (max-width: 760px) {
     &__card {
-      grid-template-columns: $tile-md 1fr;
+      grid-template-columns: $tile-md minmax(0, 1fr) auto;
+      padding: $sp-3;
+    }
+    &__head {
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+    &__title {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      white-space: normal;
+    }
+    &__chip {
+      min-height: $h-touch;
     }
     &__actions {
-      grid-column: 1 / -1;
-      justify-content: flex-end;
+      flex-direction: column;
     }
   }
 }

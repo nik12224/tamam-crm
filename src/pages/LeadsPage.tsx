@@ -116,7 +116,7 @@ export default function LeadsPage() {
               [
                 ['all', 'Все'],
                 ['me', 'Мой ход'],
-                ['client', 'Ждём клиента'],
+                ['client', 'Жду ответа'],
               ] as const
             ).map(([v, label]) => (
               <button

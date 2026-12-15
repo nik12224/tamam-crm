@@ -50,7 +50,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
     requestGlassSnapshot();
   }, [pathname, leads, narrow]);
 
-  const badge = (k?: 'todo' | 'active' | 'waiting') => (k ? counts[k] : 0);
+  const badge = (k?: 'todo' | 'active') => (k ? counts[k] : 0);
 
   return (
     <div className={`${s.AppShell__app} ${narrow ? s.AppShell__narrow : ''}`}>

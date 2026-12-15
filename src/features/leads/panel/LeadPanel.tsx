@@ -20,6 +20,7 @@ import AboutTab from './AboutTab';
 import PanelContent from './PanelContent';
 import HistoryTab from './HistoryTab';
 import NextStepBlock from './NextStepBlock';
+import PinnedDone from './PinnedDone';
 import SitesTab from './SitesTab';
 import s from './LeadPanel.module.scss';
 
@@ -200,6 +201,7 @@ export default function LeadPanel() {
                     <SitesTab leadId={lead.id} />
                   </Tabs.Content>
                 </Tabs.Root>
+                <PinnedDone lead={lead} />
               </div>
             </>
           )}

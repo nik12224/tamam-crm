@@ -27,6 +27,14 @@
       padding: $sp-5 $sp-4 calc(#{$sp-5} + env(safe-area-inset-bottom));
       animation: sheet 0.2s ease-out;
     }
+    // на телефоне лист плотный: страница под ним не просвечивает сквозь форму
+    &__content,
+    &__content:global(.lg-host) {
+      background: var(--bg);
+    }
+    &__content:global(.lg-host)::before {
+      background: var(--bg);
+    }
   }
 }
 
