@@ -3,11 +3,12 @@ import type { TWaMode } from './phone';
 
 const KEY = 'tamam_wa_mode';
 const EVENT = 'tamam:wa-mode';
-const DEFAULT_MODE: TWaMode = 'app';
+/** По умолчанию веб-версия: новая вкладка с уже открытой перепиской, как в старой CRM. */
+const DEFAULT_MODE: TWaMode = 'web';
 
 const read = (): TWaMode => {
   try {
-    return localStorage.getItem(KEY) === 'web' ? 'web' : DEFAULT_MODE;
+    return localStorage.getItem(KEY) === 'app' ? 'app' : DEFAULT_MODE;
   } catch {
     return DEFAULT_MODE;
   }

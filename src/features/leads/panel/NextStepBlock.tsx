@@ -103,7 +103,12 @@ export default function NextStepBlock({ lead }: { lead: TLeadDto }) {
           <div className={s.LeadPanel__stepBtns}>
             {hasStep ? (
               <>
-                <Button variant="primary" size="sm" onClick={() => setMode('done')}>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  className={s.LeadPanel__doneInline}
+                  onClick={() => setMode('done')}
+                >
                   <Icon name="check" size={15} />
                   Готово
                 </Button>
@@ -135,7 +140,7 @@ export default function NextStepBlock({ lead }: { lead: TLeadDto }) {
                 </Button>
               </>
             ) : (
-              <Button variant="primary" size="sm" onClick={edit}>
+              <Button variant="primary" size="sm" className={s.LeadPanel__stepWide} onClick={edit}>
                 <Icon name="plus" size={15} />
                 Назначить шаг
               </Button>

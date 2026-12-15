@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { createBrowserRouter, Outlet } from 'react-router';
+import { createBrowserRouter, Navigate, Outlet } from 'react-router';
 import NotFoundPage from '../pages/NotFoundPage';
 import RouteErrorPage from '../pages/RouteErrorPage';
 import Loading from '../shared/ui/Loading';
@@ -12,7 +12,6 @@ const BoardPage = lazy(() => import('../pages/BoardPage'));
 const DataPage = lazy(() => import('../pages/DataPage'));
 const TodayPage = lazy(() => import('../pages/TodayPage'));
 const LeadsPage = lazy(() => import('../pages/LeadsPage'));
-const WaitingPage = lazy(() => import('../pages/WaitingPage'));
 const SitesPage = lazy(() => import('../pages/SitesPage'));
 const MorePage = lazy(() => import('../pages/MorePage'));
 
@@ -37,7 +36,8 @@ export const router = createBrowserRouter(
         { index: true, element: <TodayPage /> },
         { path: 'board', element: <BoardPage /> },
         { path: 'leads', element: <LeadsPage /> },
-        { path: 'waiting', element: <WaitingPage /> },
+        // раздела «Жду ответа» больше нет: старые ссылки ведут в «Все лиды» с фильтром «Жду ответа»
+        { path: 'waiting', element: <Navigate to="/leads?owner=client" replace /> },
         { path: 'sites', element: <SitesPage /> },
         { path: 'data', element: <DataPage /> },
         { path: 'more', element: <MorePage /> },

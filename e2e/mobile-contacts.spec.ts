@@ -77,3 +77,35 @@ test.describe('телефон', () => {
     expect(new Set(tops).size).toBe(1);
   });
 });
+
+test('старая ссылка «Жду ответа» ведёт в «Все лиды» с фильтром', async ({ page }) => {
+  await page.goto('/app/waiting');
+  await expect(page).toHaveURL(/\/app\/leads\?owner=client/);
+  await expect(
+    page.getByRole('group', { name: 'Чей ход' }).getByRole('button', { name: 'Жду ответа' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+});
+
+test.describe('телефон: «Готово» закреплено внизу карточки', () => {
+  test.skip(({ isMobile }) => !isMobile, 'только для мобильного проекта');
+
+  test('кнопка видна после прокрутки истории и открывает лист', async ({ page }) => {
+    const id = await createLead(page, {
+      name: 'Тест Закреп',
+      phone: '+7 900 111-22-33',
+      next: 'Написать',
+      nextDate: '2026-12-14',
+      nextActionOwner: 'me',
+      nextActionType: 'message',
+    });
+    await page.goto(`/app/leads?lead=${id}`);
+    const dialog = page.getByRole('dialog');
+    await dialog.locator('[class*=LeadPanel__scroll]').evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    const done = dialog.getByRole('button', { name: 'Готово' }).last();
+    await expect(done).toBeInViewport();
+    await done.click();
+    await expect(page.getByPlaceholder('Итог: что получилось')).toBeVisible();
+  });
+});

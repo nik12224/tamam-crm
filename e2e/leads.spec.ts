@@ -24,12 +24,12 @@ test('новый лид через форму: два телефона, WhatsApp
   await dialog.getByRole('button', { name: 'Создать лид' }).click();
   await expect(page).toHaveURL(/lead=/);
   const wa = page.getByRole('link', { name: 'Открыть WhatsApp' }).first();
-  // на телефоне wa.me, на компьютере напрямую в приложение: без страницы «открыть приложение или веб»
+  // на телефоне wa.me, на компьютере по умолчанию веб-версия с открытым чатом (новая вкладка)
   await expect(wa).toHaveAttribute(
     'href',
     info.project.name.startsWith('mobile')
       ? /wa\.me\/79004445566/
-      : /whatsapp:\/\/send\?phone=79004445566/,
+      : /web\.whatsapp\.com\/send\?phone=79004445566/,
   );
   expect(errors).toEqual([]);
 });
@@ -119,9 +119,7 @@ test('массовые действия: смена стадии пишется 
   await expect.poll(async () => (await page.request.get(`/api/v2/leads/${a}`)).status()).toBe(404);
 });
 
-test('«Сегодня» и «Жду ответа» тоже умеют выбирать и показывают нижнюю панель', async ({
-  page,
-}) => {
+test('«Сегодня» умеет выбирать и показывает нижнюю панель', async ({ page }) => {
   await createLead(page, {
     name: 'Тест Сегодня',
     stage: 'new',
@@ -135,7 +133,7 @@ test('«Сегодня» и «Жду ответа» тоже умеют выби
     nextActionOwner: 'client',
     nextActionType: 'message',
   });
-  for (const route of ['/app/', '/app/waiting']) {
+  for (const route of ['/app/']) {
     await page.goto(route);
     await page.getByRole('button', { name: 'Выбрать', exact: true }).click();
     await page

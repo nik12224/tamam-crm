@@ -199,6 +199,10 @@
   &__stepDue[data-state='none'] {
     color: var(--amber);
   }
+  // на широком экране «Готово» остаётся в блоке шага, закреплённой полосы нет
+  &__pinned {
+    display: none;
+  }
   &__stepBtns {
     display: flex;
     flex-wrap: wrap;
@@ -536,8 +540,27 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
     }
-    &__stepBtns > :first-child {
+    &__stepWide {
       grid-column: 1 / -1;
+    }
+    // «Готово» закреплено внизу карточки, чтобы не пропадало при прокрутке истории
+    &__doneInline {
+      display: none;
+    }
+    &__pinned {
+      position: sticky;
+      // полоса прилипает к нижнему краю окна, а не к краю внутри нижнего отступа прокрутки
+      bottom: calc(-1 * (#{$sp-8} + env(safe-area-inset-bottom)));
+      z-index: 2;
+      display: block;
+      margin: $sp-4 (-$sp-4) calc(-1 * (#{$sp-8} + env(safe-area-inset-bottom)));
+      padding: $sp-3 $sp-4 calc(#{$sp-3} + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--line);
+      background: color-mix(in srgb, var(--bg) 94%, transparent);
+      backdrop-filter: blur(12px);
+    }
+    &__pinned > * {
+      width: 100%;
     }
     &__field {
       grid-template-columns: 1fr;

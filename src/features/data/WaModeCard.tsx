@@ -11,15 +11,15 @@ export default function WaModeCard() {
         WhatsApp на компьютере
       </h2>
       <p className={s.DataCards__text}>
-        Кнопка WhatsApp сразу открывает чат с лидом. Приложение открывается без лишней страницы,
-        если оно установлено. Если нет, выберите веб-версию: нужен вход по QR один раз.
+        Кнопка WhatsApp сразу открывает чат с лидом. Веб-версия открывается в новой вкладке (нужен
+        вход по QR один раз). Приложение открывается без лишней страницы, если оно установлено.
       </p>
       <div className={ui.Button__seg} role="group" aria-label="Как открывать WhatsApp">
-        <button type="button" aria-pressed={mode === 'app'} onClick={() => setMode('app')}>
-          Приложение
-        </button>
         <button type="button" aria-pressed={mode === 'web'} onClick={() => setMode('web')}>
           Веб-версия
+        </button>
+        <button type="button" aria-pressed={mode === 'app'} onClick={() => setMode('app')}>
+          Приложение
         </button>
       </div>
     </section>

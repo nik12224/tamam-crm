@@ -9,7 +9,7 @@ export default function MorePage() {
   return (
     <>
       <PageHeader title="Ещё" />
-      {[...NAV.filter((n) => n.to === '/leads' || n.to === '/sites'), ...EXTRA_NAV].map((n) => (
+      {[...NAV.filter((n) => n.to === '/sites'), ...EXTRA_NAV].map((n) => (
         <Link key={n.to} to={n.to} className={s.Stub__row}>
           <Icon name={n.icon} />
           <b>{n.label}</b>
