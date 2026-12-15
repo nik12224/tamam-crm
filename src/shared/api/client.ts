@@ -1,0 +1,36 @@
+import { ApiError } from './errors';
+
+let redirecting = false;
+
+/** Нет сессии: один переход на страницу входа, а не по разу на каждый запрос. */
+function toLogin(): never {
+  if (!redirecting) {
+    redirecting = true;
+    location.assign('/login.html');
+  }
+  throw new ApiError(401, 'unauthorized');
+}
+
+/** Запрос к своему API: только same-origin, JSON, отмена через AbortSignal. */
+export async function api<T>(path: string, init: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method: init.method ?? 'GET',
+      credentials: 'same-origin',
+      headers: init.body === undefined ? { Accept: 'application/json' } : { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: init.body === undefined ? null : JSON.stringify(init.body),
+      signal: init.signal ?? null,
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') throw err;
+    throw new ApiError(0, 'network');
+  }
+  if (res.status === 401) toLogin();
+  const data: unknown = await res.json().catch(() => null);
+  if (!res.ok) {
+    const e = (data ?? {}) as { error?: string; details?: unknown };
+    throw new ApiError(res.status, e.error ?? '', e.details);
+  }
+  return data as T;
+}

@@ -1,0 +1,110 @@
+/* Токены бренда Tamam: светлая, тёмная и авто (по системе). Значения из утверждённого макета варианта A. */
+:root {
+  --navy: #0b1e3a;
+  --navy-2: #0c2d57;
+  --teal: #14b8c4;
+  --teal-2: #3fdde8;
+  --teal-strong: #0b8590; /* бирюза под белым текстом: контраст 4.5:1 */
+  --radius: 14px;
+
+  --bg: #f1f6fc;
+  --card: #fff;
+  --line: #e3eaf3;
+  --muted: #64748b;
+  --text: #0b1e3a;
+  --hover: #f7fafd;
+  --chip: #f1f5f9;
+  --chip-text: #334155;
+  --red: #e5484d;
+  --red-bg: #fdecec;
+  --amber: #c98a04;
+  --amber-bg: #fff6e0;
+  --green: #16a34a;
+  --teal-bg: #e6f7f9;
+  --side: #0b1e3a;
+  --shadow: rgba(11, 30, 58, 0.16);
+  --scrim: rgba(11, 30, 58, 0.32);
+  --focus: #14b8c4;
+
+  /* Liquid Glass */
+  --lg-tint: rgba(255, 255, 255, 0.03);
+  --lg-field: rgba(255, 255, 255, 0.8);
+  --lg-fline: rgba(11, 30, 58, 0.12);
+  --lg-block: rgba(255, 255, 255, 0.52);
+  --lg-sheet: rgba(248, 251, 255, 0.72);
+  --lg-side: rgba(250, 252, 255, 0.34);
+  --lg-fill: rgba(120, 135, 160, 0.14);
+  --lg-on: rgba(255, 255, 255, 0.92);
+  --lg-text: #0b1e3a;
+  --lg-rim: rgba(255, 255, 255, 0.75);
+  --lg-drop: 0 10px 30px rgba(11, 30, 58, 0.12), 0 1px 2px rgba(11, 30, 58, 0.08);
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --bg: #071326;
+  --card: #0d1f3a;
+  --line: #1c3354;
+  --muted: #8da2bf;
+  --text: #e7eef8;
+  --hover: #11284a;
+  --chip: #15294a;
+  --chip-text: #c9d6e8;
+  --red: #f26d71;
+  --red-bg: rgba(229, 72, 77, 0.16);
+  --amber: #f0b429;
+  --amber-bg: rgba(240, 180, 41, 0.14);
+  --green: #34d399;
+  --teal-bg: rgba(20, 184, 196, 0.12);
+  --teal-strong: #0e9aa5;
+  --side: #050f20;
+  --shadow: rgba(0, 0, 0, 0.55);
+  --scrim: rgba(0, 0, 0, 0.55);
+  --lg-tint: rgba(8, 18, 38, 0.1);
+  --lg-field: rgba(255, 255, 255, 0.16);
+  --lg-fline: rgba(255, 255, 255, 0.18);
+  --lg-block: rgba(12, 26, 50, 0.5);
+  --lg-sheet: rgba(10, 22, 44, 0.7);
+  --lg-side: rgba(10, 22, 44, 0.42);
+  --lg-fill: rgba(255, 255, 255, 0.08);
+  --lg-on: rgba(255, 255, 255, 0.26);
+  --lg-text: #f2f6fc;
+  --lg-rim: rgba(255, 255, 255, 0.28);
+  --lg-drop: 0 12px 34px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #071326;
+    --card: #0d1f3a;
+    --line: #1c3354;
+    --muted: #8da2bf;
+    --text: #e7eef8;
+    --hover: #11284a;
+    --chip: #15294a;
+    --chip-text: #c9d6e8;
+    --red: #f26d71;
+    --red-bg: rgba(229, 72, 77, 0.16);
+    --amber: #f0b429;
+    --amber-bg: rgba(240, 180, 41, 0.14);
+    --green: #34d399;
+    --teal-bg: rgba(20, 184, 196, 0.12);
+    --teal-strong: #0e9aa5;
+    --side: #050f20;
+    --shadow: rgba(0, 0, 0, 0.55);
+    --scrim: rgba(0, 0, 0, 0.55);
+    --lg-tint: rgba(8, 18, 38, 0.1);
+    --lg-field: rgba(255, 255, 255, 0.16);
+    --lg-fline: rgba(255, 255, 255, 0.18);
+    --lg-block: rgba(12, 26, 50, 0.5);
+    --lg-sheet: rgba(10, 22, 44, 0.7);
+    --lg-side: rgba(10, 22, 44, 0.42);
+    --lg-fill: rgba(255, 255, 255, 0.08);
+    --lg-on: rgba(255, 255, 255, 0.26);
+    --lg-text: #f2f6fc;
+    --lg-rim: rgba(255, 255, 255, 0.28);
+    --lg-drop: 0 12px 34px rgba(0, 0, 0, 0.45);
+    color-scheme: dark;
+  }
+}

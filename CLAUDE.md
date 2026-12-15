@@ -24,6 +24,9 @@
 - **Интерфейс:** `public/index.html`, один файл ванильного JS (~1000 строк): канбан по стадиям, список с сортировкой, «Сегодня», «Жду ответа», раздел «Сайты и демо», карточка лида (панель справа / снизу на телефоне), экспорт/импорт JSON, тема светлая/тёмная/авто. Слой данных: объект `CFDB` (имитирует коллекции: `collection(name).onSnapshot`, `doc(id).set/delete`, опрос каждые 20 с).
 - Стадии: new Новый, wrote Написал, replied Ответил, sms4 «4 смс отправлены», warm Тёплый, razbor «На разбор», diag «Диагностика / созвон», offer Предложение, paid Оплата, pause Пауза, lost Отказ. «Жду ответа» ставится сам при стадиях wrote/sms4.
 
+- **Новая CRM на React (Этап 2, DEVTAMAM-0030):** живёт по адресу `/app`, старая `public/index.html` пока главная. Исходники: `src/app` (вход, роутер, оболочка), `src/pages`, `src/features`, `src/shared` (api, config, ui, styles, `ui/glass`). Сборка Vite кладёт файлы в `public/app/` (в .gitignore); Worker отдаёт `/app/*` без расширения как `public/app/index.html`. Liquid Glass: `src/shared/ui/glass` на liquid-glass-js (MIT, файл в `vendor/` без изменений, кроме строки export) + html2canvas, движок грузится отдельным файлом. Стекло только у шапки экрана, правой панели, окон и нижней панели телефона; левое меню без стекла.
+- **Cloudflare:** чтобы `/app` появился на боевой, в Workers Builds нужна команда сборки `npm run build` (без неё старая CRM работает как раньше, `/app` просто пустой).
+
 ## План: перепись на React (задача Заура)
 
 1. **Фронтенд:** React + Vite + TypeScript, сборка в `public/` (или `dist/` и поправить `assets.directory`). Компоненты: Kanban, LeadCard, LeadPanel, ListView, TodayStrip, WaitView, SitesView, SiteModal, ImportExport, Login. Типы `Lead`, `Site`, `Stage`. UI: **Radix UI Primitives + CSS Modules** (решение Заура 05.12, без Ant Design). Данные: **TanStack Query**. Структура `app → pages → features → shared` (см. правила).
@@ -49,5 +52,7 @@
 npm ci
 echo 'CRM_PASSWORD=test123' > .dev.vars
 npm run dev          # http://localhost:8787, пароль test123, база локальная
-npm run typecheck    # проверка типов бэкенда
+npm run typecheck    # проверка типов бэкенда и React
+npm run build        # сборка React в public/app (нужна для /app в wrangler dev)
+npm run dev:web      # React с горячей перезагрузкой: http://localhost:5173/app/ (API идёт на npm run dev)
 ```
