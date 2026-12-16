@@ -20,6 +20,11 @@ export const settingsPatchSchema = z
     notify: z.boolean(),
     digestTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Время в формате ЧЧ:ММ'),
     reminders: z.boolean(),
+    touchGoal: z
+      .number()
+      .int('Целое число')
+      .min(1, 'От 1')
+      .max(SETTINGS.TOUCH_GOAL_MAX, `До ${SETTINGS.TOUCH_GOAL_MAX}`),
     brandName: z.string().trim().min(1, 'Напишите название').max(SETTINGS.BRAND_MAX),
     /** Пустая строка убирает логотип. */
     brandLogo: z

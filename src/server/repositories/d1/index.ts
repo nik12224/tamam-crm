@@ -2,6 +2,7 @@ import type { IRepositories } from '../types';
 import { D1HistoryRepository } from './historyRepository';
 import { D1LeadRepository } from './leadRepository';
 import { D1SiteRepository } from './siteRepository';
+import { D1TouchRepository } from './touchRepository';
 
 /**
  * Слой данных одного человека. ownerId обязателен: без него репозиторий создать нельзя,
@@ -11,4 +12,5 @@ export const createD1Repositories = (db: D1Database, ownerId: string): IReposito
   leads: new D1LeadRepository(db, ownerId),
   history: new D1HistoryRepository(db, ownerId),
   sites: new D1SiteRepository(db, ownerId),
+  touches: new D1TouchRepository(db, ownerId),
 });

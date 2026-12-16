@@ -10,6 +10,12 @@ export const SETTINGS = {
   /** Логотип хранится картинкой-строкой (data URL), интерфейс заранее уменьшает его до 128 px. */
   LOGO_MAX_CHARS: 60_000,
   DEFAULT_DIGEST_TIME: '09:00',
+  /** Норма касаний в день: 20, 30 или 40 по лестнице, можно любую от 1 до 200. */
+  DEFAULT_TOUCH_GOAL: 20,
+  TOUCH_GOAL_MAX: 200,
+  /** Быстрые варианты нормы по лестнице из паспорта. */
+  // eslint-disable-next-line @typescript-eslint/no-magic-numbers -- сами значения и есть константа
+  TOUCH_GOAL_PRESETS: [20, 30, 40],
 } as const;
 
 export interface IUserSettings {
@@ -23,6 +29,8 @@ export interface IUserSettings {
   reminders: boolean;
   /** Название вместо «Tamam CRM» в левом меню и во вкладке браузера. */
   brandName: string;
+  /** Сколько касаний в день хотим сделать. */
+  touchGoal: number;
   /** Свой логотип (data URL png, jpeg или webp). Пусто: буква в плитке. */
   brandLogo: string;
 }
@@ -37,6 +45,7 @@ export const DEFAULT_SETTINGS: IUserSettings = {
   reminders: true,
   brandName: SETTINGS.DEFAULT_BRAND,
   brandLogo: '',
+  touchGoal: SETTINGS.DEFAULT_TOUCH_GOAL,
 };
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -54,6 +63,12 @@ export function normalizeSettings(raw: unknown): IUserSettings {
         ? r.digestTime
         : DEFAULT_SETTINGS.digestTime,
     reminders: typeof r.reminders === 'boolean' ? r.reminders : DEFAULT_SETTINGS.reminders,
+    touchGoal:
+      Number.isInteger(r.touchGoal) &&
+      (r.touchGoal as number) >= 1 &&
+      (r.touchGoal as number) <= SETTINGS.TOUCH_GOAL_MAX
+        ? (r.touchGoal as number)
+        : DEFAULT_SETTINGS.touchGoal,
     brandName: brand ? brand.slice(0, SETTINGS.BRAND_MAX) : DEFAULT_SETTINGS.brandName,
     brandLogo:
       typeof r.brandLogo === 'string' &&

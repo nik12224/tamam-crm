@@ -12,6 +12,7 @@ import type {
 } from '../../shared/api/types';
 import { toast } from '../../shared/ui/toast';
 import { duplicateOf } from './duplicates';
+import { touchKeys } from '../touches/queries';
 
 export const leadKeys = {
   all: ['leads'] as const,
@@ -109,7 +110,10 @@ export function usePatchLead() {
       });
     },
     onSuccess: (lead) => replaceLead(qc, lead),
-    onSettled: (_d, _e, { id }) => void qc.invalidateQueries({ queryKey: leadKeys.history(id) }),
+    onSettled: (_d, _e, { id }) => {
+      void qc.invalidateQueries({ queryKey: leadKeys.history(id) });
+      void qc.invalidateQueries({ queryKey: touchKeys.all });
+    },
   });
   again.current = (v) => mutation.mutate(v);
   return mutation;
@@ -127,6 +131,7 @@ export function useCompleteStep() {
     onSuccess: ({ lead, history }) => {
       replaceLead(qc, lead);
       qc.setQueryData(leadKeys.history(lead.id), history);
+      void qc.invalidateQueries({ queryKey: touchKeys.all });
     },
     onError: (err) => toast.show(err.message),
   });
@@ -193,7 +198,10 @@ export function useBulk() {
       return { prev };
     },
     onError: (err, v, ctx) => rollback(err, ctx?.prev, () => again.current(v)),
-    onSettled: () => void qc.invalidateQueries({ queryKey: leadKeys.all }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: leadKeys.all });
+      void qc.invalidateQueries({ queryKey: touchKeys.all });
+    },
   });
   again.current = (v) => mutation.mutate(v);
   return mutation;

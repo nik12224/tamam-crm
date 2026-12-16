@@ -30,3 +30,14 @@ describe('normalizeSettings', () => {
     expect(s).toMatchObject({ notify: false, digestTime: '08:30', reminders: false });
   });
 });
+
+describe('норма касаний', () => {
+  it('по умолчанию 20, свою принимаем от 1 до 200, мусор заменяем', () => {
+    expect(normalizeSettings({}).touchGoal).toBe(20);
+    expect(normalizeSettings({ touchGoal: 40 }).touchGoal).toBe(40);
+    expect(normalizeSettings({ touchGoal: 0 }).touchGoal).toBe(20);
+    expect(normalizeSettings({ touchGoal: 201 }).touchGoal).toBe(20);
+    expect(normalizeSettings({ touchGoal: 12.5 }).touchGoal).toBe(20);
+    expect(normalizeSettings({ touchGoal: '30' }).touchGoal).toBe(20);
+  });
+});

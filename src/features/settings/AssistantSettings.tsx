@@ -85,6 +85,61 @@ export function BrandSettings() {
   );
 }
 
+/** «Норма касаний в день»: от неё считается кольцо на экране «Сегодня». */
+export function TouchGoalSettings() {
+  const cur = useSettings();
+  const save = useSaveSettings();
+  const [custom, setCustom] = useState<string | null>(null);
+  const value = custom ?? String(cur.touchGoal);
+
+  const commit = () => {
+    const n = Number(value);
+    if (Number.isInteger(n) && n >= 1 && n <= SETTINGS.TOUCH_GOAL_MAX && n !== cur.touchGoal) {
+      save.mutate({ touchGoal: n }, { onSuccess: () => toast.show('Сохранено') });
+    }
+    setCustom(null);
+  };
+
+  return (
+    <section className={s.AuthForms__card} aria-labelledby="goal-title">
+      <h2 id="goal-title" className={s.AuthForms__title}>
+        Норма касаний в день
+      </h2>
+      <p className={s.AuthForms__text}>
+        Касание это написал, позвонил или дожал лида: выполненный шаг «Написать», «Созвон» или
+        «Дожим» через «Готово» либо перевод лида в «Написал». Один лид за день считается один раз.
+        Демо и встречи не считаются.
+      </p>
+      <div className={a.Settings__goalRow}>
+        {SETTINGS.TOUCH_GOAL_PRESETS.map((n) => (
+          <Button
+            key={n}
+            size="sm"
+            variant={cur.touchGoal === n ? 'primary' : 'default'}
+            onClick={() => save.mutate({ touchGoal: n })}
+          >
+            {n}
+          </Button>
+        ))}
+        <label className={a.Settings__goalCustom}>
+          <span>Своя</span>
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={SETTINGS.TOUCH_GOAL_MAX}
+            className={ui.Button__input}
+            value={value}
+            onChange={(e) => setCustom(e.target.value)}
+            onBlur={commit}
+            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+          />
+        </label>
+      </div>
+    </section>
+  );
+}
+
 /** «Помощник и уведомления»: имя помощника, утренняя сводка, напоминания. */
 export default function AssistantSettings() {
   const cur = useSettings();

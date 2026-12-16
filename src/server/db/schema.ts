@@ -34,6 +34,10 @@ const SCHEMA: readonly string[] = [
   `CREATE TABLE IF NOT EXISTS ai_log (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT NOT NULL, token_id TEXT NOT NULL, token_name TEXT NOT NULL,
     at INTEGER NOT NULL, action TEXT NOT NULL, lead_id TEXT NOT NULL DEFAULT '', summary TEXT NOT NULL DEFAULT '')`,
   `CREATE INDEX IF NOT EXISTS idx_ai_log_owner ON ai_log(owner_id, at)`,
+  // 202612161900_touches.sql
+  `CREATE TABLE IF NOT EXISTS touches (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    lead_id TEXT NOT NULL, at INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_touches_owner_at ON touches(owner_id, at)`,
   // 202612161700_notice_state.sql
   `CREATE TABLE IF NOT EXISTS notice_state (owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, notice_id TEXT NOT NULL,
     read INTEGER NOT NULL DEFAULT 0 CHECK (read IN (0,1)), popped INTEGER NOT NULL DEFAULT 0 CHECK (popped IN (0,1)),

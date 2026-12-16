@@ -19,9 +19,11 @@ import {
   leadListQuery,
   leadPatchSchema,
   noteSchema,
+  touchesQuery,
 } from '../../validation/lead';
 import { HTTP_STATUS } from '../../config/http';
 import { assertNoDuplicate } from '../../services/duplicates';
+import { touchedLeadIds } from '../../services/touches';
 
 const ctxOf = (tz: string): IChangeContext => ({ now: Date.now(), stamp: historyStamp(tz) });
 
@@ -63,7 +65,23 @@ export const leadsV2 = new Hono<TAppEnv>()
             ]),
           );
     await leads.save(changes);
+    if (input.action === 'stage') {
+      const before = new Map(found.map((l) => [l.id, l]));
+      const touched = touchedLeadIds(
+        changes.flatMap((ch) => {
+          const b = before.get(ch.record.id);
+          return b ? [{ before: b, after: ch.record }] : [];
+        }),
+      );
+      await c.var.repos.touches.add(touched, ctx.now);
+    }
     return c.json({ ok: true, affected: changes.length });
+  })
+
+  // Касания за день: from это начало дня по часам человека (мс), интерфейс считает его сам.
+  .get('/touches', async (c) => {
+    const { from } = parseValue(touchesQuery, c.req.query());
+    return c.json({ items: await c.var.repos.touches.since(from) });
   })
 
   .get('/:id', async (c) => {
@@ -85,6 +103,10 @@ export const leadsV2 = new Hono<TAppEnv>()
       current,
     });
     await c.var.repos.leads.save([change]);
+    await c.var.repos.touches.add(
+      touchedLeadIds([{ before: current, after: change.record }]),
+      Date.now(),
+    );
     return c.json({ lead: toLeadDto(change.record) });
   })
 
@@ -119,8 +141,15 @@ export const leadsV2 = new Hono<TAppEnv>()
     const input = await parseBody(c, completeStepSchema);
     const current = await c.var.repos.leads.get(id);
     if (!current) throw notFound();
-    const change = completeStep(current, input, ctxOf(c.var.tz));
+    const ctx = ctxOf(c.var.tz);
+    const change = completeStep(current, input, ctx);
     await c.var.repos.leads.save([change]);
+    await c.var.repos.touches.add(
+      touchedLeadIds([
+        { before: current, after: change.record, doneStepType: current.nextActionType },
+      ]),
+      ctx.now,
+    );
     return c.json({
       lead: toLeadDto(change.record),
       history: await c.var.repos.history.listByLead(id),

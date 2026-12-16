@@ -1,7 +1,10 @@
 import { useLogout, useMe } from '../features/auth/queries';
 import ChangePasswordForm from '../features/auth/ui/ChangePasswordForm';
 import s from '../features/auth/ui/AuthForms.module.scss';
-import AssistantSettings, { BrandSettings } from '../features/settings/AssistantSettings';
+import AssistantSettings, {
+  BrandSettings,
+  TouchGoalSettings,
+} from '../features/settings/AssistantSettings';
 import Button from '../shared/ui/Button';
 import PageHeader from '../shared/ui/PageHeader';
 import page from './DataPage.module.scss';
@@ -21,6 +24,7 @@ export default function SettingsPage() {
       />
       <div className={page.DataPage__grid}>
         <BrandSettings />
+        <TouchGoalSettings />
         <AssistantSettings />
         <section className={s.AuthForms__card} aria-labelledby="pw-title">
           <h2 id="pw-title" className={s.AuthForms__title}>
