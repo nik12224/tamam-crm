@@ -87,8 +87,10 @@ export default function PageHeader({
           <kbd>⌘K</kbd>
         </label>
       )}
-      {children && <div className={s.PageHeader__actions}>{children}</div>}
-      <NotificationBell />
+      <div className={s.PageHeader__actions}>
+        {children}
+        <NotificationBell />
+      </div>
     </header>
   );
 }

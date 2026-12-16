@@ -85,11 +85,59 @@ test('ссылка для лида: слово вместо кода, переа
   // CRM: уведомление, группа на «Сегодня», запись в карточке
   await page.goto('/app/');
   const toast = page.locator('div[data-leaving]');
-  await expect(toast).toContainText(`${leadName} открыл демо`, { timeout: 10_000 });
+  await expect(toast.first()).toContainText(leadName, { timeout: 10_000 });
+  await expect(toast.first()).toContainText('открыл демо');
   await expect(page.getByRole('region', { name: 'Открыл демо' })).toContainText(leadName);
   await page.goto(`/app/?lead=${leadId}`);
   await expect(page.getByRole('status').filter({ hasText: 'Открыл демо 1 раз' })).toBeVisible();
 
   expect(errors).toEqual([]);
   await page.request.patch('/api/me/settings', { data: { notify: false }, headers: json });
+});
+
+test('HEAD-запрос не считается открытием, длинные имена не растягивают «Сайты»', async ({
+  page,
+}, info) => {
+  await login(page);
+  const tag = `h${info.project.name.startsWith('mobile') ? 'm' : 'd'}${Date.now().toString(36)}`;
+  const leadId = await createLead(page, {
+    name: `Очень длинное название кофейни у самого вокзала ${tag}`,
+    stage: 'wrote',
+  });
+  const siteRes = await page.request.post('/api/v2/sites', {
+    data: {
+      title: `Демо с очень длинным названием для проверки переноса ${tag}`,
+      kind: 'demo',
+      url: `https://demo.example.test/${tag}`,
+      leadId,
+    },
+    headers: json,
+  });
+  const siteId = ((await siteRes.json()) as { site: { id: string } }).site.id;
+  const linkRes = await page.request.post('/api/v2/demo/links', {
+    data: { siteId },
+    headers: json,
+  });
+  const { slug } = (await linkRes.json()) as { slug: string };
+
+  const anon = await request.newContext({ baseURL: origin });
+  const head = await anon.head(`/d/${slug}`, {
+    maxRedirects: 0,
+    headers: { 'User-Agent': PHONE_UA },
+  });
+  expect(head.status()).toBe(302);
+  await anon.dispose();
+  const opens = await page.request.get('/api/v2/demo/opens?from=0');
+  const mine = ((await opens.json()) as { items: { siteId: string }[] }).items.filter(
+    (o) => o.siteId === siteId,
+  );
+  expect(mine).toHaveLength(0);
+
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/app/sites');
+  await expect(page.getByRole('button', { name: 'Ссылка для лида' }).first()).toBeVisible();
+  const over = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(over).toBe(0);
 });

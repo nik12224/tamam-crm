@@ -30,7 +30,11 @@ export const demoLinkRoute = new Hono<TAppEnv>().get('/:slug', async (c) => {
     readCookie(c.req.header('Cookie'), AUTH.COOKIE),
     Date.now(),
   );
-  if (!isBotAgent(ua) && !me) await recordDemoOpen(c.env.DB, demo, Date.now());
+  // Считаем только настоящее открытие страницы (GET): проверялки ссылок и превью шлют HEAD.
+  const counts = c.req.method === 'GET' && !isBotAgent(ua) && !me;
+  if (counts) await recordDemoOpen(c.env.DB, demo, Date.now());
 
-  return c.redirect(demo.url, HTTP_STATUS.FOUND);
+  const res = c.redirect(demo.url, HTTP_STATUS.FOUND);
+  res.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  return res;
 });

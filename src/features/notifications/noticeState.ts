@@ -59,6 +59,6 @@ export function useNoticeState() {
     read,
     popped,
     markRead: (ids: readonly string[]) => ids.length > 0 && mark.mutate({ ids, read: true }),
-    markPopped: (id: string) => mark.mutate({ ids: [id], popped: true }),
+    markPopped: (ids: readonly string[]) => ids.length > 0 && mark.mutate({ ids, popped: true }),
   };
 }

@@ -19,6 +19,8 @@
   }
   &__list {
     display: grid;
+    // без minmax(0, 1fr) длинное имя или название растягивает колонку шире экрана
+    grid-template-columns: minmax(0, 1fr);
     gap: $sp-3;
   }
 }
