@@ -22,6 +22,8 @@ import { meApi, publicAuth } from './routes/auth';
 import { aiApi } from './routes/ai';
 import { legacyApi } from './routes/legacy';
 import { mcpApi } from './routes/mcp';
+import { demoLinkRoute } from './routes/demoLink';
+import { demoV2 } from './routes/v2/demo';
 import { leadsV2 } from './routes/v2/leads';
 import { aiTokensV2 } from './routes/v2/aiTokens';
 import { sitesV2 } from './routes/v2/sites';
@@ -100,6 +102,14 @@ app.use('/mcp/*', async (c, next) => {
 });
 app.route('/mcp', mcpApi);
 
+// Короткие ссылки на демо для лидов: открываются без входа.
+app.use('/d/*', async (c, next) => {
+  await next();
+  c.res.headers.set('Cache-Control', 'no-store');
+  c.res.headers.set('Referrer-Policy', 'no-referrer');
+});
+app.route('/d', demoLinkRoute);
+
 // Всё остальное под /api только после входа. Дальше все данные запроса принадлежат этому человеку.
 app.use('/api/*', async (c, next) => {
   const session = await findSession(
@@ -121,6 +131,7 @@ app.route('/api', meApi);
 
 app.route('/api/v2/leads', leadsV2);
 app.route('/api/v2/sites', sitesV2);
+app.route('/api/v2/demo', demoV2);
 app.route('/api/v2/ai', aiTokensV2);
 app.all('/api/v2/*', (c) => c.json({ error: 'not_found' }, HTTP_STATUS.NOT_FOUND));
 app.route('/api', legacyApi);

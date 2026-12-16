@@ -12,10 +12,22 @@ interface ISiteCardProps {
   onOpenLead: (id: string) => void;
   onEdit: (site: SiteDto) => void;
   onDelete: (site: SiteDto) => void;
+  /** Окно «Ссылка для лида»: у демо и разборов. */
+  onLink?: (site: SiteDto) => void;
+  /** Сколько раз открывали короткую ссылку. */
+  opens?: number;
 }
 
 /** Строка сайта: название, вид, город и ниша, адрес, лид, заметка и кнопки правки и удаления. */
-export default function SiteCard({ site, leadName, onOpenLead, onEdit, onDelete }: ISiteCardProps) {
+export default function SiteCard({
+  site,
+  leadName,
+  onOpenLead,
+  onEdit,
+  onDelete,
+  onLink,
+  opens = 0,
+}: ISiteCardProps) {
   const link = site.url ? linkInfo(site.url) : null;
   const sub = [site.city, site.niche].filter(Boolean).join(' · ');
   return (
@@ -48,6 +60,12 @@ export default function SiteCard({ site, leadName, onOpenLead, onEdit, onDelete 
               {site.url}
             </span>
           )}
+          {opens > 0 && (
+            <span className={s.SiteCard__chip} title="Сколько раз открыли короткую ссылку">
+              <Icon name="demo" size={13} />
+              <span>Открыли {opens}</span>
+            </span>
+          )}
           {site.leadId && leadName && (
             <button
               type="button"
@@ -62,6 +80,12 @@ export default function SiteCard({ site, leadName, onOpenLead, onEdit, onDelete 
         {site.note && <p className={s.SiteCard__note}>{site.note}</p>}
       </div>
       <div className={s.SiteCard__actions}>
+        {onLink && site.url && (
+          <Button size="sm" variant="soft" onClick={() => onLink(site)}>
+            <Icon name="send" size={15} />
+            Ссылка для лида
+          </Button>
+        )}
         <Button
           icon
           size="sm"

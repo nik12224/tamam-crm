@@ -18,7 +18,7 @@ export default function NotificationBell() {
     n.markRead([x.id]);
     setOpen(false);
     if (x.leadId) open(x.leadId);
-    else nav('/');
+    else nav(x.kind === 'demo' ? '/sites' : '/');
   };
 
   return (

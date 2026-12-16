@@ -64,9 +64,36 @@ export interface ITouchRepository {
   since(from: number): Promise<ITouch[]>;
 }
 
+/** Статистика короткой ссылки на демо. */
+export interface IDemoLinkStat {
+  siteId: string;
+  slug: string;
+  opens: number;
+  lastAt: number | null;
+}
+
+/** Одно открытие демо лидом. */
+export interface IDemoOpen {
+  id: number;
+  siteId: string;
+  leadId: string | null;
+  at: number;
+}
+
+export interface IDemoRepository {
+  slugTaken(slug: string): Promise<boolean>;
+  getSlug(siteId: string): Promise<string | null>;
+  create(siteId: string, slug: string, now: number): Promise<void>;
+  setSlug(siteId: string, slug: string): Promise<void>;
+  remove(siteId: string): Promise<void>;
+  stats(): Promise<IDemoLinkStat[]>;
+  opensSince(from: number): Promise<IDemoOpen[]>;
+}
+
 export interface IRepositories {
   leads: ILeadRepository;
   history: IHistoryRepository;
   sites: ISiteRepository;
   touches: ITouchRepository;
+  demo: IDemoRepository;
 }

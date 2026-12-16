@@ -69,7 +69,7 @@ export default function AssistantToast() {
     n.markRead([cur.id]);
     close();
     if (cur.leadId) open(cur.leadId);
-    else nav('/');
+    else nav(cur.kind === 'demo' ? '/sites' : '/');
   };
   return (
     <div

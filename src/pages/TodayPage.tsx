@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
+import { useDemoOpens } from '../features/demo/queries';
+import { hotLeads } from '../features/demo/stats';
 import { groupToday, leadCounters } from '../features/leads/today';
 import { matchLead } from '../features/leads/filter';
 import { useLeads } from '../features/leads/queries';
@@ -36,6 +38,11 @@ export default function TodayPage() {
     return () => clearInterval(t);
   }, []);
   const g = useMemo(() => groupToday(leads, now), [leads, now]);
+  const { opens } = useDemoOpens();
+  // «Открыл демо»: свежие открытия поднимаем наверх и не дублируем в других группах
+  const hot = useMemo(() => hotLeads(leads, opens, now.getTime()), [leads, opens, now]);
+  const hotIds = useMemo(() => new Set(hot.map((l) => l.id)), [hot]);
+  const rest = (list: TLeadDto[]) => list.filter((l) => !hotIds.has(l.id));
   const c = leadCounters(all);
 
   const funnel = useMemo(() => {
@@ -46,10 +53,11 @@ export default function TodayPage() {
   const maxCount = Math.max(1, ...funnel.values());
 
   const groups: [string, string, TLeadDto[], TRowMode][] = [
-    ['var(--red)', 'Просрочено', g.overdue, 'today'],
-    ['var(--teal)', 'На сегодня', g.today, 'today'],
-    ['var(--amber)', 'Ждём ответа клиента', g.waiting, 'waiting'],
-    ['var(--muted)', 'Активные без шага', g.noStep, 'nostep'],
+    ['#8b5cf6', 'Открыл демо', hot, 'today'],
+    ['var(--red)', 'Просрочено', rest(g.overdue), 'today'],
+    ['var(--teal)', 'На сегодня', rest(g.today), 'today'],
+    ['var(--amber)', 'Ждём ответа клиента', rest(g.waiting), 'waiting'],
+    ['var(--muted)', 'Активные без шага', rest(g.noStep), 'nostep'],
   ];
   const shown = groups.reduce((n, [, , list]) => n + list.length, 0);
 
