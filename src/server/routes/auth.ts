@@ -10,18 +10,27 @@ import {
   findSession,
   findUserById,
   findUserByLogin,
+  getUserSettings,
   lockedFor,
   purgeDeadSessions,
   recordFailure,
+  saveUserSettings,
   setPassword,
 } from '../auth/store';
+import { listNoticeState, markNotices } from '../auth/noticeState';
 import { clearSessionCookie, readCookie, sameString, sessionCookie } from '../auth/session';
 import { AUTH, LOGIN_PATTERN } from '../config/auth';
 import { HTTP_STATUS } from '../config/http';
 import { LOGIN_DELAY_MS } from '../config/limits';
 import type { TAppEnv } from '../env';
+import { normalizeSettings } from '../domain/userSettings';
 import { HttpError } from '../lib/http';
-import { changePasswordSchema, loginSchema } from '../validation/auth';
+import {
+  changePasswordSchema,
+  loginSchema,
+  noticeMarkSchema,
+  settingsPatchSchema,
+} from '../validation/auth';
 import { parseBody } from '../validation/common';
 
 const publicUser = (u: { login: string; mustChange: boolean }) => ({
@@ -128,6 +137,30 @@ export const meApi = new Hono<TAppEnv>()
     await clearFailures(db, keys);
     await deleteUserSessions(db, user.id, sessionId); // другие устройства войдут заново
     return c.json({ ok: true, user: publicUser({ login: user.login, mustChange: false }) });
+  })
+
+  .get('/me/settings', async (c) =>
+    c.json({ settings: await getUserSettings(c.env.DB, c.var.user.id) }),
+  )
+
+  .patch('/me/settings', async (c) => {
+    const patch = await parseBody(c, settingsPatchSchema);
+    const next = normalizeSettings({
+      ...(await getUserSettings(c.env.DB, c.var.user.id)),
+      ...patch,
+    });
+    await saveUserSettings(c.env.DB, c.var.user.id, next);
+    return c.json({ settings: next });
+  })
+
+  .get('/me/notices', async (c) =>
+    c.json({ items: await listNoticeState(c.env.DB, c.var.user.id) }),
+  )
+
+  .post('/me/notices', async (c) => {
+    const { ids, read, popped } = await parseBody(c, noticeMarkSchema);
+    await markNotices(c.env.DB, c.var.user.id, ids, { read, popped }, Date.now());
+    return c.json({ ok: true });
   })
 
   .post('/me/logout-all', async (c) => {

@@ -1,0 +1,65 @@
+/** Настройки человека. Живут на сервере, чтобы имя помощника и время сводки были одинаковы на всех устройствах. */
+export const SETTINGS = {
+  NAME_MAX: 24,
+  DEFAULT_NAME: 'Ника',
+  /** Сколько уведомлений можно отметить за один запрос. */
+  NOTICE_BATCH: 100,
+  /** Название в левом меню: у каждого своё, по умолчанию Tamam CRM. */
+  BRAND_MAX: 30,
+  DEFAULT_BRAND: 'Tamam CRM',
+  /** Логотип хранится картинкой-строкой (data URL), интерфейс заранее уменьшает его до 128 px. */
+  LOGO_MAX_CHARS: 60_000,
+  DEFAULT_DIGEST_TIME: '09:00',
+} as const;
+
+export interface IUserSettings {
+  /** Имя помощника: от его лица приходят уведомления. */
+  assistantName: string;
+  /** Показывать уведомления и утреннюю сводку. */
+  notify: boolean;
+  /** Во сколько приходит утренняя сводка, ЧЧ:ММ. */
+  digestTime: string;
+  /** Напоминать о шагах со временем. */
+  reminders: boolean;
+  /** Название вместо «Tamam CRM» в левом меню и во вкладке браузера. */
+  brandName: string;
+  /** Свой логотип (data URL png, jpeg или webp). Пусто: буква в плитке. */
+  brandLogo: string;
+}
+
+/** SVG не принимаем: в нём могут быть скрипты. */
+export const LOGO_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/;
+
+export const DEFAULT_SETTINGS: IUserSettings = {
+  assistantName: SETTINGS.DEFAULT_NAME,
+  notify: true,
+  digestTime: SETTINGS.DEFAULT_DIGEST_TIME,
+  reminders: true,
+  brandName: SETTINGS.DEFAULT_BRAND,
+  brandLogo: '',
+};
+
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** Любой мусор из базы превращается в корректные настройки: плохие поля заменяются значениями по умолчанию. */
+export function normalizeSettings(raw: unknown): IUserSettings {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const name = typeof r.assistantName === 'string' ? r.assistantName.trim() : '';
+  const brand = typeof r.brandName === 'string' ? r.brandName.trim() : '';
+  return {
+    assistantName: name ? name.slice(0, SETTINGS.NAME_MAX) : DEFAULT_SETTINGS.assistantName,
+    notify: typeof r.notify === 'boolean' ? r.notify : DEFAULT_SETTINGS.notify,
+    digestTime:
+      typeof r.digestTime === 'string' && TIME_RE.test(r.digestTime)
+        ? r.digestTime
+        : DEFAULT_SETTINGS.digestTime,
+    reminders: typeof r.reminders === 'boolean' ? r.reminders : DEFAULT_SETTINGS.reminders,
+    brandName: brand ? brand.slice(0, SETTINGS.BRAND_MAX) : DEFAULT_SETTINGS.brandName,
+    brandLogo:
+      typeof r.brandLogo === 'string' &&
+      r.brandLogo.length <= SETTINGS.LOGO_MAX_CHARS &&
+      LOGO_RE.test(r.brandLogo)
+        ? r.brandLogo
+        : '',
+  };
+}

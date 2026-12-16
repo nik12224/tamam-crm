@@ -1,5 +1,6 @@
 import { AUTH } from '../config/auth';
 import { MS_PER_SECOND } from '../config/time';
+import { normalizeSettings, type IUserSettings } from '../domain/userSettings';
 import { hashToken, newToken } from './tokens';
 
 /** Всё, что касается людей, сессий и попыток входа. SQL только здесь. */
@@ -234,4 +235,30 @@ export async function recordFailure(
 export async function clearFailures(db: D1Database, keys: readonly string[]): Promise<void> {
   for (const key of keys)
     await db.prepare('DELETE FROM login_attempts WHERE key = ?').bind(key).run();
+}
+
+/** Настройки человека: помощник, утренняя сводка, напоминания. Недостающее берётся по умолчанию. */
+export async function getUserSettings(db: D1Database, userId: string): Promise<IUserSettings> {
+  const row = await db
+    .prepare('SELECT settings FROM users WHERE id = ?')
+    .bind(userId)
+    .first<{ settings: string }>();
+  let raw: unknown = {};
+  try {
+    raw = JSON.parse(row?.settings ?? '{}');
+  } catch {
+    raw = {};
+  }
+  return normalizeSettings(raw);
+}
+
+export async function saveUserSettings(
+  db: D1Database,
+  userId: string,
+  settings: IUserSettings,
+): Promise<void> {
+  await db
+    .prepare('UPDATE users SET settings = ? WHERE id = ?')
+    .bind(JSON.stringify(settings), userId)
+    .run();
 }

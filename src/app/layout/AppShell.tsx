@@ -4,6 +4,8 @@ import { leadCounters } from '../../features/leads/today';
 import { useMe } from '../../features/auth/queries';
 import { useLeads } from '../../features/leads/queries';
 import { useNewLead } from '../../features/leads/useNewLead';
+import { useSettings } from '../../features/settings/queries';
+import AssistantToast from '../../features/notifications/ui/AssistantToast';
 import { useTheme, type TThemeMode } from '../../features/theme/useTheme';
 import Icon from '../../shared/ui/Icon';
 import ToastHost from '../../shared/ui/ToastHost';
@@ -46,6 +48,13 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const tabRef = useGlass<HTMLElement>({ type: 'pill', blur: 2 });
   const { pathname } = useLocation();
   const { openNew } = useNewLead();
+  const settings = useSettings();
+  const brand = settings.brandName;
+
+  // название вкладки браузера: своё у каждого
+  useEffect(() => {
+    document.title = brand;
+  }, [brand]);
 
   // новый экран или новые данные: стекло обновляет снимок того, что под ним
   useEffect(() => {
@@ -58,8 +67,14 @@ export default function AppShell({ children }: { children: ReactNode }) {
     <div className={`${s.AppShell__app} ${narrow ? s.AppShell__narrow : ''}`}>
       <aside className={s.AppShell__side} data-glass-hide aria-label="Разделы">
         <div className={s.AppShell__logo}>
-          <i>T</i>
-          <span className={s.AppShell__label}>Tamam CRM</span>
+          <i>
+            {settings.brandLogo ? (
+              <img src={settings.brandLogo} alt="" width={32} height={32} />
+            ) : (
+              brand.slice(0, 1).toUpperCase()
+            )}
+          </i>
+          <span className={s.AppShell__label}>{brand}</span>
         </div>
         <button type="button" className={s.AppShell__create} onClick={openNew} title="Новый лид">
           <Icon name="plus" size={18} />
@@ -127,6 +142,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <ToastHost />
+      <AssistantToast />
       <main className={s.AppShell__main} data-glass-content>
         {children}
       </main>

@@ -16,7 +16,20 @@ const json = { 'Content-Type': 'application/json', Origin: origin };
  * человека (если уже есть другие люди, тестового создаёт команда), сразу меняем пароль на
  * постоянный. Дальше обычный вход.
  */
-export async function login(page: Page): Promise<void> {
+/**
+ * Вход тестового человека. Уведомления помощника по умолчанию выключаем, иначе всплывающее
+ * окно сверху справа перекрывает шапку и мешает кликам. Сценарий уведомлений включает их сам.
+ */
+export async function login(page: Page, opts: { notify?: boolean } = {}): Promise<void> {
+  await loginRaw(page);
+  const res = await page.request.patch('/api/me/settings', {
+    data: { notify: opts.notify ?? false },
+    headers: json,
+  });
+  expect(res.ok()).toBeTruthy();
+}
+
+async function loginRaw(page: Page): Promise<void> {
   const normal = await page.request.post('/api/login', {
     data: { login: TESTER, password: PASSWORD },
     headers: json,
@@ -67,6 +80,7 @@ export interface ILeadSeed {
   niche?: string;
   next?: string;
   nextDate?: string;
+  nextTime?: string;
   nextActionType?: string;
   nextActionOwner?: string;
   links?: string[];

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
+import NotificationBell from '../../features/notifications/ui/NotificationBell';
 import Icon from './Icon';
 import { useGlass } from './glass';
 import s from './PageHeader.module.scss';
@@ -87,6 +88,7 @@ export default function PageHeader({
         </label>
       )}
       {children && <div className={s.PageHeader__actions}>{children}</div>}
+      <NotificationBell />
     </header>
   );
 }

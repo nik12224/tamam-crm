@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { AUTH } from '../config/auth';
+import { LIMITS } from '../config/limits';
+import { LOGO_RE, SETTINGS } from '../domain/userSettings';
 
 export const loginSchema = z.object({
   login: z.string().trim().min(1).max(AUTH.LOGIN_MAX),
@@ -10,3 +12,32 @@ export const changePasswordSchema = z.object({
   current: z.string().min(1).max(AUTH.PASSWORD_MAX),
   next: z.string().min(1).max(AUTH.PASSWORD_MAX),
 });
+
+/** Настройки помощника и уведомлений: приходят частично. */
+export const settingsPatchSchema = z
+  .object({
+    assistantName: z.string().trim().min(1, 'Напишите имя').max(SETTINGS.NAME_MAX),
+    notify: z.boolean(),
+    digestTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Время в формате ЧЧ:ММ'),
+    reminders: z.boolean(),
+    brandName: z.string().trim().min(1, 'Напишите название').max(SETTINGS.BRAND_MAX),
+    /** Пустая строка убирает логотип. */
+    brandLogo: z
+      .string()
+      .max(SETTINGS.LOGO_MAX_CHARS, 'Логотип слишком большой')
+      .refine((v) => v === '' || LOGO_RE.test(v), 'Нужна картинка PNG, JPEG или WebP'),
+  })
+  .partial()
+  .strict()
+  .refine((v) => Object.keys(v).length > 0, 'Пустое изменение');
+export type TSettingsPatch = z.infer<typeof settingsPatchSchema>;
+
+/** Отметить уведомления прочитанными и (или) показанными. */
+export const noticeMarkSchema = z
+  .object({
+    ids: z.array(z.string().trim().min(1).max(LIMITS.ID)).min(1).max(SETTINGS.NOTICE_BATCH),
+    read: z.boolean().optional(),
+    popped: z.boolean().optional(),
+  })
+  .strict()
+  .refine((v) => v.read || v.popped, 'Нужно read или popped');
