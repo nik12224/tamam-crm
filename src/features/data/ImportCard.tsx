@@ -4,6 +4,7 @@ import { MAX_IMPORT_FILE_BYTES, MAX_IMPORT_TEXT_CHARS } from '../../shared/confi
 import Button, { ui } from '../../shared/ui/Button';
 import Modal from '../../shared/ui/Modal';
 import { toast } from '../../shared/ui/toast';
+import { leadPhoneKeys, phoneKeys } from '../../server/domain/phoneKey';
 import { leadKeys, useLeads } from '../leads/queries';
 import { siteKeys, useSites } from '../sites/queries';
 import { putDoc, type TCollection } from './api';
@@ -23,6 +24,7 @@ export default function ImportCard() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
   const [confirm, setConfirm] = useState(false);
+  const [skipDup, setSkipDup] = useState(true);
   const [progress, setProgress] = useState<IProgress | null>(null);
   const [result, setResult] = useState('');
 
@@ -39,6 +41,21 @@ export default function ImportCard() {
     };
   }, [file, leads.data, sites.data]);
 
+  /** Лиды из файла, чей номер уже есть у другого лида в CRM (совпадение по id не считается). */
+  const dupIds = useMemo(() => {
+    const out = new Set<string>();
+    if (!file) return out;
+    const owners = new Map<string, string[]>();
+    for (const l of leads.data ?? []) {
+      for (const k of leadPhoneKeys(l)) owners.set(k, [...(owners.get(k) ?? []), l.id]);
+    }
+    for (const d of file.leads) {
+      const raw = typeof d.data.phone === 'string' ? d.data.phone : '';
+      if (phoneKeys(raw).some((k) => owners.get(k)?.some((id) => id !== d.id))) out.add(d.id);
+    }
+    return out;
+  }, [file, leads.data]);
+
   const onFile = async (f: File | undefined) => {
     if (!f) return;
     setResult('');
@@ -54,7 +71,9 @@ export default function ImportCard() {
     if (!file) return;
     setConfirm(false);
     const jobs: [TCollection, ITransferDoc][] = [
-      ...file.leads.map((d): [TCollection, ITransferDoc] => ['leads', d]),
+      ...file.leads
+        .filter((d) => !(skipDup && dupIds.has(d.id)))
+        .map((d): [TCollection, ITransferDoc] => ['leads', d]),
       ...file.sites.map((d): [TCollection, ITransferDoc] => ['sites', d]),
     ];
     let ok = 0;
@@ -149,6 +168,16 @@ export default function ImportCard() {
             {overlap.leads}, сайтов {overlap.sites}. Эти записи и история лидов перезапишутся
             данными из файла.
           </p>
+          {dupIds.size > 0 && (
+            <label className={s.DataCards__check}>
+              <input
+                type="checkbox"
+                checked={skipDup}
+                onChange={(e) => setSkipDup(e.target.checked)}
+              />
+              Не загружать лидов с номером, который уже есть у другого лида ({dupIds.size})
+            </label>
+          )}
           <div className={s.DataCards__actions}>
             <Button variant="soft" onClick={() => setConfirm(false)}>
               Отмена

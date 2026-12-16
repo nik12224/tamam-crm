@@ -6,8 +6,10 @@ import Modal from '../../../shared/ui/Modal';
 import PhoneField from '../../../shared/ui/PhoneField';
 import { toast } from '../../../shared/ui/toast';
 import { nameError } from '../newLead';
-import { useCreateLead } from '../queries';
+import { duplicateOf, findDuplicate, type IDuplicateRef } from '../duplicates';
+import { useCreateLead, useLeads } from '../queries';
 import { useNewLead } from '../useNewLead';
+import DuplicateNotice from './DuplicateNotice';
 import { emptyDraft } from './stepDraft';
 import StepEditor from './StepEditor';
 import s from './NewLeadDialog.module.scss';
@@ -31,6 +33,8 @@ function NewLeadForm({
   onCreated: (id: string) => void;
 }) {
   const create = useCreateLead();
+  const leads = useLeads();
+  const [serverDup, setServerDup] = useState<IDuplicateRef | null>(null);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [waSame, setWaSame] = useState(true);
@@ -43,6 +47,9 @@ function NewLeadForm({
 
   const nameErr = tried ? nameError(name) : '';
   const waValue = waSame ? phone : wa;
+  const phoneText = composePhone(phone, waValue);
+  const localDup = findDuplicate(leads.data, phoneText);
+  const dup: IDuplicateRef | null = localDup ? { id: localDup.id, name: localDup.name } : serverDup;
   const invalid = nameError(name) !== '' || !isCompletePhone(phone) || !isCompletePhone(waValue);
 
   const submit = (e: FormEvent) => {
@@ -55,7 +62,8 @@ function NewLeadForm({
     create.mutate(
       {
         name: name.trim(),
-        phone: composePhone(phone, waValue),
+        phone: phoneText,
+        ...(dup ? { allowDuplicate: true } : {}),
         city: city.trim(),
         niche: niche.trim(),
         stage: 'new',
@@ -69,7 +77,10 @@ function NewLeadForm({
             }
           : {}),
       },
-      { onSuccess: (lead) => onCreated(lead.id) },
+      {
+        onSuccess: (lead) => onCreated(lead.id),
+        onError: (err) => setServerDup(duplicateOf(err)),
+      },
     );
   };
 
@@ -92,8 +103,17 @@ function NewLeadForm({
 
       <div className={s.NewLeadDialog__field}>
         <span>Телефон</span>
-        <PhoneField label="Телефон" value={phone} onChange={setPhone} />
+        <PhoneField
+          label="Телефон"
+          value={phone}
+          onChange={(v) => {
+            setPhone(v);
+            setServerDup(null);
+          }}
+        />
       </div>
+
+      {dup && <DuplicateNotice lead={dup} onOpen={onCreated} />}
 
       <label className={s.NewLeadDialog__check}>
         <input type="checkbox" checked={waSame} onChange={(e) => setWaSame(e.target.checked)} />
@@ -140,7 +160,7 @@ function NewLeadForm({
           Отмена
         </Button>
         <Button type="submit" variant="primary" disabled={create.isPending}>
-          {create.isPending ? 'Создаю…' : 'Создать лид'}
+          {create.isPending ? 'Создаю…' : dup ? 'Создать всё равно' : 'Создать лид'}
         </Button>
       </div>
     </form>

@@ -6,7 +6,10 @@ import Button, { ui } from '../../../shared/ui/Button';
 import Modal from '../../../shared/ui/Modal';
 import PhoneField from '../../../shared/ui/PhoneField';
 import { nameError } from '../newLead';
-import { usePatchLead } from '../queries';
+import { findDuplicate } from '../duplicates';
+import { useLeads, usePatchLead } from '../queries';
+import { useOpenLead } from '../useOpenLead';
+import DuplicateNotice from './DuplicateNotice';
 import s from './NewLeadDialog.module.scss';
 
 /** Окно «Изменить лида»: название, город, ниша, основной номер и номер для WhatsApp. */
@@ -29,6 +32,8 @@ export default function LeadEditDialog({
 
 function EditForm({ lead, onDone }: { lead: TLeadDto; onDone: () => void }) {
   const patch = usePatchLead();
+  const leads = useLeads();
+  const { open } = useOpenLead();
   const [name, setName] = useState(lead.name);
   const [city, setCity] = useState(lead.city);
   const [niche, setNiche] = useState(lead.niche);
@@ -38,6 +43,11 @@ function EditForm({ lead, onDone }: { lead: TLeadDto; onDone: () => void }) {
   const [tried, setTried] = useState(false);
 
   const nameErr = tried ? nameError(name) : '';
+  const nextWaValue = waSame ? main : wa;
+  const phonesChanged = main !== lead.phones.main || nextWaValue !== lead.phones.wa;
+  const found = phonesChanged
+    ? findDuplicate(leads.data, replacePhones('', main, nextWaValue), lead.id)
+    : undefined;
   const phonesOk = isCompletePhone(main) && (waSame || isCompletePhone(wa));
 
   const submit = (e: FormEvent) => {
@@ -52,6 +62,7 @@ function EditForm({ lead, onDone }: { lead: TLeadDto; onDone: () => void }) {
     if (main !== lead.phones.main || nextWa !== lead.phones.wa) {
       next.phone = replacePhones(lead.phone, main, nextWa);
     }
+    if (found) next.allowDuplicate = true;
     if (Object.keys(next).length > 0) patch.mutate({ id: lead.id, patch: next });
     onDone();
   };
@@ -107,12 +118,21 @@ function EditForm({ lead, onDone }: { lead: TLeadDto; onDone: () => void }) {
           <PhoneField label="Номер WhatsApp" value={wa} onChange={setWa} />
         </div>
       )}
+      {found && (
+        <DuplicateNotice
+          lead={{ id: found.id, name: found.name }}
+          onOpen={(id) => {
+            open(id);
+            onDone();
+          }}
+        />
+      )}
       <div className={s.NewLeadDialog__actions}>
         <Button type="button" variant="soft" onClick={onDone}>
           Отмена
         </Button>
         <Button type="submit" variant="primary">
-          Сохранить
+          {found ? 'Сохранить всё равно' : 'Сохранить'}
         </Button>
       </div>
     </form>

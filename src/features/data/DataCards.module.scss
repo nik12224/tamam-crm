@@ -47,6 +47,19 @@
     font-size: $fs-md;
     font-weight: 600;
   }
+  &__check {
+    display: flex;
+    align-items: flex-start;
+    gap: $sp-2;
+    font-size: $fs-md;
+    cursor: pointer;
+    input {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--teal-strong);
+    }
+  }
   &__confirm {
     display: grid;
     gap: $sp-4;
