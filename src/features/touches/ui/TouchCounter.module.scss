@@ -1,0 +1,68 @@
+@use 'scale' as *;
+
+.TouchCounter {
+  display: flex;
+  align-items: center;
+  gap: $sp-4;
+  padding: $sp-4;
+  border: 1px solid var(--line);
+  border-radius: $r-4;
+  background: var(--card);
+  &__ring {
+    position: relative;
+    flex: none;
+    width: 76px;
+    height: 76px;
+    svg {
+      transform: rotate(-90deg);
+    }
+    b {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: $fs-md;
+    }
+  }
+  &__track,
+  &__bar {
+    fill: none;
+    stroke-width: 7;
+  }
+  &__track {
+    stroke: var(--line);
+  }
+  &__bar {
+    stroke: var(--teal-strong);
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.6s ease;
+  }
+  &[data-reached='true'] &__bar {
+    stroke: var(--green, var(--teal-strong));
+  }
+  &__title {
+    margin: 0;
+    font-size: $fs-sm;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  &__num {
+    margin: 2px 0 0;
+    font-size: $fs-md;
+    b {
+      font-size: 28px;
+      line-height: 1.1;
+    }
+  }
+  &__hint {
+    margin: 2px 0 0;
+    font-size: $fs-sm;
+    color: var(--muted);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .TouchCounter__bar {
+    transition: none;
+  }
+}

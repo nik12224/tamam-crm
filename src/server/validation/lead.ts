@@ -117,3 +117,8 @@ export const leadListQuery = z.object({
   stage: z.enum(STAGES).optional(),
   q: z.string().trim().max(100).optional(),
 });
+
+/** Начало отрезка в миллисекундах: неотрицательное целое. */
+export const touchesQuery = z.object({
+  from: z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+});

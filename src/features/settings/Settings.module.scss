@@ -25,6 +25,21 @@
       object-fit: cover;
     }
   }
+  &__goalRow {
+    display: flex;
+    align-items: center;
+    gap: $sp-3;
+    flex-wrap: wrap;
+  }
+  &__goalCustom {
+    display: flex;
+    align-items: center;
+    gap: $sp-2;
+    font-size: $fs-md;
+    input {
+      width: 88px;
+    }
+  }
   &__check {
     display: flex;
     align-items: center;

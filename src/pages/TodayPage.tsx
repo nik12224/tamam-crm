@@ -13,6 +13,7 @@ import { stepLabel } from '../features/leads/ui/stepMeta';
 import type { TLeadDto } from '../shared/api/types';
 import { ACTIVE_STAGES, STAGE_COLORS, STAGE_SHORT } from '../shared/config/stages';
 import { longToday } from '../shared/lib/date';
+import TouchCounter from '../features/touches/ui/TouchCounter';
 import PageHeader from '../shared/ui/PageHeader';
 import Loading from '../shared/ui/Loading';
 import Message from '../shared/ui/Message';
@@ -136,6 +137,7 @@ export default function TodayPage() {
             )}
           </div>
           <aside className={s.TodayPage__aside} aria-label="Сводка">
+            <TouchCounter />
             <section className={s.TodayPage__panel}>
               <h2>Воронка</h2>
               {ACTIVE_STAGES.map((st) => (

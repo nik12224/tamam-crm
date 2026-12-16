@@ -51,8 +51,22 @@ export interface ISiteRepository {
   delete(id: string): Promise<void>;
 }
 
+/** Касание: человек написал, позвонил или дожал лида. */
+export interface ITouch {
+  leadId: string;
+  at: number;
+}
+
+export interface ITouchRepository {
+  /** Записывает касания (по одному на лида) и заодно чистит записи старше TOUCH_KEEP_DAYS. */
+  add(leadIds: readonly string[], at: number): Promise<void>;
+  /** Касания, сделанные не раньше момента from (мс). */
+  since(from: number): Promise<ITouch[]>;
+}
+
 export interface IRepositories {
   leads: ILeadRepository;
   history: IHistoryRepository;
   sites: ISiteRepository;
+  touches: ITouchRepository;
 }
