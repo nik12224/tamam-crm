@@ -34,6 +34,10 @@ const SCHEMA: readonly string[] = [
   `CREATE TABLE IF NOT EXISTS ai_log (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT NOT NULL, token_id TEXT NOT NULL, token_name TEXT NOT NULL,
     at INTEGER NOT NULL, action TEXT NOT NULL, lead_id TEXT NOT NULL DEFAULT '', summary TEXT NOT NULL DEFAULT '')`,
   `CREATE INDEX IF NOT EXISTS idx_ai_log_owner ON ai_log(owner_id, at)`,
+  // 202612161700_notice_state.sql
+  `CREATE TABLE IF NOT EXISTS notice_state (owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, notice_id TEXT NOT NULL,
+    read INTEGER NOT NULL DEFAULT 0 CHECK (read IN (0,1)), popped INTEGER NOT NULL DEFAULT 0 CHECK (popped IN (0,1)),
+    at INTEGER NOT NULL, PRIMARY KEY (owner_id, notice_id))`,
 ];
 
 /** Индексы по колонкам, которые добавляются позже: создаём после addMissingColumns. */
@@ -61,6 +65,12 @@ const ADDED_COLUMNS: readonly { table: string; column: string; ddl: string }[] =
   // 202612160900_users_sessions_owner.sql: чей лид и чей сайт (NULL у записей, созданных до входа по логинам)
   { table: 'leads', column: 'owner_id', ddl: `ALTER TABLE leads ADD COLUMN owner_id TEXT` },
   { table: 'sites', column: 'owner_id', ddl: `ALTER TABLE sites ADD COLUMN owner_id TEXT` },
+  // 202612161500_user_settings.sql
+  {
+    table: 'users',
+    column: 'settings',
+    ddl: `ALTER TABLE users ADD COLUMN settings TEXT NOT NULL DEFAULT '{}'`,
+  },
 ];
 
 async function addMissingColumns(db: D1Database): Promise<void> {
