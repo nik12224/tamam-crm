@@ -1,9 +1,10 @@
 import * as Popover from '@radix-ui/react-popover';
-import { useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router';
 import Icon from '../../../shared/ui/Icon';
 import { timeLabel, type INotice } from '../engine';
 import { useOpenLead } from '../../leads/useOpenLead';
+import { getPanelOpen, setPanelOpen, subscribePanel } from '../panelStore';
 import { useNotices } from '../useNotices';
 import s from './Notifications.module.scss';
 
@@ -12,7 +13,8 @@ export default function NotificationBell() {
   const n = useNotices();
   const nav = useNavigate();
   const { open } = useOpenLead();
-  const [isOpen, setOpen] = useState(false);
+  const isOpen = useSyncExternalStore(subscribePanel, getPanelOpen);
+  const setOpen = setPanelOpen;
 
   const go = (x: INotice) => {
     n.markRead([x.id]);
@@ -67,10 +69,15 @@ export default function NotificationBell() {
                 <span className={s.Notifications__avatar}>
                   <Icon name="ai" size={18} />
                 </span>
-                <span>
+                <span className={s.Notifications__itemBody}>
                   <small className={s.Notifications__meta}>
                     {n.assistant}, {timeLabel(x.at)}
                   </small>
+                  {x.title && (
+                    <span className={s.Notifications__title} title={x.title}>
+                      {x.title}
+                    </span>
+                  )}
                   <span className={s.Notifications__text}>{x.text}</span>
                 </span>
               </button>

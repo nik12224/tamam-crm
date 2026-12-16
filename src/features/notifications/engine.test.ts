@@ -44,14 +44,24 @@ describe('buildNotices', () => {
     expect(d?.text).toBe('Доброе утро. Сегодня 2 дела, 1 просрочено.');
   });
 
-  it('напоминание о шаге появляется за 10 минут и после срока говорит «пора»', () => {
+  it('напоминание о шаге появляется за 10 минут, называет время по часам и после срока говорит «Пора»', () => {
     expect(buildNotices(leads, at('14:49'), S).some((n) => n.kind === 'step')).toBe(false);
     const soon = buildNotices(leads, at('14:50'), S).find((n) => n.kind === 'step');
-    expect(soon?.text).toBe('Через 10 минут. Созвон, обсудить демо: Лид c');
+    expect(soon?.title).toBe('Лид c');
+    expect(soon?.text).toBe('Созвон в 15:00: обсудить демо');
     expect(soon?.leadId).toBe('c');
-    expect(buildNotices(leads, at('15:05'), S).find((n) => n.kind === 'step')?.text).toMatch(
-      /^Пора/,
-    );
+    const late = buildNotices(leads, at('15:05'), S).find((n) => n.kind === 'step');
+    expect(late?.text).toBe('Пора. Созвон в 15:00: обсудить демо');
+  });
+
+  it('открытие демо: имя отдельно, текст «открыл демо», только за сутки', () => {
+    const ev = [
+      { id: 1, at: at('14:00').getTime(), leadId: 'c', who: 'Лид c' },
+      { id: 2, at: at('14:00').getTime() - 25 * 3_600_000, leadId: null, who: 'Старое' },
+    ];
+    const n = buildNotices(leads, at('15:00'), S, ev).filter((x) => x.kind === 'demo');
+    expect(n).toHaveLength(1);
+    expect(n[0]).toMatchObject({ id: 'demo:1', title: 'Лид c', text: 'открыл демо', leadId: 'c' });
   });
 
   it('настройки выключают уведомления и напоминания', () => {

@@ -94,6 +94,10 @@
       flex: 1 1 100%;
       order: 2;
       justify-content: space-between;
+      // колокольчик всегда справа, даже если других кнопок на экране нет
+      > :last-child {
+        margin-left: auto;
+      }
     }
     &__search {
       flex: 1 1 100%;

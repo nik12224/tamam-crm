@@ -239,6 +239,7 @@
       box-shadow: var(--lg-drop);
     }
     &__tab {
+      position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -259,9 +260,11 @@
       color: var(--teal-strong);
       box-shadow: 0 4px 12px rgba(11, 30, 58, 0.14);
     }
+    // счётчик в правом верхнем углу иконки, а не поверх неё
     &__tab em {
       position: absolute;
-      transform: translate(12px, -10px);
+      top: 2px;
+      left: calc(50% + 6px);
       min-width: 18px;
       padding: 0 $sp-1;
       border-radius: $r-pill;

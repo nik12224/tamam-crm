@@ -3,7 +3,7 @@
 .SiteCard {
   &__card {
     display: grid;
-    grid-template-columns: $tile-md 1fr auto;
+    grid-template-columns: $tile-md minmax(0, 1fr) auto;
     gap: $sp-3;
     align-items: start;
     padding: $sp-3 $sp-4;
@@ -30,6 +30,8 @@
   }
   &__main {
     display: grid;
+    // колонка по ширине карточки: длинное название или имя не растягивает её
+    grid-template-columns: minmax(0, 1fr);
     gap: $sp-1;
     min-width: 0;
   }
@@ -120,7 +122,7 @@
   // телефон: название в две строки, вид под ним, кнопки столбиком справа, ссылки под палец
   @media (max-width: 760px) {
     &__card {
-      grid-template-columns: $tile-md minmax(0, 1fr) auto;
+      grid-template-columns: $tile-md minmax(0, 1fr);
       padding: $sp-3;
     }
     &__head {
@@ -136,8 +138,11 @@
     &__chip {
       min-height: $h-touch;
     }
+    // кнопки отдельной строкой под текстом: широкая «Ссылка для лида» не сжимает название
     &__actions {
-      flex-direction: column;
+      grid-column: 1 / -1;
+      flex-wrap: wrap;
+      gap: $sp-2;
     }
   }
 }

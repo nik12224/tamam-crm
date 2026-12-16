@@ -24,6 +24,8 @@ export interface INotice {
   kind: 'digest' | 'step' | 'demo';
   /** Когда уведомление стало актуальным, мс. */
   at: number;
+  /** Кто или что: имя лида. Пусто у сводки. Длинное имя интерфейс обрезает многоточием. */
+  title: string;
   text: string;
   /** Лид, который открывается по нажатию. У сводки его нет. */
   leadId: string | null;
@@ -70,6 +72,7 @@ export function buildNotices(
       id: `digest:${day}`,
       kind: 'digest',
       at: digestAt,
+      title: '',
       text: digestText(today, overdue, s.digestTime),
       leadId: null,
     });
@@ -81,16 +84,14 @@ export function buildNotices(
       const due = new Date(`${day}T${l.nextTime}`).getTime();
       const start = due - REMIND_BEFORE_MIN * MS_PER_MINUTE;
       if (now.getTime() < start) continue;
-      const left = Math.ceil((due - now.getTime()) / MS_PER_MINUTE);
-      const what = `${NEXT_TYPE_LABELS[l.nextActionType]}${l.next ? `, ${l.next}` : ''}: ${l.name}`;
+      // Время шага называем по часам: «Созвон в 12:29». «Через N минут» расходилось бы с подписью.
+      const what = `${NEXT_TYPE_LABELS[l.nextActionType]} в ${l.nextTime}${l.next ? `: ${l.next}` : ''}`;
       out.push({
         id: `step:${l.id}:${l.nextDate}:${l.nextTime}`,
         kind: 'step',
         at: start,
-        text:
-          left > 0
-            ? `Через ${left} ${plural(left, 'минуту', 'минуты', 'минут')}. ${what}`
-            : `Пора. ${what}`,
+        title: l.name || 'Без имени',
+        text: now.getTime() >= due ? `Пора. ${what}` : what,
         leadId: l.id,
       });
     }
@@ -102,7 +103,8 @@ export function buildNotices(
       id: `demo:${d.id}`,
       kind: 'demo',
       at: d.at,
-      text: `${d.who} открыл демо`,
+      title: d.who,
+      text: 'открыл демо',
       leadId: d.leadId,
     });
   }
