@@ -1,5 +1,9 @@
+import AiSparkle from './AiSparkle';
+
 // Иконки в одном стиле (линия 2 px, как в макете). Добавлять сюда же, по одной строке.
 const PATHS = {
+  /** Рисуется отдельным компонентом AiSparkle (градиент и анимация). */
+  ai: null,
   today: (
     <>
       <circle cx="12" cy="12" r="9" />
@@ -145,6 +149,7 @@ const CENTER_SHIFT: Partial<Record<TIconName, readonly [number, number]>> = {
 };
 
 export default function Icon({ name, size = 18 }: { name: TIconName; size?: number }) {
+  if (name === 'ai') return <AiSparkle size={size} />;
   const filled = FILLED_ICONS.has(name);
   const shift = CENTER_SHIFT[name];
   return (

@@ -1,5 +1,6 @@
 import type { IUser } from './auth/store';
 import type { IRepositories } from './repositories/types';
+import type { IAiContext } from './services/aiActions';
 
 /** Привязки Worker из wrangler.jsonc и секреты Cloudflare. */
 export interface IEnv {
@@ -24,4 +25,10 @@ export type TAppEnv = {
     /** Идентификатор текущей сессии (хеш токена). */
     sessionId: string;
   };
+};
+
+/** Запросы нейросетей: вход по токену, а не по cookie. */
+export type TAiEnv = {
+  Bindings: IEnv;
+  Variables: { ai: IAiContext };
 };

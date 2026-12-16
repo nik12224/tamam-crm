@@ -9,6 +9,7 @@ const ROUTES = [
   '/app/sites',
   '/app/data',
   '/app/more',
+  '/app/ai',
 ];
 const LONG_DASHES = /[–—]/;
 

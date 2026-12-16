@@ -1,0 +1,252 @@
+/**
+ * MCP для нейросетей (протокол Model Context Protocol, JSON-RPC по HTTP, без сеансов).
+ * Тонкий слой над services/aiActions: права, проверки и журнал те же, что у REST.
+ */
+import { z } from 'zod';
+import { AI, type TAiPermission } from '../config/ai';
+import { STAGES } from '../domain/stages';
+import { LIMITS } from '../config/limits';
+import { HttpError } from '../lib/http';
+import { aiEditSchema, aiNextSchema } from '../validation/ai';
+import { text } from '../validation/common';
+import { leadCreateSchema } from '../validation/lead';
+import {
+  addNote,
+  changeStage,
+  createLeadAi,
+  getLead,
+  listLeads,
+  setNext,
+  suggestNext,
+  updateFields,
+  type IAiContext,
+} from './aiActions';
+
+const JSON_RPC = '2.0';
+const RPC_CODE = { PARSE: -32700, INVALID: -32600, METHOD: -32601, PARAMS: -32602 } as const;
+
+interface IRpcRequest {
+  jsonrpc?: string;
+  id?: string | number | null;
+  method?: string;
+  params?: Record<string, unknown>;
+}
+
+const idArg = z.string().trim().min(1);
+const withId = <S extends z.ZodRawShape>(shape: S) => z.object({ id: idArg, ...shape });
+
+interface ITool {
+  name: string;
+  description: string;
+  permission: TAiPermission;
+  schema: object;
+  run: (ctx: IAiContext, args: Record<string, unknown>) => Promise<unknown>;
+}
+
+const str = (description: string) => ({ type: 'string', description });
+const idProp = { id: str('Номер лида (поле id из списка)') };
+const nextProps = {
+  text: str('Что сделать'),
+  date: str('Срок, ГГГГ-ММ-ДД'),
+  time: str('Время, ЧЧ:ММ'),
+};
+
+const TOOLS: ITool[] = [
+  {
+    name: 'list_leads',
+    description:
+      'Показать лидов CRM. Параметр q ищет по имени, телефону, городу и нише. Параметр stage оставляет одну стадию.',
+    permission: 'read',
+    schema: {
+      type: 'object',
+      properties: {
+        q: str('Что искать'),
+        stage: { type: 'string', enum: [...STAGES] },
+        limit: { type: 'integer', description: `Сколько показать, до ${AI.LIST_MAX}` },
+      },
+    },
+    run: (ctx, a) =>
+      listLeads(
+        ctx,
+        z
+          .object({
+            q: z.string().optional(),
+            stage: z.enum(STAGES).optional(),
+            limit: z.number().int().min(1).max(AI.LIST_MAX).optional(),
+          })
+          .parse(a),
+      ),
+  },
+  {
+    name: 'get_lead',
+    description: 'Открыть одного лида: все поля и последняя история.',
+    permission: 'read',
+    schema: { type: 'object', required: ['id'], properties: idProp },
+    run: (ctx, a) => getLead(ctx, withId({}).parse(a).id),
+  },
+  {
+    name: 'create_lead',
+    description:
+      'Добавить нового лида. Если такой телефон уже есть, вернётся ошибка: не создавайте дубликат, а откройте существующего лида.',
+    permission: 'create',
+    schema: {
+      type: 'object',
+      required: ['name'],
+      properties: {
+        name: str('Название или имя'),
+        phone: str('Телефон'),
+        city: str('Город'),
+        niche: str('Ниша'),
+        pains: str('Боли клиента'),
+        allowDuplicate: { type: 'boolean', description: 'Только если человек подтвердил дубль' },
+      },
+    },
+    run: (ctx, a) => createLeadAi(ctx, leadCreateSchema.parse(a)),
+  },
+  {
+    name: 'add_note',
+    description: 'Записать заметку в историю лида.',
+    permission: 'note',
+    schema: {
+      type: 'object',
+      required: ['id', 'text'],
+      properties: { ...idProp, text: str('Заметка') },
+    },
+    run: (ctx, a) => {
+      const v = withId({ text: text(LIMITS.LONG).min(1) }).parse(a);
+      return addNote(ctx, v.id, v.text);
+    },
+  },
+  {
+    name: 'change_stage',
+    description: 'Сменить стадию лида.',
+    permission: 'stage',
+    schema: {
+      type: 'object',
+      required: ['id', 'stage'],
+      properties: { ...idProp, stage: { type: 'string', enum: [...STAGES] } },
+    },
+    run: (ctx, a) => {
+      const v = withId({ stage: z.enum(STAGES) }).parse(a);
+      return changeStage(ctx, v.id, v.stage);
+    },
+  },
+  {
+    name: 'suggest_next_step',
+    description:
+      'Предложить следующий шаг по лиду. Предложение попадёт в историю, а человек сам решит, ставить ли его.',
+    permission: 'note',
+    schema: { type: 'object', required: ['id', 'text'], properties: { ...idProp, ...nextProps } },
+    run: (ctx, a) => {
+      const { id, ...rest } = withId({}).passthrough().parse(a);
+      return suggestNext(ctx, id, aiNextSchema.parse(rest));
+    },
+  },
+  {
+    name: 'set_next_step',
+    description: 'Поставить следующий шаг лида. Работает только если человек это разрешил.',
+    permission: 'next',
+    schema: { type: 'object', required: ['id', 'text'], properties: { ...idProp, ...nextProps } },
+    run: (ctx, a) => {
+      const { id, ...rest } = withId({}).passthrough().parse(a);
+      return setNext(ctx, id, aiNextSchema.parse(rest));
+    },
+  },
+  {
+    name: 'update_lead',
+    description: 'Поправить данные лида: название, телефон, город, нишу, боли, предложение, сумму.',
+    permission: 'edit',
+    schema: {
+      type: 'object',
+      required: ['id'],
+      properties: {
+        ...idProp,
+        name: str('Название'),
+        phone: str('Телефон'),
+        city: str('Город'),
+        niche: str('Ниша'),
+        pains: str('Боли'),
+        offer: str('Предложение'),
+        amount: str('Сумма'),
+      },
+    },
+    run: (ctx, a) => {
+      const { id, ...rest } = withId({}).passthrough().parse(a);
+      return updateFields(ctx, id, aiEditSchema.parse(rest));
+    },
+  },
+];
+
+/** Понятный текст ошибки для нейросети: что не так и что делать. */
+function errorText(err: unknown): string {
+  if (err instanceof HttpError) {
+    const d = err.details as
+      { message?: string; fields?: { path: string; message: string }[] } | undefined;
+    if (d?.message) return d.message;
+    if (err.code === 'not_found') return 'Лид не найден. Проверьте id через list_leads.';
+    if (err.code === 'validation')
+      return `Неверные данные: ${(d?.fields ?? []).map((f) => `${f.path} ${f.message}`).join('; ')}`;
+    return err.code;
+  }
+  if (err instanceof z.ZodError)
+    return `Неверные данные: ${err.issues.map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}`;
+  return 'Не получилось. Попробуйте ещё раз.';
+}
+
+const reply = (id: IRpcRequest['id'], result: unknown) => ({
+  jsonrpc: JSON_RPC,
+  id: id ?? null,
+  result,
+});
+const fail = (id: IRpcRequest['id'], code: number, message: string) => ({
+  jsonrpc: JSON_RPC,
+  id: id ?? null,
+  error: { code, message },
+});
+
+/** Один запрос JSON-RPC. Для уведомлений (без id) ответа нет. */
+export async function handleRpc(ctx: IAiContext, msg: IRpcRequest): Promise<object | null> {
+  if (msg.jsonrpc !== JSON_RPC || typeof msg.method !== 'string')
+    return fail(msg.id, RPC_CODE.INVALID, 'Неверный запрос');
+  const notification = msg.id === undefined;
+  switch (msg.method) {
+    case 'initialize': {
+      const asked = String(msg.params?.protocolVersion ?? '');
+      const version = (AI.MCP_VERSIONS as readonly string[]).includes(asked)
+        ? asked
+        : AI.MCP_VERSIONS[0];
+      return reply(msg.id, {
+        protocolVersion: version,
+        capabilities: { tools: {} },
+        serverInfo: { name: 'tamam-crm', version: '1.0.0' },
+        instructions:
+          'CRM студии Tamam. Сначала найдите лида через list_leads, потом работайте с ним по id. Удалять нельзя. Следующий шаг лучше предлагать (suggest_next_step), а не ставить.',
+      });
+    }
+    case 'ping':
+      return reply(msg.id, {});
+    case 'tools/list':
+      return reply(msg.id, {
+        tools: TOOLS.filter((t) => ctx.token.permissions.includes(t.permission)).map((t) => ({
+          name: t.name,
+          description: t.description,
+          inputSchema: t.schema,
+        })),
+      });
+    case 'tools/call': {
+      const tool = TOOLS.find((t) => t.name === msg.params?.name);
+      if (!tool) return fail(msg.id, RPC_CODE.PARAMS, 'Нет такого действия');
+      try {
+        const args = (msg.params?.arguments ?? {}) as Record<string, unknown>;
+        const data = await tool.run(ctx, args);
+        return reply(msg.id, { content: [{ type: 'text', text: JSON.stringify(data) }] });
+      } catch (err) {
+        return reply(msg.id, { content: [{ type: 'text', text: errorText(err) }], isError: true });
+      }
+    }
+    default:
+      return notification ? null : fail(msg.id, RPC_CODE.METHOD, 'Неизвестный метод');
+  }
+}
+
+export const MCP_PARSE_ERROR = fail(null, RPC_CODE.PARSE, 'Не удалось прочитать запрос');
