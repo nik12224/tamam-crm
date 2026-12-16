@@ -11,6 +11,7 @@ import type {
   TStage,
 } from '../../shared/api/types';
 import { toast } from '../../shared/ui/toast';
+import { duplicateOf } from './duplicates';
 
 export const leadKeys = {
   all: ['leads'] as const,
@@ -41,7 +42,7 @@ const enc = encodeURIComponent;
 
 /** Применяет правку к лиду локально, чтобы интерфейс ответил сразу. Сервер потом пришлёт точный лид. */
 export function applyPatch(l: TLeadDto, p: LeadPatch, now = Date.now()): TLeadDto {
-  const { extra, nextActionOwner, links, ...rest } = p;
+  const { extra, nextActionOwner, links, allowDuplicate: _allow, ...rest } = p;
   const out: TLeadDto = { ...l };
   for (const [k, v] of Object.entries(rest)) if (v !== undefined) Object.assign(out, { [k]: v });
   if (links) out.links = links;
@@ -97,7 +98,16 @@ export function usePatchLead() {
       );
       return { prev };
     },
-    onError: (err, v, ctx) => rollback(err, ctx?.prev, () => again.current(v)),
+    onError: (err, v, ctx) => {
+      const dup = duplicateOf(err);
+      if (!dup) return rollback(err, ctx?.prev, () => again.current(v));
+      // Такой номер уже есть: откатываем и даём сохранить всё равно.
+      if (ctx?.prev) qc.setQueryData(leadKeys.list(), ctx.prev);
+      toast.show(`Такой номер уже есть у лида ${dup.name ? `«${dup.name}»` : ''}`.trim(), {
+        label: 'Сохранить всё равно',
+        run: () => again.current({ ...v, patch: { ...v.patch, allowDuplicate: true } }),
+      });
+    },
     onSuccess: (lead) => replaceLead(qc, lead),
     onSettled: (_d, _e, { id }) => void qc.invalidateQueries({ queryKey: leadKeys.history(id) }),
   });
@@ -132,7 +142,10 @@ export function useCreateLead() {
       qc.setQueryData<TLeadDto[]>(leadKeys.list(), (old) => (old ? [lead, ...old] : [lead]));
       void qc.invalidateQueries({ queryKey: leadKeys.list() });
     },
-    onError: (err) => toast.show(err.message),
+    // «Такой номер уже есть» показывает само окно, остальное тостом.
+    onError: (err) => {
+      if (!duplicateOf(err)) toast.show(err.message);
+    },
   });
 }
 

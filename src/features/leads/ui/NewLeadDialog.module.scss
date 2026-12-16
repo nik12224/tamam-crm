@@ -33,6 +33,18 @@
       accent-color: var(--teal-strong);
     }
   }
+  &__dup {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: $sp-2;
+    padding: $sp-3;
+    border-radius: $r-3;
+    background: var(--amber-bg);
+    color: var(--text);
+    font-size: $fs-md;
+  }
   &__actions {
     display: flex;
     justify-content: flex-end;

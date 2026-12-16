@@ -1,0 +1,89 @@
+.AiSparkle {
+  overflow: visible;
+  filter: drop-shadow(0 0 3px rgba(139, 92, 246, 0.55));
+  animation: ai-glow 3.2s ease-in-out infinite;
+  &__main {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ai-breathe 3.2s ease-in-out infinite;
+  }
+  &__small {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ai-twinkle 2.4s ease-in-out infinite;
+  }
+  &__dot {
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0;
+    animation: ai-float 3.6s ease-in-out infinite;
+  }
+  &__shine {
+    animation: ai-shine 3.2s ease-in-out infinite;
+  }
+}
+
+@keyframes ai-breathe {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.12) rotate(12deg);
+  }
+}
+@keyframes ai-twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.6) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1) rotate(45deg);
+  }
+}
+@keyframes ai-float {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(1);
+  }
+}
+@keyframes ai-glow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 2px rgba(139, 92, 246, 0.4));
+  }
+  50% {
+    filter: drop-shadow(0 0 6px rgba(168, 85, 247, 0.8));
+  }
+}
+@keyframes ai-shine {
+  0%,
+  100% {
+    stop-color: #a78bfa;
+  }
+  50% {
+    stop-color: #e879f9;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .AiSparkle,
+  .AiSparkle__main,
+  .AiSparkle__small,
+  .AiSparkle__shine {
+    animation: none;
+  }
+  .AiSparkle__dot {
+    animation: none;
+    opacity: 0.7;
+  }
+}

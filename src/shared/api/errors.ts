@@ -16,6 +16,7 @@ function humanText(status: number, code: string): string {
   if (status === HTTP_STATUS.UNAUTHORIZED) return 'Сессия закончилась, нужно войти снова.';
   if (status === HTTP_STATUS.FORBIDDEN) return 'Нет доступа к этому действию.';
   if (status === HTTP_STATUS.NOT_FOUND) return 'Не нашёл: возможно, запись уже удалена.';
+  if (code === 'duplicate') return 'Такой номер уже есть у другого лида.';
   if (status === HTTP_STATUS.CONFLICT || status === HTTP_STATUS.PRECONDITION_FAILED)
     return 'Запись изменилась на другом устройстве. Обнови и повтори.';
   if (status === HTTP_STATUS.BAD_REQUEST || status === HTTP_STATUS.UNPROCESSABLE_ENTITY)

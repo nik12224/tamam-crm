@@ -1,0 +1,146 @@
+@use 'scale' as *;
+
+.Ai {
+  &__card {
+    display: grid;
+    gap: $sp-4;
+    padding: $sp-5;
+    border: 1px solid var(--line);
+    border-radius: $r-4;
+    background: var(--card);
+    box-shadow: 0 1px 2px var(--shadow);
+  }
+  &__title {
+    margin: 0;
+    font-size: $fs-lg;
+  }
+  &__text {
+    margin: 0;
+    color: var(--muted);
+    font-size: $fs-md;
+    line-height: 1.5;
+  }
+  &__choices {
+    display: grid;
+    gap: $sp-2;
+  }
+  &__choice {
+    display: grid;
+    gap: 2px;
+    padding: $sp-3 $sp-4;
+    border: 1.5px solid var(--line);
+    border-radius: $r-3;
+    background: var(--bg);
+    text-align: left;
+    cursor: pointer;
+    transition:
+      border-color 0.15s,
+      transform 0.15s;
+    b {
+      font-size: $fs-md;
+    }
+    span {
+      color: var(--muted);
+      font-size: $fs-sm;
+      line-height: 1.4;
+    }
+    &:hover {
+      border-color: var(--teal-strong);
+      transform: translateY(-1px);
+    }
+    &[aria-pressed='true'] {
+      border-color: var(--teal-strong);
+      background: var(--teal-bg, var(--bg));
+    }
+  }
+  &__field {
+    display: grid;
+    gap: $sp-1;
+    > span {
+      font-size: $fs-xs;
+      font-weight: 600;
+      color: var(--muted);
+    }
+  }
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $sp-2;
+  }
+  &__steps {
+    display: grid;
+    gap: $sp-3;
+    margin: 0;
+    padding-left: $sp-5;
+    font-size: $fs-md;
+    line-height: 1.5;
+  }
+  &__code {
+    margin: 0;
+    padding: $sp-3;
+    border-radius: $r-3;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: $fs-sm;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 180px;
+    overflow: auto;
+  }
+  &__warn {
+    margin: 0;
+    padding: $sp-3;
+    border-radius: $r-3;
+    background: var(--amber-bg);
+    font-size: $fs-sm;
+    line-height: 1.5;
+  }
+  &__status {
+    display: flex;
+    align-items: center;
+    gap: $sp-3;
+    flex-wrap: wrap;
+    padding: $sp-3 $sp-4;
+    border-radius: $r-3;
+    background: var(--bg);
+    font-size: $fs-md;
+    &[data-ok='true'] {
+      background: var(--teal-bg, var(--bg));
+      font-weight: 600;
+    }
+  }
+  &__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $sp-3;
+    padding: $sp-3 0;
+    border-top: 1px solid var(--line);
+    small {
+      display: block;
+      color: var(--muted);
+      font-size: $fs-sm;
+    }
+  }
+  &__log {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: $sp-2;
+    font-size: $fs-sm;
+    li {
+      display: grid;
+      gap: 2px;
+    }
+    time {
+      color: var(--muted);
+    }
+  }
+  @media (max-width: 760px) {
+    &__actions > * {
+      flex: 1;
+    }
+  }
+}

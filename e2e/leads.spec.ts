@@ -21,7 +21,7 @@ test('новый лид через форму: два телефона, WhatsApp
   await dialog.getByRole('textbox', { name: 'Телефон', exact: true }).fill('9001112233');
   await dialog.getByLabel('WhatsApp на этом же номере').uncheck();
   await dialog.getByRole('textbox', { name: 'Номер WhatsApp' }).fill('9004445566');
-  await dialog.getByRole('button', { name: 'Создать лид' }).click();
+  await dialog.getByRole('button', { name: /^Создать/ }).click();
   await expect(page).toHaveURL(/lead=/);
   const wa = page.getByRole('link', { name: 'Открыть WhatsApp' }).first();
   // на телефоне wa.me, на компьютере по умолчанию веб-версия с открытым чатом (новая вкладка)
@@ -142,4 +142,30 @@ test('«Сегодня» умеет выбирать и показывает н�
       .check();
     await expect(page.getByRole('region', { name: 'Действия с выбранными' })).toBeVisible();
   }
+});
+
+test('тот же номер в другом написании: предупреждение, можно создать всё равно', async ({
+  page,
+}, info) => {
+  // база общая у двух проектов: номер свой на каждый, чтобы не пересечься
+  const tail = info.project.name.startsWith('mobile') ? '2' : '1';
+  const errors = watchConsole(page);
+  await page.goto('/app/');
+  const create = async (name: string, phone: string) => {
+    await page.getByRole('button', { name: 'Новый лид' }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByPlaceholder('Например, Кофейня «Зерно»').fill(name);
+    await dialog.getByRole('textbox', { name: 'Телефон', exact: true }).fill(phone);
+    return dialog;
+  };
+  const first = await create('Дубль Первый', `900555010${tail}`);
+  await first.getByRole('button', { name: /^Создать/ }).click();
+  await expect(page).toHaveURL(/lead=/);
+  await page.goto('/app/');
+
+  const second = await create('Дубль Второй', `8900555010${tail}`);
+  await expect(second.getByRole('alert')).toContainText('Дубль Первый');
+  await second.getByRole('button', { name: 'Создать всё равно' }).click();
+  await expect(page).toHaveURL(/lead=/);
+  expect(errors).toEqual([]);
 });

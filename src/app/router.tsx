@@ -16,6 +16,7 @@ const TodayPage = lazy(() => import('../pages/TodayPage'));
 const LeadsPage = lazy(() => import('../pages/LeadsPage'));
 const SitesPage = lazy(() => import('../pages/SitesPage'));
 const MorePage = lazy(() => import('../pages/MorePage'));
+const AiPage = lazy(() => import('../pages/AiPage'));
 const SettingsPage = lazy(() => import('../pages/SettingsPage'));
 
 function Root() {
@@ -47,6 +48,7 @@ export const router = createBrowserRouter(
         { path: 'waiting', element: <Navigate to="/leads?owner=client" replace /> },
         { path: 'sites', element: <SitesPage /> },
         { path: 'data', element: <DataPage /> },
+        { path: 'ai', element: <AiPage /> },
         { path: 'settings', element: <SettingsPage /> },
         { path: 'more', element: <MorePage /> },
         { path: '*', element: <NotFoundPage /> },

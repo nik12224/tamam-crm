@@ -75,7 +75,10 @@ export interface ILeadSeed {
 
 /** Лид через API v2. Все данные в тестах вымышленные. */
 export async function createLead(page: Page, lead: ILeadSeed): Promise<string> {
-  const res = await page.request.post('/api/v2/leads', { data: lead, headers: json });
+  const res = await page.request.post('/api/v2/leads', {
+    data: { ...lead, allowDuplicate: true },
+    headers: json,
+  });
   expect(res.status()).toBe(201);
   return ((await res.json()) as { lead: { id: string } }).lead.id;
 }
@@ -103,7 +106,10 @@ export async function history(page: Page, id: string): Promise<string[]> {
 }
 
 export async function patchLead(page: Page, id: string, body: object): Promise<void> {
-  const res = await page.request.patch(`/api/v2/leads/${id}`, { data: body, headers: json });
+  const res = await page.request.patch(`/api/v2/leads/${id}`, {
+    data: { ...body, allowDuplicate: true },
+    headers: json,
+  });
   expect(res.ok()).toBeTruthy();
 }
 

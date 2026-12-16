@@ -19,6 +19,7 @@ export const NAV: INavItem[] = [
 /** Служебные разделы: в меню слева внизу и на экране «Ещё» на телефоне. */
 export const EXTRA_NAV: INavItem[] = [
   { to: '/data', label: 'Данные', icon: 'download' },
+  { to: '/ai', label: 'Нейросети', icon: 'ai' },
   { to: '/settings', label: 'Настройки', icon: 'user' },
 ];
 

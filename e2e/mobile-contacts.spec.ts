@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { createLead, getLead, login } from './helpers';
 
 const MAIN = '79001112233';
-const DIRECTOR = '79004445566';
+const DIRECTOR_TAIL = '790044455';
 const MOBILE_HEADER_COMPACT_PX = 90;
 
 test.beforeEach(async ({ page }) => {
@@ -10,6 +10,9 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('директор становится основным номером, прежний остаётся в списке', async ({ page }, info) => {
+  // база общая у двух проектов: номер директора свой на каждый, иначе сработает защита от дубликатов
+  const suffix = info.project.name.startsWith('mobile') ? '77' : '88';
+  const DIRECTOR = `${DIRECTOR_TAIL}${suffix}`;
   const id = await createLead(page, {
     name: `Тест Директор ${info.project.name}`,
     phone: '+7 900 111-22-33 звонить после 18:00',
@@ -19,7 +22,7 @@ test('директор становится основным номером, п�
   await dialog.getByRole('tab', { name: 'О клиенте' }).click();
   await dialog.getByRole('button', { name: /Ещё номер/ }).click();
   await dialog.getByLabel('Чей номер').fill('Директор');
-  await dialog.getByRole('textbox', { name: 'Дополнительный номер' }).fill('9004445566');
+  await dialog.getByRole('textbox', { name: 'Дополнительный номер' }).fill(DIRECTOR.slice(1));
   await dialog.getByRole('button', { name: 'Добавить номер' }).click();
   await dialog
     .getByRole('listitem')

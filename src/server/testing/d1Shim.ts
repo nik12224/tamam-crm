@@ -21,9 +21,9 @@ class Prepared {
   bind(...params: unknown[]): Prepared {
     return new Prepared(this.db, this.sql, params);
   }
-  async run(): Promise<{ success: true; meta: object }> {
-    this.db.prepare(this.sql).run(...this.params);
-    return { success: true, meta: {} };
+  async run(): Promise<{ success: true; meta: { changes: number } }> {
+    const res = this.db.prepare(this.sql).run(...this.params) as { changes: number | bigint };
+    return { success: true, meta: { changes: Number(res.changes) } };
   }
   async all<T>(): Promise<{ results: T[] }> {
     return { results: this.db.prepare(this.sql).all(...this.params) as T[] };

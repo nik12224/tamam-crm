@@ -21,6 +21,7 @@ import {
   noteSchema,
 } from '../../validation/lead';
 import { HTTP_STATUS } from '../../config/http';
+import { assertNoDuplicate } from '../../services/duplicates';
 
 const ctxOf = (tz: string): IChangeContext => ({ now: Date.now(), stamp: historyStamp(tz) });
 
@@ -37,6 +38,7 @@ export const leadsV2 = new Hono<TAppEnv>()
   .post('/', async (c) => {
     const input = await parseBody(c, leadCreateSchema);
     const change = createLead(crypto.randomUUID(), input, ctxOf(c.var.tz));
+    await assertNoDuplicate(c.var.repos.leads, change.record, { allow: input.allowDuplicate });
     await c.var.repos.leads.create(change);
     return c.json({ lead: toLeadDto(change.record) }, HTTP_STATUS.CREATED);
   })
@@ -78,6 +80,10 @@ export const leadsV2 = new Hono<TAppEnv>()
     const current = await c.var.repos.leads.get(id);
     if (!current) throw notFound();
     const change = patchLead(current, patch, ctxOf(c.var.tz));
+    await assertNoDuplicate(c.var.repos.leads, change.record, {
+      allow: patch.allowDuplicate,
+      current,
+    });
     await c.var.repos.leads.save([change]);
     return c.json({ lead: toLeadDto(change.record) });
   })

@@ -7,6 +7,7 @@
  * /api/me, /api/me/password, /api/me/logout-all   о себе, смена пароля, выход на всех устройствах
  * /api/v2/leads, /api/v2/sites   новый REST API (для React)
  * /api/leads, /api/sites   старый API для public/old.html
+ * /api/ai/*, /mcp   доступ для нейросетей по токену (REST и MCP), /api/v2/ai   токены из CRM
  */
 import { Hono } from 'hono';
 import { readCookie } from './auth/session';
@@ -18,8 +19,11 @@ import { HttpError } from './lib/http';
 import { DEFAULT_TZ } from './lib/time';
 import { createD1Repositories } from './repositories/d1';
 import { meApi, publicAuth } from './routes/auth';
+import { aiApi } from './routes/ai';
 import { legacyApi } from './routes/legacy';
+import { mcpApi } from './routes/mcp';
 import { leadsV2 } from './routes/v2/leads';
+import { aiTokensV2 } from './routes/v2/aiTokens';
 import { sitesV2 } from './routes/v2/sites';
 import { HTTP_STATUS } from './config/http';
 import { LIMITS } from './config/limits';
@@ -73,9 +77,12 @@ app.use('/api/*', async (c, next) => {
   c.res.headers.set('Cache-Control', 'no-store');
 });
 
+// Нейросети входят по своему токену, а не по cookie: проверка сайта-источника им не нужна.
+const TOKEN_AUTH_PREFIXES = ['/api/ai/', '/mcp'];
+
 // Изменяющие запросы принимаем только со своего сайта (вход, смена пароля, данные).
 app.use('/api/*', async (c, next) => {
-  if (MUTATING.has(c.req.method)) {
+  if (MUTATING.has(c.req.method) && !TOKEN_AUTH_PREFIXES.some((p) => c.req.path.startsWith(p))) {
     const origin = c.req.header('Origin');
     if (origin && origin !== new URL(c.req.url).origin)
       throw new HttpError(HTTP_STATUS.FORBIDDEN, 'bad_origin');
@@ -84,6 +91,14 @@ app.use('/api/*', async (c, next) => {
 });
 
 app.route('/api', publicAuth);
+
+// Нейросети: вход по токену (aiGuard), не по cookie. Должно стоять до проверки сессии ниже.
+app.route('/api/ai', aiApi);
+app.use('/mcp/*', async (c, next) => {
+  await next();
+  c.res.headers.set('Cache-Control', 'no-store');
+});
+app.route('/mcp', mcpApi);
 
 // Всё остальное под /api только после входа. Дальше все данные запроса принадлежат этому человеку.
 app.use('/api/*', async (c, next) => {
@@ -106,6 +121,7 @@ app.route('/api', meApi);
 
 app.route('/api/v2/leads', leadsV2);
 app.route('/api/v2/sites', sitesV2);
+app.route('/api/v2/ai', aiTokensV2);
 app.all('/api/v2/*', (c) => c.json({ error: 'not_found' }, HTTP_STATUS.NOT_FOUND));
 app.route('/api', legacyApi);
 app.all('/api/*', (c) => c.json({ error: 'not_found' }, HTTP_STATUS.NOT_FOUND));

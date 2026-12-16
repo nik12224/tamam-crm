@@ -39,8 +39,15 @@ const leadFields = {
   nextActionType: z.enum(NEXT_TYPES),
 };
 
+/** Человек увидел предупреждение «такой номер уже есть» и всё равно сохраняет. Лид не хранится. */
+const allowDuplicate = z.boolean();
+
 export const leadCreateSchema = z
-  .object({ ...leadFields, name: text(LIMITS.NAME).min(1, 'Укажите название или имя') })
+  .object({
+    ...leadFields,
+    allowDuplicate,
+    name: text(LIMITS.NAME).min(1, 'Укажите название или имя'),
+  })
   .partial()
   .required({ name: true })
   .strict();
@@ -57,7 +64,7 @@ const extraPatch = z
   );
 
 export const leadPatchSchema = z
-  .object({ ...leadFields, extra: extraPatch })
+  .object({ ...leadFields, allowDuplicate, extra: extraPatch })
   .partial()
   .strict()
   .refine((v) => Object.keys(v).length > 0, 'Пустое изменение');
