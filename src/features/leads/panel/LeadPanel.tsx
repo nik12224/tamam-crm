@@ -16,6 +16,7 @@ import Icon from '../../../shared/ui/Icon';
 import CopyButton from '../ui/CopyButton';
 import LeadEditDialog from '../ui/LeadEditDialog';
 import WaButton from '../ui/WaButton';
+import DemoOpenedNote from '../../demo/DemoOpenedNote';
 import AboutTab from './AboutTab';
 import PanelContent from './PanelContent';
 import HistoryTab from './HistoryTab';
@@ -182,6 +183,7 @@ export default function LeadPanel() {
               </div>
 
               <div className={s.LeadPanel__scroll}>
+                <DemoOpenedNote leadId={lead.id} />
                 <NextStepBlock key={lead.id} lead={lead} />
                 <Tabs.Root defaultValue="history" className={s.LeadPanel__tabs} key={lead.id}>
                   <Tabs.List className={s.LeadPanel__tabList} aria-label="Разделы карточки">

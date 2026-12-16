@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useLeads } from '../features/leads/queries';
 import { useOpenLead } from '../features/leads/useOpenLead';
+import DemoLinkDialog from '../features/demo/DemoLinkDialog';
+import { useDemoLinkMap } from '../features/demo/queries';
 import DeleteSiteDialog from '../features/sites/DeleteSiteDialog';
 import SiteCard from '../features/sites/SiteCard';
 import SiteModal from '../features/sites/SiteModal';
@@ -32,6 +34,8 @@ export default function SitesPage() {
   const { open: openLead } = useOpenLead();
   const [edit, setEdit] = useState<SiteDto | 'new' | null>(null);
   const [removing, setRemoving] = useState<SiteDto | null>(null);
+  const [linking, setLinking] = useState<SiteDto | null>(null);
+  const demoLinks = useDemoLinkMap();
   const q = params.get('q') ?? '';
   const kindParam = params.get('kind');
   const kind: TSiteFilter = isKind(kindParam) ? kindParam : 'all';
@@ -114,6 +118,8 @@ export default function SitesPage() {
                   onOpenLead={openLead}
                   onEdit={setEdit}
                   onDelete={setRemoving}
+                  onLink={setLinking}
+                  opens={demoLinks.get(x.id)?.opens ?? 0}
                 />
               ))}
             </div>
@@ -121,6 +127,7 @@ export default function SitesPage() {
         </>
       )}
       <SiteModal target={edit} onClose={() => setEdit(null)} />
+      <DemoLinkDialog site={linking} onClose={() => setLinking(null)} />
       <DeleteSiteDialog site={removing} onClose={() => setRemoving(null)} />
     </>
   );

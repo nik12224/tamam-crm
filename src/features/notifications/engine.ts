@@ -3,15 +3,25 @@ import { MS_PER_MINUTE } from '../../shared/config/time';
 import { hhmmOf, plural, todayIso } from '../../shared/lib/date';
 import { NEXT_TYPE_LABELS } from '../../server/domain/nextAction';
 import type { IUserSettings } from '../../server/domain/userSettings';
+import { DEMO_FRESH_MS } from '../demo/queries';
 import { isOpen } from '../leads/step';
 
 /** За сколько минут до шага со временем приходит напоминание. */
 export const REMIND_BEFORE_MIN = 10;
 
+/** Что нужно знать об открытии демо, чтобы показать уведомление. */
+export interface IDemoEvent {
+  id: number;
+  at: number;
+  leadId: string | null;
+  /** Кто открыл: имя лида или, если лида нет, название демо. */
+  who: string;
+}
+
 export interface INotice {
   /** Стабильный номер: по нему помним, что уведомление прочитано и уже показано. */
   id: string;
-  kind: 'digest' | 'step';
+  kind: 'digest' | 'step' | 'demo';
   /** Когда уведомление стало актуальным, мс. */
   at: number;
   text: string;
@@ -41,7 +51,12 @@ export function digestText(today: number, overdue: number, digestTime: string): 
  * Сводка появляется после заданного часа и держится весь день. Напоминание о шаге со временем
  * появляется за REMIND_BEFORE_MIN минут и остаётся до конца дня.
  */
-export function buildNotices(leads: TLeadDto[], now: Date, s: IUserSettings): INotice[] {
+export function buildNotices(
+  leads: TLeadDto[],
+  now: Date,
+  s: IUserSettings,
+  demo: readonly IDemoEvent[] = [],
+): INotice[] {
   if (!s.notify) return [];
   const day = todayIso(now);
   const mine = leads.filter((l) => isOpen(l) && l.nextActionOwner === 'me' && l.nextDate);
@@ -79,6 +94,17 @@ export function buildNotices(leads: TLeadDto[], now: Date, s: IUserSettings): IN
         leadId: l.id,
       });
     }
+  }
+  // Открытия демо: только свежие, за последние сутки.
+  for (const d of demo) {
+    if (now.getTime() - d.at > DEMO_FRESH_MS) continue;
+    out.push({
+      id: `demo:${d.id}`,
+      kind: 'demo',
+      at: d.at,
+      text: `${d.who} открыл демо`,
+      leadId: d.leadId,
+    });
   }
   return out.sort((a, b) => b.at - a.at);
 }

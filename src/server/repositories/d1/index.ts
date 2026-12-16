@@ -1,4 +1,5 @@
 import type { IRepositories } from '../types';
+import { D1DemoRepository } from './demoRepository';
 import { D1HistoryRepository } from './historyRepository';
 import { D1LeadRepository } from './leadRepository';
 import { D1SiteRepository } from './siteRepository';
@@ -13,4 +14,5 @@ export const createD1Repositories = (db: D1Database, ownerId: string): IReposito
   history: new D1HistoryRepository(db, ownerId),
   sites: new D1SiteRepository(db, ownerId),
   touches: new D1TouchRepository(db, ownerId),
+  demo: new D1DemoRepository(db, ownerId),
 });
