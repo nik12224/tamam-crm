@@ -50,11 +50,17 @@ export function linkInfo(raw: string): ILinkInfo {
   return { kind: 'site', label: 'Сайт', href };
 }
 
-/** Ссылка на Telegram лида, если она есть среди ссылок. */
-export const telegramHref = (links: string[]): string | null => {
+/** Первая безопасная ссылка нужного вида среди ссылок лида или null. */
+const hrefOfKind = (links: string[], kind: TLinkKind): string | null => {
   for (const l of links) {
     const i = linkInfo(l);
-    if (i.kind === 'telegram' && i.href) return i.href;
+    if (i.kind === kind && i.href) return i.href;
   }
   return null;
 };
+
+/** Ссылка на Telegram лида, если она есть среди ссылок. */
+export const telegramHref = (links: string[]): string | null => hrefOfKind(links, 'telegram');
+
+/** Ссылка на Instagram лида, если она есть среди ссылок. */
+export const instagramHref = (links: string[]): string | null => hrefOfKind(links, 'instagram');

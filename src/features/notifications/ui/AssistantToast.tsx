@@ -5,6 +5,9 @@ import { useOpenLead } from '../../leads/useOpenLead';
 import type { INotice } from '../engine';
 import { setPanelOpen } from '../panelStore';
 import { useNotices } from '../useNotices';
+import { useSettings } from '../../settings/queries';
+import { playNotifySound, unlockSoundOnFirstTouch } from '../sound';
+import SwipeAway from '../../../shared/ui/SwipeAway';
 import s from './Notifications.module.scss';
 
 /** Сколько всплывающих окон может висеть одновременно. Остальные тихо ждут в колокольчике. */
@@ -61,6 +64,9 @@ export default function AssistantToast() {
   const [shown, setShown] = useState<IShown[]>([]);
   const timers = useRef(new Map<string, number[]>());
   const top = useHeaderBottom(shown.length > 0);
+  const { sound, soundKind } = useSettings();
+
+  useEffect(() => unlockSoundOnFirstTouch(), []);
 
   const clearTimers = (id: string) => {
     timers.current.get(id)?.forEach(clearTimeout);
@@ -93,6 +99,7 @@ export default function AssistantToast() {
     const take = fresh.slice(0, Math.max(MAX_VISIBLE_TOASTS - shown.length, 0));
     n.markPopped(fresh.map((x) => x.id));
     if (take.length === 0) return;
+    if (sound) playNotifySound(soundKind);
     const typingOn = !reduced();
     setShown((list) => [
       ...take.map((notice) => ({ notice, typing: typingOn, leaving: false })),
@@ -132,47 +139,48 @@ export default function AssistantToast() {
   return (
     <div className={s.Notifications__stack} style={{ top }}>
       {shown.map(({ notice, typing, leaving }) => (
-        <div
-          key={notice.id}
-          className={s.Notifications__toast}
-          data-leaving={leaving}
-          role="status"
-          aria-live="polite"
-        >
-          {/* Нажимаемая часть: настоящая кнопка, чтобы открыть лида можно было и с клавиатуры */}
-          <button type="button" className={s.Notifications__toastMain} onClick={() => go(notice)}>
-            <span className={s.Notifications__avatar}>
-              <Icon name="ai" size={20} />
-            </span>
-            <span className={s.Notifications__toastBody}>
-              <b>{n.assistant}</b>
-              {typing ? (
-                <span className={s.Notifications__typing} aria-label={`${n.assistant} печатает`}>
-                  <i />
-                  <i />
-                  <i />
-                </span>
-              ) : (
-                <span className={s.Notifications__reveal}>
-                  {notice.title && (
-                    <span className={s.Notifications__title} title={notice.title}>
-                      {notice.title}
-                    </span>
-                  )}
-                  <span className={s.Notifications__text}>{notice.text}</span>
-                </span>
-              )}
-            </span>
-          </button>
-          <button
-            type="button"
-            className={s.Notifications__close}
-            aria-label="Закрыть"
-            onClick={() => close(notice.id)}
+        <SwipeAway key={notice.id} away="up" onAway={() => close(notice.id)}>
+          <div
+            className={s.Notifications__toast}
+            data-leaving={leaving}
+            role="status"
+            aria-live="polite"
           >
-            <Icon name="close" size={14} />
-          </button>
-        </div>
+            {/* Нажимаемая часть: настоящая кнопка, чтобы открыть лида можно было и с клавиатуры */}
+            <button type="button" className={s.Notifications__toastMain} onClick={() => go(notice)}>
+              <span className={s.Notifications__avatar}>
+                <Icon name="ai" size={20} />
+              </span>
+              <span className={s.Notifications__toastBody}>
+                <b>{n.assistant}</b>
+                {typing ? (
+                  <span className={s.Notifications__typing} aria-label={`${n.assistant} печатает`}>
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                ) : (
+                  <span className={s.Notifications__reveal}>
+                    {notice.title && (
+                      <span className={s.Notifications__title} title={notice.title}>
+                        {notice.title}
+                      </span>
+                    )}
+                    <span className={s.Notifications__text}>{notice.text}</span>
+                  </span>
+                )}
+              </span>
+            </button>
+            <button
+              type="button"
+              className={s.Notifications__close}
+              aria-label="Закрыть"
+              onClick={() => close(notice.id)}
+            >
+              <Icon name="close" size={14} />
+            </button>
+          </div>
+        </SwipeAway>
       ))}
       <button type="button" className={s.Notifications__showAll} onClick={showAll}>
         Показать все{n.unread.length > shown.length ? ` (${n.unread.length})` : ''}

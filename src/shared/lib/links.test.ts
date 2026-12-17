@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { linkInfo, safeHref, telegramHref } from './links';
+import { instagramHref, linkInfo, safeHref, telegramHref } from './links';
 
 describe('safeHref', () => {
   it('https остаётся https', () => {
@@ -74,5 +74,16 @@ describe('telegramHref', () => {
   it('нет Telegram: null', () => {
     expect(telegramHref(['https://2gis.ru/x'])).toBeNull();
     expect(telegramHref([])).toBeNull();
+  });
+});
+
+describe('instagramHref', () => {
+  it('находит ссылку на Instagram среди остальных', () => {
+    expect(instagramHref(['https://t.me/a', 'instagram.com/shop'])).toBe(
+      'https://instagram.com/shop',
+    );
+  });
+  it('без Instagram даёт null', () => {
+    expect(instagramHref(['https://t.me/a'])).toBeNull();
   });
 });

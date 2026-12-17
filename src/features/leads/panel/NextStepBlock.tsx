@@ -1,8 +1,8 @@
-import * as Popover from '@radix-ui/react-popover';
 import { useState } from 'react';
 import type { TLeadDto } from '../../../shared/api/types';
 import { todayIso } from '../../../shared/lib/date';
 import Button from '../../../shared/ui/Button';
+import PopSheet from '../../../shared/ui/PopSheet';
 import Icon from '../../../shared/ui/Icon';
 import { toast } from '../../../shared/ui/toast';
 import { useBulk, usePatchLead } from '../queries';
@@ -112,28 +112,26 @@ export default function NextStepBlock({ lead }: { lead: TLeadDto }) {
                   <Icon name="check" size={15} />
                   Готово
                 </Button>
-                <Popover.Root open={moveOpen} onOpenChange={setMoveOpen}>
-                  <Popover.Trigger asChild>
+                <PopSheet
+                  open={moveOpen}
+                  onOpenChange={setMoveOpen}
+                  title="Перенести шаг на"
+                  hideTitle
+                  className={s.LeadPanel__pop}
+                  align="start"
+                  trigger={
                     <Button size="sm">
                       <Icon name="calendar" size={15} />
                       Перенести
                     </Button>
-                  </Popover.Trigger>
-                  <Popover.Portal>
-                    <Popover.Content
-                      className={s.LeadPanel__pop}
-                      align="start"
-                      sideOffset={8}
-                      collisionPadding={12}
-                    >
-                      <div className={s.LeadPanel__muted}>Перенести шаг на</div>
-                      <DateChips date={date} onChange={setDate} />
-                      <Button variant="primary" size="sm" loading={bulk.isPending} onClick={move}>
-                        Перенести
-                      </Button>
-                    </Popover.Content>
-                  </Popover.Portal>
-                </Popover.Root>
+                  }
+                >
+                  <div className={s.LeadPanel__muted}>Перенести шаг на</div>
+                  <DateChips date={date} onChange={setDate} />
+                  <Button variant="primary" size="sm" loading={bulk.isPending} onClick={move}>
+                    Перенести
+                  </Button>
+                </PopSheet>
                 <Button size="sm" variant="soft" onClick={edit}>
                   <Icon name="edit" size={15} />
                   Изменить

@@ -1,5 +1,4 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import * as Popover from '@radix-ui/react-popover';
 import * as Tabs from '@radix-ui/react-tabs';
 import { useState } from 'react';
 import { useLeads, usePatchLead } from '../queries';
@@ -10,11 +9,13 @@ import { STAGES, STAGE_COLORS, STAGE_SHORT, ACTIVE_STAGES } from '../../../share
 import type { TStage } from '../../../shared/api/types';
 import { dayMonth, isoOf } from '../../../shared/lib/date';
 import { formatPhone } from '../../../shared/lib/phone';
-import { telegramHref } from '../../../shared/lib/links';
+import { instagramHref, telegramHref } from '../../../shared/lib/links';
 import Button, { ui } from '../../../shared/ui/Button';
 import Icon from '../../../shared/ui/Icon';
 import CopyButton from '../ui/CopyButton';
 import LeadEditDialog from '../ui/LeadEditDialog';
+import ChannelButton from '../ui/ChannelButton';
+import PopSheet from '../../../shared/ui/PopSheet';
 import WaButton from '../ui/WaButton';
 import DemoOpenedNote from '../../demo/DemoOpenedNote';
 import AboutTab from './AboutTab';
@@ -32,9 +33,11 @@ export default function LeadPanel() {
   const { data: sites } = useSites();
   const patch = usePatchLead();
   const [editing, setEditing] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const lead = openId ? data?.find((l) => l.id === openId) : undefined;
   const sitesCount = (sites ?? []).filter((x) => x.leadId === openId).length;
   const tg = lead ? telegramHref(lead.links) : null;
+  const ig = lead ? instagramHref(lead.links) : null;
   const move = (stage: TStage) =>
     lead && lead.stage !== stage && patch.mutate({ id: lead.id, patch: { stage } });
 
@@ -113,8 +116,12 @@ export default function LeadPanel() {
                     </button>
                   );
                 })}
-                <Popover.Root>
-                  <Popover.Trigger asChild>
+                <PopSheet
+                  open={moreOpen}
+                  onOpenChange={setMoreOpen}
+                  title="Пауза или отказ"
+                  className={s.LeadPanel__pop}
+                  trigger={
                     <button
                       type="button"
                       className={s.LeadPanel__more}
@@ -127,29 +134,23 @@ export default function LeadPanel() {
                         <Icon name="more" size={16} />
                       )}
                     </button>
-                  </Popover.Trigger>
-                  <Popover.Portal>
-                    <Popover.Content
-                      className={s.LeadPanel__pop}
-                      align="end"
-                      sideOffset={8}
-                      collisionPadding={12}
+                  }
+                >
+                  {STAGES.filter((x) => x === 'pause' || x === 'lost').map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      className={s.LeadPanel__popItem}
+                      onClick={() => {
+                        setMoreOpen(false);
+                        move(st);
+                      }}
                     >
-                      {STAGES.filter((x) => x === 'pause' || x === 'lost').map((st) => (
-                        <Popover.Close key={st} asChild>
-                          <button
-                            type="button"
-                            className={s.LeadPanel__popItem}
-                            onClick={() => move(st)}
-                          >
-                            <i style={{ background: STAGE_COLORS[st] }} />
-                            {STAGE_SHORT[st]}
-                          </button>
-                        </Popover.Close>
-                      ))}
-                    </Popover.Content>
-                  </Popover.Portal>
-                </Popover.Root>
+                      <i style={{ background: STAGE_COLORS[st] }} />
+                      {STAGE_SHORT[st]}
+                    </button>
+                  ))}
+                </PopSheet>
               </div>
 
               <div className={s.LeadPanel__contacts}>
@@ -163,17 +164,8 @@ export default function LeadPanel() {
                     Позвонить
                   </a>
                 ) : null}
-                {tg && (
-                  <a
-                    className={`${ui.Button__btn}`}
-                    href={tg}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <Icon name="send" size={16} />
-                    Telegram
-                  </a>
-                )}
+                {tg && <ChannelButton channel="telegram" href={tg} size="md" label="Telegram" />}
+                {ig && <ChannelButton channel="instagram" href={ig} size="md" label="Instagram" />}
                 <CopyButton
                   text={lead.phones.wa}
                   title="Скопировать номер WhatsApp"

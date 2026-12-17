@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react';
-import { SETTINGS } from '../../server/domain/userSettings';
+import { SETTINGS, SOUND_KINDS } from '../../server/domain/userSettings';
 import s from '../auth/ui/AuthForms.module.scss';
 import a from './Settings.module.scss';
 import Button, { ui } from '../../shared/ui/Button';
+import { playNotifySound } from '../notifications/sound';
+import { PRESETS } from '../notifications/soundConfig';
 import { toast } from '../../shared/ui/toast';
 import { fileToLogo } from './logo';
 import { useSaveSettings, useSettings } from './queries';
@@ -201,6 +203,36 @@ export default function AssistantSettings() {
         />
         Напоминать о шагах со временем
       </label>
+      <label className={a.Settings__check}>
+        <input
+          type="checkbox"
+          checked={cur.sound}
+          disabled={!cur.notify}
+          onChange={(e) => save.mutate({ sound: e.target.checked })}
+        />
+        Звук уведомлений
+      </label>
+      <div className={s.AuthForms__field}>
+        <span>Какой звук</span>
+        <div className={a.Settings__goalRow}>
+          {SOUND_KINDS.map((k) => (
+            <Button
+              key={k}
+              size="sm"
+              variant={cur.soundKind === k ? 'primary' : 'default'}
+              disabled={!cur.notify || !cur.sound}
+              title={PRESETS[k].hint}
+              onClick={() => {
+                playNotifySound(k);
+                if (k !== cur.soundKind) save.mutate({ soundKind: k });
+              }}
+            >
+              {PRESETS[k].title}
+            </Button>
+          ))}
+        </div>
+        <small>Нажмите на звук, чтобы послушать и выбрать.</small>
+      </div>
     </section>
   );
 }

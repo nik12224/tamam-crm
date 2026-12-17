@@ -1,0 +1,37 @@
+@use 'scale' as *;
+
+.ChatButtons {
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: $sp-3;
+    min-height: $h-touch;
+    padding: 0 $sp-3;
+    border-radius: $r-2;
+    font-weight: 600;
+    color: var(--text);
+    transition: background-color 0.15s;
+    small {
+      margin-left: auto;
+      font-size: $fs-sm;
+      font-weight: 400;
+      color: var(--muted);
+    }
+  }
+  &__item[data-tone='wa'] svg {
+    color: #128c4a;
+  }
+  &__item[data-tone='tg'] svg {
+    color: #1b86bd;
+  }
+  &__item[data-tone='ig'] svg {
+    color: #c13584;
+  }
+  a#{&}__item:hover {
+    background: var(--hover);
+  }
+  &__item[aria-disabled='true'] {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}

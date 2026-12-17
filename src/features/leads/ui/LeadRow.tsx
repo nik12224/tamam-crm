@@ -5,13 +5,13 @@ import { dueLabel, silentLabel, stepState } from '../step';
 import DonePopover from './DonePopover';
 import CopyButton from './CopyButton';
 import StageBadge from './StageBadge';
-import WaButton from './WaButton';
+import ChatButtons from './ChatButtons';
 import { stepIcon, stepLabel } from './stepMeta';
 import s from './LeadRow.module.scss';
 
 export type TRowMode = 'today' | 'waiting' | 'nostep';
 
-/** Строка дела в «Сегодня»: что делать, срок, WhatsApp, копирование номера и «Готово». */
+/** Строка дела в «Сегодня»: что делать, срок, WhatsApp, Telegram, Instagram, копирование номера и «Готово». */
 export default function LeadRow({
   lead,
   mode,
@@ -82,7 +82,7 @@ export default function LeadRow({
       <StageBadge stage={lead.stage} />
       <span className={s.LeadRow__status}>{status}</span>
       <div className={s.LeadRow__actions}>
-        <WaButton wa={lead.phones.wa} />
+        <ChatButtons lead={lead} />
         <CopyButton
           text={lead.phones.wa}
           title="Скопировать номер WhatsApp"
