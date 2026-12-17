@@ -6,7 +6,8 @@
 import { addAiLog, type IAiToken } from '../auth/aiStore';
 import { AI, AI_PERMISSION_LABELS, type TAiPermission } from '../config/ai';
 import { HTTP_STATUS } from '../config/http';
-import { toLeadDto, type TLeadDto } from '../domain/leadDto';
+import { splitLinks, toLeadDto, type TLeadDto } from '../domain/leadDto';
+import { LIMITS } from '../config/limits';
 import { DB_STAGES, normalizeStage, STAGE_LABELS, type TStage } from '../domain/stages';
 import { HttpError, notFound } from '../lib/http';
 import { historyStamp, shortDate } from '../lib/time';
@@ -66,6 +67,8 @@ export interface IAiLead {
   offer: string;
   amount: string;
   links: string[];
+  /** Дополнительные номера с подписями. */
+  contacts: { phone: string; label: string }[];
   updated: number;
 }
 
@@ -89,6 +92,7 @@ export function toAiLead(l: TLeadDto): IAiLead {
     offer: l.offer,
     amount: l.amount,
     links: l.links,
+    contacts: contactsOf(l.extra),
     updated: l.updated,
   };
 }
@@ -203,20 +207,93 @@ const FIELD_LABELS: Record<string, string> = {
 const CLIP = 60;
 const clip = (v: string) => (v.length > CLIP ? `${v.slice(0, CLIP)}…` : v || 'пусто');
 
+const digitsOf = (v: string): string => v.replace(/\D/g, '');
+
+/** Дополнительные номера из extra.contacts без мусора. */
+export function contactsOf(extra: Record<string, unknown>): { phone: string; label: string }[] {
+  const raw = extra.contacts;
+  if (!Array.isArray(raw)) return [];
+  const out: { phone: string; label: string }[] = [];
+  for (const c of raw) {
+    const phone = digitsOf(String((c as { phone?: unknown })?.phone ?? ''));
+    const label = (c as { label?: unknown })?.label;
+    if (phone && typeof label === 'string' && !out.some((x) => x.phone === phone)) {
+      out.push({ phone, label });
+    }
+  }
+  return out;
+}
+
+/** Ссылки: добавляем новые, убираем указанные, повторы без учёта регистра не плодим. */
+function mergeLinks(current: string[], add: string[] = [], remove: string[] = []): string[] {
+  const gone = new Set(remove.map((x) => x.toLowerCase()));
+  const kept = current.filter((x) => !gone.has(x.toLowerCase()));
+  const seen = new Set(kept.map((x) => x.toLowerCase()));
+  const added = add.filter((x) => !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase()));
+  return [...kept, ...added].slice(0, LIMITS.LINKS_COUNT);
+}
+
+function mergeContacts(
+  current: { phone: string; label: string }[],
+  add: { phone: string; label: string }[] = [],
+  remove: string[] = [],
+): { phone: string; label: string }[] {
+  const gone = new Set(remove.map(digitsOf));
+  let list = current.filter((c) => !gone.has(c.phone));
+  for (const c of add) {
+    const phone = digitsOf(c.phone);
+    list = list.some((x) => x.phone === phone)
+      ? list.map((x) => (x.phone === phone ? { phone, label: c.label || x.label } : x))
+      : [...list, { phone, label: c.label }];
+  }
+  return list.slice(0, AI.CONTACTS_MAX * 2);
+}
+
 export async function updateFields(ctx: IAiContext, id: string, input: TAiEditInput) {
   need(ctx, 'edit');
   const current = await load(ctx, id);
-  const { allowDuplicate, ...fields } = input;
+  const { allowDuplicate, addLinks, removeLinks, addContacts, removeContacts, ...fields } = input;
   const diffs = Object.entries(fields)
     .filter(([k, v]) => v !== (current as unknown as Record<string, unknown>)[k])
     .map(([k, v]) => {
       const was = (current as unknown as Record<string, string>)[k] ?? '';
       return `${FIELD_LABELS[k] ?? k}: ${clip(was)} → ${clip(String(v))}`;
     });
+  const patch: Record<string, unknown> = { ...fields };
+
+  if (addLinks?.length || removeLinks?.length) {
+    const before = splitLinks(current.links);
+    const after = mergeLinks(before, addLinks, removeLinks);
+    if (after.join('\n') !== before.join('\n')) {
+      patch.links = after;
+      const plus = after.filter((x) => !before.includes(x));
+      const minus = before.filter((x) => !after.includes(x));
+      diffs.push(
+        `Ссылки: ${[...plus.map((x) => `+ ${clip(x)}`), ...minus.map((x) => `− ${clip(x)}`)].join(', ')}`,
+      );
+    }
+  }
+  if (addContacts?.length || removeContacts?.length) {
+    const before = contactsOf(current.extra);
+    const after = mergeContacts(before, addContacts, removeContacts);
+    if (JSON.stringify(after) !== JSON.stringify(before)) {
+      patch.extra = { contacts: after };
+      const plus = after.filter(
+        (c) => !before.some((b) => b.phone === c.phone && b.label === c.label),
+      );
+      const minus = before.filter((b) => !after.some((c) => c.phone === b.phone));
+      diffs.push(
+        `Доп. номера: ${[
+          ...plus.map((c) => `+ ${c.phone}${c.label ? ` (${c.label})` : ''}`),
+          ...minus.map((c) => `− ${c.phone}`),
+        ].join(', ')}`,
+      );
+    }
+  }
   const cx = changeCtx(ctx);
   const change = patchLead(
     current,
-    fields,
+    patch,
     cx,
     diffs.length ? [{ at: cx.stamp, text: `Изменено: ${diffs.join('; ')}${tag(ctx)}` }] : [],
   );

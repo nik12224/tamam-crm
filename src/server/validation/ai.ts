@@ -4,6 +4,7 @@ import { LIMITS } from '../config/limits';
 import { NEXT_OWNERS, NEXT_TYPES } from '../domain/nextAction';
 import { STAGES } from '../domain/stages';
 import { hhmm, isoDate, text } from './common';
+import { link } from './lead';
 
 /** Создать токен: название, какая нейросеть, что ей разрешено. */
 export const aiTokenCreateSchema = z
@@ -30,6 +31,18 @@ export const aiNextSchema = z
   .strict();
 
 /** Поля, которые нейросеть может править. Стадия и шаг меняются отдельными действиями. */
+const aiContact = z
+  .object({
+    phone: text(LIMITS.SHORT)
+      .min(1)
+      .refine(
+        (v) => /^[\d\s()+-]+$/.test(v) && v.replace(/\D/g, '').length >= AI.PHONE_DIGITS_MIN,
+        'Неверный номер',
+      ),
+    label: text(LIMITS.SHORT),
+  })
+  .strict();
+
 export const aiEditSchema = z
   .object({
     name: text(LIMITS.NAME).min(1),
@@ -44,6 +57,12 @@ export const aiEditSchema = z
     pains: text(LIMITS.LONG),
     offer: text(LIMITS.MEDIUM),
     amount: text(LIMITS.SHORT),
+    /** Ссылки добавляются и убираются точечно, чтобы не затереть чужие. */
+    addLinks: z.array(link).max(LIMITS.LINKS_COUNT),
+    removeLinks: z.array(link).max(LIMITS.LINKS_COUNT),
+    /** Дополнительные номера с подписью: директор, менеджер. Номер уже есть, подпись обновится. */
+    addContacts: z.array(aiContact).max(AI.CONTACTS_MAX),
+    removeContacts: z.array(text(LIMITS.SHORT).min(1)).max(AI.CONTACTS_MAX),
     allowDuplicate: z.boolean(),
   })
   .partial()
