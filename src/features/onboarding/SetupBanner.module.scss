@@ -1,0 +1,48 @@
+@use 'scale' as *;
+
+.SetupBanner {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: $sp-3;
+  padding: $sp-3 $sp-4;
+  border-radius: $r-3;
+  border: 1px solid var(--amber);
+  background: var(--amber-bg);
+  i {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: $tile-md;
+    height: $tile-md;
+    border-radius: $r-2;
+    color: var(--amber);
+  }
+  > div {
+    flex: 1;
+    min-width: 0;
+  }
+  b {
+    display: block;
+  }
+  p {
+    margin-top: $sp-1;
+    font-size: $fs-sm;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+  &[data-done='true'] {
+    border-color: var(--green);
+    background: var(--teal-bg);
+    i {
+      color: var(--green);
+    }
+  }
+  @media (max-width: 760px) {
+    flex-wrap: wrap;
+    > button {
+      width: 100%;
+      min-height: $h-touch;
+    }
+  }
+}

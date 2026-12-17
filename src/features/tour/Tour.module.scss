@@ -1,0 +1,119 @@
+@use 'scale' as *;
+
+$card-w: 340px;
+$spot-dim: rgba(5, 15, 32, 0.72);
+
+.Tour {
+  &__root {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+  }
+  // ловит нажатия: пока идёт экскурсия, CRM под затемнением не нажимается
+  &__blocker {
+    position: absolute;
+    inset: 0;
+  }
+  &__hole {
+    position: absolute;
+    border-radius: $r-3;
+    box-shadow:
+      0 0 0 2px var(--teal),
+      0 0 0 100vmax $spot-dim;
+    pointer-events: none;
+    transition:
+      top 0.2s ease-out,
+      left 0.2s ease-out,
+      width 0.2s ease-out,
+      height 0.2s ease-out;
+  }
+  &__dim {
+    position: absolute;
+    inset: 0;
+    background: $spot-dim;
+    pointer-events: none;
+  }
+  &__card {
+    position: absolute;
+    display: grid;
+    gap: $sp-2;
+    width: min($card-w, calc(100vw - #{$sp-6}));
+    padding: $sp-4;
+    border-radius: $r-4;
+    border: 1px solid var(--line);
+    background: var(--card);
+    box-shadow: 0 16px 48px var(--shadow);
+    animation: pop 0.18s ease-out;
+    max-height: calc(100dvh - #{$sp-6});
+    overflow-y: auto;
+    &[data-center] {
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      animation: none;
+    }
+    &[data-phone] {
+      left: $sp-3;
+      right: $sp-3;
+      width: auto;
+    }
+    // без цели на телефоне: по центру экрана, по горизонтали растянута полями
+    &[data-center][data-phone] {
+      transform: translateY(-50%);
+    }
+  }
+  &__count {
+    font-size: $fs-xs;
+    font-weight: 600;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  &__title {
+    font-size: $fs-xl;
+    line-height: 1.25;
+  }
+  &__text {
+    color: var(--muted);
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: $sp-2;
+    margin-top: $sp-1;
+  }
+  &__skip {
+    margin-right: auto;
+    min-height: $h-sm;
+    padding: 0 $sp-2;
+    border-radius: $r-2;
+    color: var(--muted);
+    font-weight: 600;
+    &:hover {
+      color: var(--text);
+    }
+  }
+  @media (max-width: 760px) {
+    &__actions > button {
+      min-height: $h-touch;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &__hole {
+      transition: none;
+    }
+    &__card {
+      animation: none;
+    }
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}

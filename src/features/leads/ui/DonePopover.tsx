@@ -26,6 +26,7 @@ export default function DonePopover({
         <Button
           size="sm"
           variant={primary ? 'primary' : 'default'}
+          data-tour="done"
           onClick={(e) => e.stopPropagation()}
         >
           <Icon name="check" size={15} />

@@ -16,7 +16,12 @@ export default function TouchCounter() {
   const ratio = Math.min(done / goal, 1);
   const reached = done >= goal;
   return (
-    <section className={s.TouchCounter} aria-label="Касания сегодня" data-reached={reached}>
+    <section
+      className={s.TouchCounter}
+      aria-label="Касания сегодня"
+      data-reached={reached}
+      data-tour="touches"
+    >
       <div
         className={s.TouchCounter__ring}
         role="progressbar"
