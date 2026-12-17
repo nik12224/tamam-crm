@@ -11,6 +11,7 @@ import {
   changeStage,
   createLeadAi,
   getLead,
+  getProfile,
   listLeads,
   setNext,
   suggestNext,
@@ -18,6 +19,7 @@ import {
 } from '../services/aiActions';
 import { buildOpenApi } from '../services/aiOpenApi';
 import {
+  aiCreateSchema,
   aiEditSchema,
   aiListQuery,
   aiNextSchema,
@@ -25,7 +27,6 @@ import {
   aiStageSchema,
 } from '../validation/ai';
 import { idSchema, parseBody, parseValue } from '../validation/common';
-import { leadCreateSchema } from '../validation/lead';
 import { aiGuard } from './aiAuth';
 
 const idOf = (v: string) => parseValue(idSchema, v);
@@ -43,8 +44,10 @@ export const aiApi = new Hono<TAiEnv>()
     c.json(await listLeads(c.var.ai, parseValue(aiListQuery, c.req.query()))),
   )
 
+  .get('/profile', async (c) => c.json(await getProfile(c.var.ai)))
+
   .post('/leads', async (c) =>
-    c.json(await createLeadAi(c.var.ai, await parseBody(c, leadCreateSchema)), HTTP_STATUS.CREATED),
+    c.json(await createLeadAi(c.var.ai, await parseBody(c, aiCreateSchema)), HTTP_STATUS.CREATED),
   )
 
   .get('/leads/:id', async (c) => c.json(await getLead(c.var.ai, idOf(c.req.param('id')))))

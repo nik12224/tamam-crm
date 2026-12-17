@@ -122,6 +122,26 @@ export async function listAiTokens(db: D1Database, ownerId: string): Promise<IAi
   return results.map(toToken);
 }
 
+/** Меняет права живого токена, ссылка подключения остаётся прежней. */
+export async function setAiTokenPermissions(
+  db: D1Database,
+  ownerId: string,
+  id: string,
+  permissions: readonly TAiPermission[],
+): Promise<IAiToken | null> {
+  const list = AI_PERMISSIONS.filter((p) => permissions.includes(p));
+  const res = await db
+    .prepare('UPDATE ai_tokens SET permissions = ? WHERE id = ? AND owner_id = ? AND revoked = 0')
+    .bind(JSON.stringify(list), id, ownerId)
+    .run();
+  if ((res.meta?.changes ?? 0) === 0) return null;
+  const row = await db
+    .prepare(`SELECT ${COLS} FROM ai_tokens WHERE id = ? AND owner_id = ?`)
+    .bind(id, ownerId)
+    .first<ITokenRow>();
+  return row ? toToken(row) : null;
+}
+
 /** «Отключить»: токен перестаёт работать сразу, запись остаётся ради журнала. */
 export async function revokeAiToken(db: D1Database, ownerId: string, id: string): Promise<boolean> {
   const res = await db

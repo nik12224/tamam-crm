@@ -16,7 +16,69 @@ export const SETTINGS = {
   /** Быстрые варианты нормы по лестнице из паспорта. */
   // eslint-disable-next-line @typescript-eslint/no-magic-numbers -- сами значения и есть константа
   TOUCH_GOAL_PRESETS: [20, 30, 40],
+  /** «Чем занимаюсь» своими словами. */
+  ABOUT_MAX: 500,
+  /** Уровни опыта: 0 (начинаю), 1 (немного), 2 (уверенно). */
+  LEVEL_MAX: 2,
 } as const;
+
+/** Ниши мастера настройки. */
+export const NICHES = ['web', 'build', 'beauty', 'edu', 'auto', 'other'] as const;
+export type TNiche = (typeof NICHES)[number];
+/** Каналы общения с клиентами. */
+export const CHANNELS = ['whatsapp', 'telegram', 'instagram', 'calls'] as const;
+export type TChannel = (typeof CHANNELS)[number];
+/** Мастер: ещё не проходил, прошёл, пропустил. */
+export const ONBOARDING_STATES = ['new', 'done', 'skipped'] as const;
+export type TOnboarding = (typeof ONBOARDING_STATES)[number];
+
+/** Профиль человека из мастера настройки: его читает нейросеть через MCP. */
+export interface IProfile {
+  niche: TNiche | '';
+  about: string;
+  /** Твёрдый навык в своём деле: 0 учусь, 1 пара работ, 2 портфолио и клиенты. null: не отвечал. */
+  skill: number | null;
+  /** Опыт в продажах: 0 не продавал, 1 пробовал, 2 регулярно. null: не отвечал. */
+  sales: number | null;
+  channels: TChannel[];
+  onboarding: TOnboarding;
+  /** Экскурсия по CRM пройдена или закрыта. */
+  tour: boolean;
+}
+
+export const DEFAULT_PROFILE: IProfile = {
+  niche: '',
+  about: '',
+  skill: null,
+  sales: null,
+  channels: [],
+  onboarding: 'new',
+  tour: false,
+};
+
+const level = (v: unknown): number | null =>
+  Number.isInteger(v) && (v as number) >= 0 && (v as number) <= SETTINGS.LEVEL_MAX
+    ? (v as number)
+    : null;
+
+/** Любой мусор из базы превращается в корректный профиль. */
+export function normalizeProfile(raw: unknown): IProfile {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const channels = Array.isArray(r.channels)
+    ? CHANNELS.filter((c) => (r.channels as unknown[]).includes(c))
+    : [];
+  return {
+    niche: NICHES.includes(r.niche as TNiche) ? (r.niche as TNiche) : '',
+    about: typeof r.about === 'string' ? r.about.trim().slice(0, SETTINGS.ABOUT_MAX) : '',
+    skill: level(r.skill),
+    sales: level(r.sales),
+    channels,
+    onboarding: ONBOARDING_STATES.includes(r.onboarding as TOnboarding)
+      ? (r.onboarding as TOnboarding)
+      : 'new',
+    tour: r.tour === true,
+  };
+}
 
 /** Какой звук играет при уведомлении. */
 export const SOUND_KINDS = ['drop', 'glow', 'epiano', 'bubble', 'dawn', 'keys', 'crystal'] as const;
@@ -41,6 +103,8 @@ export interface IUserSettings {
   touchGoal: number;
   /** Свой логотип (data URL png, jpeg или webp). Пусто: буква в плитке. */
   brandLogo: string;
+  /** Профиль из мастера настройки. */
+  profile: IProfile;
 }
 
 /** SVG не принимаем: в нём могут быть скрипты. */
@@ -56,6 +120,7 @@ export const DEFAULT_SETTINGS: IUserSettings = {
   brandName: SETTINGS.DEFAULT_BRAND,
   brandLogo: '',
   touchGoal: SETTINGS.DEFAULT_TOUCH_GOAL,
+  profile: DEFAULT_PROFILE,
 };
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -90,5 +155,6 @@ export function normalizeSettings(raw: unknown): IUserSettings {
       LOGO_RE.test(r.brandLogo)
         ? r.brandLogo
         : '',
+    profile: normalizeProfile(r.profile),
   };
 }

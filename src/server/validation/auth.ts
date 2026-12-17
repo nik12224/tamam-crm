@@ -1,7 +1,14 @@
 import { z } from 'zod';
 import { AUTH } from '../config/auth';
 import { LIMITS } from '../config/limits';
-import { LOGO_RE, SETTINGS, SOUND_KINDS } from '../domain/userSettings';
+import {
+  CHANNELS,
+  LOGO_RE,
+  NICHES,
+  ONBOARDING_STATES,
+  SETTINGS,
+  SOUND_KINDS,
+} from '../domain/userSettings';
 
 export const loginSchema = z.object({
   login: z.string().trim().min(1).max(AUTH.LOGIN_MAX),
@@ -12,6 +19,22 @@ export const changePasswordSchema = z.object({
   current: z.string().min(1).max(AUTH.PASSWORD_MAX),
   next: z.string().min(1).max(AUTH.PASSWORD_MAX),
 });
+
+const level = z.number().int().min(0).max(SETTINGS.LEVEL_MAX).nullable();
+
+/** Профиль из мастера: тоже приходит частично, сервер сливает его с сохранённым. */
+export const profilePatchSchema = z
+  .object({
+    niche: z.union([z.enum(NICHES), z.literal('')]),
+    about: z.string().trim().max(SETTINGS.ABOUT_MAX, `До ${SETTINGS.ABOUT_MAX} знаков`),
+    skill: level,
+    sales: level,
+    channels: z.array(z.enum(CHANNELS)).max(CHANNELS.length),
+    onboarding: z.enum(ONBOARDING_STATES),
+    tour: z.boolean(),
+  })
+  .partial()
+  .strict();
 
 /** Настройки помощника и уведомлений: приходят частично. */
 export const settingsPatchSchema = z
@@ -33,6 +56,7 @@ export const settingsPatchSchema = z
       .string()
       .max(SETTINGS.LOGO_MAX_CHARS, 'Логотип слишком большой')
       .refine((v) => v === '' || LOGO_RE.test(v), 'Нужна картинка PNG, JPEG или WebP'),
+    profile: profilePatchSchema,
   })
   .partial()
   .strict()

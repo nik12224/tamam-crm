@@ -17,6 +17,8 @@ describe('instructions', () => {
     expect(t).toContain('https://crm.test');
     expect(t).toContain('Bearer');
     expect(t).toContain('suggest-next-step');
+    expect(t).toContain('/api/ai/profile');
+    expect(t).toContain('source');
     expect(t).not.toContain('/stage');
     expect(t).not.toMatch(/[—–]/);
     expect(mcpLink('https://crm.test', 'tcrm_abc')).toBe('https://crm.test/mcp/tcrm_abc');

@@ -70,3 +70,20 @@ export function useRevokeAiToken() {
     onError: (err) => toast.show(err.message),
   });
 }
+
+/** Поменять галочки прав у подключённой нейросети: ссылка подключения остаётся прежней. */
+export function useSetAiPermissions() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; permissions: readonly TAiPermission[] }) =>
+      api<{ item: IAiTokenDto }>(`/api/v2/ai/tokens/${encodeURIComponent(v.id)}`, {
+        method: 'PATCH',
+        body: { permissions: v.permissions },
+      }),
+    onSuccess: () => {
+      toast.show('Доступ обновлён');
+      void qc.invalidateQueries({ queryKey: keys.tokens });
+    },
+    onError: (err) => toast.show(err.message),
+  });
+}

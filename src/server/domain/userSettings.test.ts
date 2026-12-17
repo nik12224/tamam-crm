@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, normalizeSettings } from './userSettings';
+import {
+  DEFAULT_PROFILE,
+  DEFAULT_SETTINGS,
+  normalizeProfile,
+  normalizeSettings,
+} from './userSettings';
 
 describe('normalizeSettings', () => {
   it('пустое и мусор дают значения по умолчанию', () => {
@@ -50,5 +55,38 @@ describe('норма касаний', () => {
     expect(normalizeSettings({ touchGoal: 201 }).touchGoal).toBe(20);
     expect(normalizeSettings({ touchGoal: 12.5 }).touchGoal).toBe(20);
     expect(normalizeSettings({ touchGoal: '30' }).touchGoal).toBe(20);
+  });
+});
+
+describe('профиль из мастера', () => {
+  it('по умолчанию пустой, мастер не пройден', () => {
+    expect(normalizeSettings({}).profile).toEqual(DEFAULT_PROFILE);
+    expect(DEFAULT_PROFILE.onboarding).toBe('new');
+  });
+  it('верные поля сохраняются, мусор заменяется', () => {
+    const p = normalizeProfile({
+      niche: 'beauty',
+      about: '  Делаю сайты  ',
+      skill: 1,
+      sales: 2,
+      channels: ['telegram', 'whatsapp', 'fax', 'telegram'],
+      onboarding: 'done',
+      tour: true,
+    });
+    expect(p).toEqual({
+      niche: 'beauty',
+      about: 'Делаю сайты',
+      skill: 1,
+      sales: 2,
+      channels: ['whatsapp', 'telegram'],
+      onboarding: 'done',
+      tour: true,
+    });
+    expect(
+      normalizeProfile({ niche: 'x', skill: 3, sales: 'a', onboarding: 'y', tour: 'да' }),
+    ).toEqual(DEFAULT_PROFILE);
+  });
+  it('описание обрезается до лимита', () => {
+    expect(normalizeProfile({ about: 'я'.repeat(900) }).about).toHaveLength(500);
   });
 });

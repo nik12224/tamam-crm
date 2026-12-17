@@ -5,8 +5,9 @@ import {
   listAiLog,
   listAiTokens,
   revokeAiToken,
+  setAiTokenPermissions,
 } from '../auth/aiStore';
-import { createUser } from '../auth/store';
+import { createUser, getUserSettings, saveUserSettings } from '../auth/store';
 import { AI_PRESETS, type TAiPermission } from '../config/ai';
 import { ensureSchema, resetSchemaCache } from '../db/schema';
 import { createD1Repositories } from '../repositories/d1';
@@ -16,12 +17,14 @@ import {
   changeStage,
   createLeadAi,
   getLead,
+  getProfile,
   listLeads,
   setNext,
   suggestNext,
   updateFields,
   type IAiContext,
 } from './aiActions';
+import { aiTokenPermissionsSchema } from '../validation/ai';
 import { handleRpc } from './aiMcp';
 import { createLead } from './leadService';
 
@@ -199,7 +202,7 @@ describe('MCP', () => {
     const list = (await handleRpc(ctx, { jsonrpc: '2.0', id: 2, method: 'tools/list' })) as {
       result: { tools: { name: string }[] };
     };
-    expect(list.result.tools.map((t) => t.name)).toEqual(['list_leads', 'get_lead']);
+    expect(list.result.tools.map((t) => t.name)).toEqual(['list_leads', 'get_lead', 'get_profile']);
     const call = (await handleRpc(ctx, {
       jsonrpc: '2.0',
       id: 3,
@@ -218,5 +221,89 @@ describe('MCP', () => {
     expect(
       await handleRpc(ctx, { jsonrpc: '2.0', method: 'notifications/initialized' }),
     ).toBeNull();
+  });
+});
+
+describe('поиск клиентов', () => {
+  it('лид с источником получает метку «проверьте», без источника нет', async () => {
+    const ctx = await context(AI_PRESETS.helper);
+    const found = await createLeadAi(ctx, {
+      name: 'Кофейня Дом',
+      source: 'https://2gis.ru/baku/1',
+    });
+    expect(found.lead.aiFound).toBe(true);
+    const plain = await createLeadAi(ctx, { name: 'Барбершоп' });
+    expect(plain.lead.aiFound).toBe(false);
+    const { history } = await getLead(ctx, found.lead.id);
+    expect(history.some((h) => h.text.startsWith('Найден нейросетью, проверьте'))).toBe(true);
+  });
+
+  it('метка видна в списке и переживает правку нейросетью', async () => {
+    const ctx = await context(AI_PRESETS.helper);
+    const { lead } = await createLeadAi(ctx, { name: 'Кофейня Дом', source: 'https://x.test' });
+    await updateFields(ctx, lead.id, { city: 'Баку' });
+    const list = await listLeads(ctx, { q: 'Дом' });
+    expect(list.items[0]).toMatchObject({ id: lead.id, aiFound: true, city: 'Баку' });
+  });
+});
+
+describe('профиль для нейросети', () => {
+  it('до настройки: пустой профиль и просьба спросить человека', async () => {
+    const ctx = await context(AI_PRESETS.viewer);
+    const p = await getProfile(ctx);
+    expect(p.configured).toBe(false);
+    expect(p.focus).toBeNull();
+    expect(p.note).toContain('не прошёл настройку');
+  });
+
+  it('после настройки: уровень, каналы и упор советов', async () => {
+    const s = await getUserSettings(db, ownerId);
+    await saveUserSettings(db, ownerId, {
+      ...s,
+      brandName: 'Студия Тест',
+      touchGoal: 30,
+      profile: {
+        niche: 'web',
+        about: 'Делаю сайты для кофеен',
+        skill: 0,
+        sales: 1,
+        channels: ['telegram', 'calls'],
+        onboarding: 'done',
+        tour: true,
+      },
+    });
+    const p = await getProfile(await context(AI_PRESETS.viewer));
+    expect(p).toMatchObject({
+      configured: true,
+      company: 'Студия Тест',
+      niche: 'Сайты и боты',
+      skill: 'Только учусь',
+      sales: 'Пробовал(а)',
+      channels: ['Telegram', 'Звонки'],
+      touchesPerDay: 30,
+    });
+    expect(p.focus).toContain('демо');
+  });
+
+  it('читает профиль только своего хозяина и только с правом «смотреть»', async () => {
+    const ctx = await context(['note']);
+    await expect(getProfile(ctx)).rejects.toMatchObject({ code: 'no_permission' });
+  });
+});
+
+describe('права существующего токена', () => {
+  it('меняются у своего токена, у чужого нет, пустой список не проходит схему', async () => {
+    const { record } = await createAiToken(
+      db,
+      { ownerId, name: 'Claude', kind: 'claude', permissions: ['read'] },
+      CTX.now,
+    );
+    expect(await setAiTokenPermissions(db, otherId, record.id, ['read', 'edit'])).toBeNull();
+    const updated = await setAiTokenPermissions(db, ownerId, record.id, ['read', 'edit']);
+    expect(updated?.permissions).toEqual(['read', 'edit']);
+    expect((await listAiTokens(db, ownerId))[0]?.permissions).toEqual(['read', 'edit']);
+    await revokeAiToken(db, ownerId, record.id);
+    expect(await setAiTokenPermissions(db, ownerId, record.id, ['read'])).toBeNull();
+    expect(aiTokenPermissionsSchema.safeParse({ permissions: [] }).success).toBe(false);
   });
 });

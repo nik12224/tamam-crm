@@ -112,6 +112,7 @@
   }
   &__row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: $sp-3;
@@ -119,6 +120,41 @@
     border-top: 1px solid var(--line);
     small {
       display: block;
+      color: var(--muted);
+      font-size: $fs-sm;
+    }
+  }
+  &__perms {
+    flex: 1 1 100%;
+    display: grid;
+    gap: $sp-2;
+    margin: 0;
+    padding: $sp-3 $sp-4;
+    border: 1px solid var(--line);
+    border-radius: $r-3;
+    background: var(--bg);
+    legend {
+      padding: 0 $sp-1;
+      font-size: $fs-xs;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    label {
+      display: flex;
+      align-items: flex-start;
+      gap: $sp-2;
+      min-height: $h-sm;
+      font-size: $fs-md;
+      cursor: pointer;
+    }
+    input {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--teal-strong);
+    }
+    small {
       color: var(--muted);
       font-size: $fs-sm;
     }
