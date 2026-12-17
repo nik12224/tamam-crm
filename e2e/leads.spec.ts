@@ -102,7 +102,7 @@ test('массовые действия: смена стадии пишется 
   await expect(bar).toContainText('Выбрано 2');
   await bar.getByRole('button', { name: 'Стадия' }).click();
   await page
-    .locator('[data-radix-popper-content-wrapper]')
+    .locator('[data-popsheet]')
     .getByRole('button', { name: 'Связались', exact: true })
     .click();
   await expect.poll(async () => (await getLead(page, a)).stage).toBe('wrote');

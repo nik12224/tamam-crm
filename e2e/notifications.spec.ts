@@ -49,7 +49,7 @@ test('помощник: сводка, напоминание, колокольч
   const bell = page.getByRole('button', { name: /^Уведомления/ }).first();
   await expect(bell).toContainText(/\d/);
   await bell.click();
-  const panel = page.locator('[class*="Notifications__panel"]');
+  const panel = page.locator('[data-popsheet]');
   await expect(panel).toContainText(/Сегодня \d+ (дело|дела|дел)|На сегодня дел нет/);
   await expect(panel).toContainText(name);
   // Esc закрывает список, фокус возвращается на колокольчик
@@ -58,6 +58,9 @@ test('помощник: сводка, напоминание, колокольч
   await expect(bell).toBeFocused();
   await bell.click();
   await panel.getByRole('button', { name: 'Прочитать всё' }).click();
+  // на телефоне список это окно: колокольчик под ним скрыт, сначала закрываем
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
   await expect(bell).not.toContainText(/\d/);
 
   // отметки хранятся на сервере: после перезагрузки (и на другом устройстве) прочитанное не всплывает снова
@@ -133,7 +136,7 @@ test('всплывающих окон не больше двух, остальн
 
   // «Показать все» открывает список, где есть и тихо отложенные
   await page.getByRole('button', { name: /^Показать все/ }).click();
-  const panel = page.locator('[class*="Notifications__panel"]');
+  const panel = page.locator('[data-popsheet]');
   await expect(panel).toBeVisible();
   await expect(toast).toHaveCount(0, { timeout: 3000 });
   const items = await panel.getByRole('button').filter({ hasText: 'Созвон в' }).count();

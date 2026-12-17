@@ -19,6 +19,7 @@ import PopSheet from '../../../shared/ui/PopSheet';
 import WaButton from '../ui/WaButton';
 import DemoOpenedNote from '../../demo/DemoOpenedNote';
 import AboutTab from './AboutTab';
+import AiFoundNotice from './AiFoundNotice';
 import PanelContent from './PanelContent';
 import HistoryTab from './HistoryTab';
 import NextStepBlock from './NextStepBlock';
@@ -99,6 +100,8 @@ export default function LeadPanel() {
                   </Button>
                 </Dialog.Close>
               </div>
+
+              <AiFoundNotice lead={lead} />
 
               <div className={s.LeadPanel__stages} role="group" aria-label="Стадия">
                 {ACTIVE_STAGES.map((st, i) => {

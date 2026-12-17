@@ -173,7 +173,9 @@ export function useAddNote() {
 export type TBulkInput =
   | { action: 'stage'; ids: string[]; stage: TStage }
   | { action: 'schedule'; ids: string[]; date: string; time?: string }
-  | { action: 'delete'; ids: string[] };
+  | { action: 'delete'; ids: string[] }
+  /** «Проверено»: снимает метку «найден нейросетью». */
+  | { action: 'confirm'; ids: string[] };
 
 /** Массовые действия. Каждое пишется в историю лидов на сервере. */
 export function useBulk() {
@@ -189,6 +191,12 @@ export function useBulk() {
       qc.setQueryData<TLeadDto[]>(leadKeys.list(), (old) => {
         if (!old) return old;
         if (input.action === 'delete') return old.filter((l) => !ids.has(l.id));
+        if (input.action === 'confirm')
+          return old.map((l) => {
+            if (!ids.has(l.id)) return l;
+            const { aiFound: _gone, ...extra } = l.extra;
+            return { ...l, extra };
+          });
         const patch: LeadPatch =
           input.action === 'stage'
             ? { stage: input.stage }

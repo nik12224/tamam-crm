@@ -2,6 +2,8 @@ import type { TLeadDto } from '../../../shared/api/types';
 import Button from '../../../shared/ui/Button';
 import Icon from '../../../shared/ui/Icon';
 import { dueLabel, silentLabel, stepState } from '../step';
+import { aiFoundOf } from '../aiFound';
+import AiFoundBadge from './AiFoundBadge';
 import DonePopover from './DonePopover';
 import CopyButton from './CopyButton';
 import StageBadge from './StageBadge';
@@ -72,8 +74,9 @@ export default function LeadRow({
             {lead.name || 'Без имени'}
           </button>
           {lead.city && <span className={s.LeadRow__city}>{lead.city}</span>}
+          {aiFoundOf(lead) && <AiFoundBadge />}
         </div>
-        <div className={s.LeadRow__what}>
+        <div className={s.LeadRow__what} data-tour="step">
           {mode !== 'nostep' && <b>{stepLabel(lead)}</b>}
           {mode !== 'nostep' && lead.next ? ' · ' : ''}
           {mode === 'nostep' ? what : lead.next}

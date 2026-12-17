@@ -1,0 +1,15 @@
+@use 'scale' as *;
+
+.AiFoundBadge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: $sp-1;
+  padding: $sp-0 $sp-2;
+  border-radius: $r-pill;
+  background: var(--amber-bg);
+  color: var(--amber);
+  font-size: $fs-xs;
+  font-weight: 600;
+  white-space: nowrap;
+}

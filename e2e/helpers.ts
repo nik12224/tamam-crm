@@ -20,10 +20,18 @@ const json = { 'Content-Type': 'application/json', Origin: origin };
  * Вход тестового человека. Уведомления помощника по умолчанию выключаем, иначе всплывающее
  * окно сверху справа перекрывает шапку и мешает кликам. Сценарий уведомлений включает их сам.
  */
-export async function login(page: Page, opts: { notify?: boolean } = {}): Promise<void> {
+export async function login(
+  page: Page,
+  opts: { notify?: boolean; onboarding?: 'new' | 'done' } = {},
+): Promise<void> {
   await loginRaw(page);
+  // мастер первого входа и экскурсия по умолчанию пройдены: иначе окно закрывает экран
+  const done = (opts.onboarding ?? 'done') === 'done';
   const res = await page.request.patch('/api/me/settings', {
-    data: { notify: opts.notify ?? false },
+    data: {
+      notify: opts.notify ?? false,
+      profile: { onboarding: done ? 'done' : 'new', tour: done },
+    },
     headers: json,
   });
   expect(res.ok()).toBeTruthy();

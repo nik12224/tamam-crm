@@ -36,6 +36,9 @@ test.describe('люди и сессии', () => {
     await fields.nth(1).fill(NEW_PASS);
     await fields.nth(2).fill(NEW_PASS);
     await page.getByRole('button', { name: 'Сохранить и войти' }).click();
+    // новый человек без лидов: мастер настройки открывается сам
+    await expect(page.getByRole('dialog', { name: 'Знакомство' })).toBeVisible();
+    await page.getByRole('button', { name: 'Пропустить' }).click();
     await expect(page.getByRole('heading', { name: 'Сегодня' }).first()).toBeVisible();
     expect((await page.request.get('/api/v2/leads')).status()).toBe(200);
 
