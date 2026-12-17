@@ -6,6 +6,10 @@ import { useLeads } from '../../features/leads/queries';
 import { useNewLead } from '../../features/leads/useNewLead';
 import { useSettings } from '../../features/settings/queries';
 import AssistantToast from '../../features/notifications/ui/AssistantToast';
+import OnboardingGate from '../../features/onboarding/OnboardingGate';
+import { useWizardOpen } from '../../features/onboarding/store';
+import Tour from '../../features/tour/Tour';
+import { useTourRunning } from '../../features/tour/store';
 import SoundPrompt from '../../features/notifications/ui/SoundPrompt';
 import { useTheme, type TThemeMode } from '../../features/theme/useTheme';
 import Icon from '../../shared/ui/Icon';
@@ -51,6 +55,10 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const { openNew } = useNewLead();
   const settings = useSettings();
   const brand = settings.brandName;
+  // пока идёт мастер или экскурсия, помощник молчит: плашка закрывала бы подсказки
+  const wizardOpen = useWizardOpen();
+  const tourRunning = useTourRunning();
+  const quiet = wizardOpen || tourRunning;
 
   // название вкладки браузера: своё у каждого
   useEffect(() => {
@@ -77,7 +85,13 @@ export default function AppShell({ children }: { children: ReactNode }) {
           </i>
           <span className={s.AppShell__label}>{brand}</span>
         </div>
-        <button type="button" className={s.AppShell__create} onClick={openNew} title="Новый лид">
+        <button
+          type="button"
+          className={s.AppShell__create}
+          onClick={openNew}
+          title="Новый лид"
+          data-tour="new"
+        >
           <Icon name="plus" size={18} />
           <span className={s.AppShell__label}>Новый лид</span>
         </button>
@@ -104,6 +118,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
               key={n.to}
               to={n.to}
               title={n.label}
+              data-tour={n.to === '/ai' ? 'ai' : undefined}
               className={({ isActive }) => `${s.AppShell__nav} ${isActive ? s.AppShell__on : ''}`}
             >
               <Icon name={n.icon} />
@@ -143,8 +158,10 @@ export default function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <ToastHost />
-      <AssistantToast />
+      {!quiet && <AssistantToast />}
       <SoundPrompt />
+      <OnboardingGate />
+      <Tour />
       <main className={s.AppShell__main} data-glass-content>
         {children}
       </main>
@@ -158,6 +175,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           className={s.AppShell__add}
           aria-label="Новый лид"
           title="Новый лид"
+          data-tour="new"
           onClick={openNew}
         >
           <Icon name="plus" size={24} />
@@ -175,6 +193,7 @@ function TabLink({ item, count }: { item: (typeof TABS)[number]; count: number }
     <NavLink
       to={item.to}
       end
+      data-tour={item.to === '/more' ? 'ai' : undefined}
       className={({ isActive }) => `${s.AppShell__tab} ${isActive ? s.AppShell__on : ''}`}
     >
       <Icon name={item.icon} size={22} />

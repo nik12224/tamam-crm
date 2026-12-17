@@ -7,14 +7,14 @@ import { AI, type TAiPermission } from '../config/ai';
 import { STAGES } from '../domain/stages';
 import { LIMITS } from '../config/limits';
 import { HttpError } from '../lib/http';
-import { aiEditSchema, aiNextSchema } from '../validation/ai';
+import { aiCreateSchema, aiEditSchema, aiNextSchema } from '../validation/ai';
 import { text } from '../validation/common';
-import { leadCreateSchema } from '../validation/lead';
 import {
   addNote,
   changeStage,
   createLeadAi,
   getLead,
+  getProfile,
   listLeads,
   setNext,
   suggestNext,
@@ -23,6 +23,17 @@ import {
 } from './aiActions';
 
 const JSON_RPC = '2.0';
+
+/** Что нейросеть узнаёт при подключении: как работать с этой CRM. */
+const INSTRUCTIONS = [
+  'Это Tamam CRM: личная CRM человека, который продаёт свои услуги.',
+  '1. Начните с get_profile: там ниша, опыт и норма касаний. Подстраивайте советы под уровень: новичку простые шаги и пояснения, почему так, опытному только нюансы. Если настройка не пройдена, спросите человека, чем он занимается.',
+  '2. Лида ищите через list_leads, дальше работайте по id. Удалять нельзя.',
+  '3. Следующий шаг лучше предлагать (suggest_next_step), а не ставить.',
+  '4. Правьте точечно: ссылки и доп. номера добавляйте и убирайте через addLinks, removeLinks, addContacts, removeContacts. Не переписывайте то, что человек не просил менять.',
+  '5. Поиск клиентов: ищите настоящие компании в открытых источниках (карты, 2ГИС, сайты, соцсети). Не выдумывайте телефоны и ссылки: нет данных, оставьте поле пустым. Перед созданием проверьте list_leads по названию или телефону, чтобы не плодить дубли. Каждого найденного создавайте через create_lead и обязательно заполняйте source (откуда взяли). Не больше, чем попросил человек. Он проверит их в CRM.',
+  '6. Пишите по-русски, коротко, без длинных тире.',
+].join('\n');
 const RPC_CODE = { PARSE: -32700, INVALID: -32600, METHOD: -32601, PARAMS: -32602 } as const;
 
 interface IRpcRequest {
@@ -85,6 +96,14 @@ const TOOLS: ITool[] = [
     run: (ctx, a) => getLead(ctx, withId({}).parse(a).id),
   },
   {
+    name: 'get_profile',
+    description:
+      'Профиль человека из настройки CRM: ниша, чем занимается, опыт и навык, каналы, норма касаний и на чём сделать упор в советах. Вызовите в начале работы.',
+    permission: 'read',
+    schema: { type: 'object', properties: {} },
+    run: (ctx) => getProfile(ctx),
+  },
+  {
     name: 'create_lead',
     description:
       'Добавить нового лида. Если такой телефон уже есть, вернётся ошибка: не создавайте дубликат, а откройте существующего лида.',
@@ -98,10 +117,18 @@ const TOOLS: ITool[] = [
         city: str('Город'),
         niche: str('Ниша'),
         pains: str('Боли клиента'),
+        source: str(
+          'Где вы нашли этого лида (ссылка на карточку компании или сайт). Обязательно заполняйте, если нашли лида поиском: он получит пометку «проверьте».',
+        ),
+        links: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Ссылки: сайт, Instagram, Telegram, 2ГИС',
+        },
         allowDuplicate: { type: 'boolean', description: 'Только если человек подтвердил дубль' },
       },
     },
-    run: (ctx, a) => createLeadAi(ctx, leadCreateSchema.parse(a)),
+    run: (ctx, a) => createLeadAi(ctx, aiCreateSchema.parse(a)),
   },
   {
     name: 'add_note',
@@ -245,8 +272,7 @@ export async function handleRpc(ctx: IAiContext, msg: IRpcRequest): Promise<obje
         protocolVersion: version,
         capabilities: { tools: {} },
         serverInfo: { name: 'tamam-crm', version: '1.0.0' },
-        instructions:
-          'CRM студии Tamam. Сначала найдите лида через list_leads, потом работайте с ним по id. Удалять нельзя. Следующий шаг лучше предлагать (suggest_next_step), а не ставить.',
+        instructions: INSTRUCTIONS,
       });
     }
     case 'ping':

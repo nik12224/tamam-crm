@@ -36,6 +36,14 @@ export function buildOpenApi(origin: string): object {
     security: [{ bearer: [] }],
     components: { securitySchemes: { bearer: { type: 'http', scheme: 'bearer' } } },
     paths: {
+      '/api/ai/profile': {
+        get: {
+          operationId: 'getProfile',
+          summary:
+            'Профиль человека из настройки CRM: ниша, опыт, каналы, норма касаний. Вызовите в начале работы и подстройте советы под уровень',
+          responses: ok('Профиль'),
+        },
+      },
       '/api/ai/ping': {
         get: { operationId: 'ping', summary: 'Проверка ключа', responses: ok('Ключ работает') },
       },
@@ -62,6 +70,12 @@ export function buildOpenApi(origin: string): object {
               city: { type: 'string' },
               niche: { type: 'string' },
               pains: { type: 'string' },
+              source: {
+                type: 'string',
+                description:
+                  'Откуда взят лид (ссылка). Заполняйте, если нашли лида поиском: он получит пометку «проверьте»',
+              },
+              links: { type: 'array', items: { type: 'string' } },
               allowDuplicate: { type: 'boolean' },
             },
           }),

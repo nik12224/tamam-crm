@@ -7,7 +7,8 @@ import Button from '../../../shared/ui/Button';
 import PopSheet from '../../../shared/ui/PopSheet';
 import Icon from '../../../shared/ui/Icon';
 import { toast } from '../../../shared/ui/toast';
-import { useBulk } from '../queries';
+import { aiFoundOf } from '../aiFound';
+import { useBulk, useLeads } from '../queries';
 import DateChips from './DateChips';
 import s from './BulkBar.module.scss';
 
@@ -20,12 +21,15 @@ export default function BulkBar({
   onClear: () => void;
 }) {
   const bulk = useBulk();
+  const leads = useLeads().data;
   const [stageOpen, setStageOpen] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
   const [date, setDate] = useState(todayIso());
   const [confirm, setConfirm] = useState(false);
   const list = [...ids];
   if (list.length === 0) return null;
+  // «Проверено» только для тех выбранных, кого нашла нейросеть
+  const found = (leads ?? []).filter((l) => ids.has(l.id) && aiFoundOf(l)).map((l) => l.id);
 
   const run = (input: Parameters<typeof bulk.mutate>[0], ok: string, close: () => void) =>
     bulk.mutate(input, {
@@ -107,6 +111,23 @@ export default function BulkBar({
         </Button>
       </PopSheet>
 
+      {found.length > 0 && (
+        <Button
+          size="sm"
+          variant="soft"
+          loading={bulk.isPending}
+          onClick={() =>
+            run(
+              { action: 'confirm', ids: found },
+              `Проверено лидов: ${found.length}`,
+              () => undefined,
+            )
+          }
+        >
+          <Icon name="check" size={15} />
+          Проверено · {found.length}
+        </Button>
+      )}
       <Button size="sm" variant="soft" className={s.BulkBar__del} onClick={() => setConfirm(true)}>
         <Icon name="trash" size={15} />
         Удалить

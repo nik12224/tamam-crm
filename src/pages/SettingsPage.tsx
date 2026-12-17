@@ -5,6 +5,7 @@ import AssistantSettings, {
   BrandSettings,
   TouchGoalSettings,
 } from '../features/settings/AssistantSettings';
+import SetupSettings from '../features/onboarding/SetupSettings';
 import Button from '../shared/ui/Button';
 import PageHeader from '../shared/ui/PageHeader';
 import page from './DataPage.module.scss';
@@ -23,6 +24,7 @@ export default function SettingsPage() {
         search={false}
       />
       <div className={page.DataPage__grid}>
+        <SetupSettings />
         <BrandSettings />
         <TouchGoalSettings />
         <AssistantSettings />

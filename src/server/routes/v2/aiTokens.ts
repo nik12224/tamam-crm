@@ -5,6 +5,7 @@ import {
   listAiLog,
   listAiTokens,
   revokeAiToken,
+  setAiTokenPermissions,
   type IAiToken,
 } from '../../auth/aiStore';
 import { AI } from '../../config/ai';
@@ -12,7 +13,7 @@ import { HTTP_STATUS } from '../../config/http';
 import type { TAppEnv } from '../../env';
 import { HttpError, notFound } from '../../lib/http';
 import { idSchema, parseBody, parseValue } from '../../validation/common';
-import { aiTokenCreateSchema } from '../../validation/ai';
+import { aiTokenCreateSchema, aiTokenPermissionsSchema } from '../../validation/ai';
 
 const toDto = (t: IAiToken) => ({
   id: t.id,
@@ -40,6 +41,15 @@ export const aiTokensV2 = new Hono<TAppEnv>()
       Date.now(),
     );
     return c.json({ token, item: toDto(record) }, HTTP_STATUS.CREATED);
+  })
+
+  // Поменять галочки у существующего токена: ссылка подключения не меняется.
+  .patch('/tokens/:id', async (c) => {
+    const id = parseValue(idSchema, c.req.param('id'));
+    const { permissions } = await parseBody(c, aiTokenPermissionsSchema);
+    const item = await setAiTokenPermissions(c.env.DB, c.var.user.id, id, permissions);
+    if (!item) throw notFound();
+    return c.json({ item: toDto(item) });
   })
 
   .delete('/tokens/:id', async (c) => {

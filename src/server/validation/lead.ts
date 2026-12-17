@@ -86,6 +86,8 @@ export const bulkSchema = z.discriminatedUnion('action', [
     })
     .strict(),
   z.object({ action: z.literal('delete'), ids }).strict(),
+  /** «Проверено»: снимает метку «найдено нейросетью». */
+  z.object({ action: z.literal('confirm'), ids }).strict(),
 ]);
 export type TBulkInput = z.infer<typeof bulkSchema>;
 

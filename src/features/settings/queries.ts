@@ -1,9 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { DEFAULT_SETTINGS, type IUserSettings } from '../../server/domain/userSettings';
+import {
+  DEFAULT_SETTINGS,
+  type IProfile,
+  type IUserSettings,
+} from '../../server/domain/userSettings';
 import { api } from '../../shared/api/client';
 import { toast } from '../../shared/ui/toast';
 
 export type { IUserSettings };
+
+/** Что можно сохранить: любые настройки и часть профиля. */
+export type TSettingsChange = Partial<Omit<IUserSettings, 'profile'>> & {
+  profile?: Partial<IProfile>;
+};
 
 const KEY = ['me', 'settings'] as const;
 
@@ -25,7 +34,7 @@ export const useSettings = (): IUserSettings => useSettingsState().settings;
 export function useSaveSettings() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (patch: Partial<IUserSettings>) =>
+    mutationFn: (patch: TSettingsChange) =>
       api<{ settings: IUserSettings }>('/api/me/settings', { method: 'PATCH', body: patch }).then(
         (r) => r.settings,
       ),

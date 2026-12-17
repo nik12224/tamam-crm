@@ -1,0 +1,46 @@
+@use 'scale' as *;
+
+.AiFoundNotice {
+  display: flex;
+  align-items: flex-start;
+  gap: $sp-3;
+  margin: 0 $sp-4 $sp-3;
+  padding: $sp-3 $sp-4;
+  border: 1px solid var(--amber);
+  border-radius: $r-3;
+  background: var(--amber-bg);
+  > svg {
+    flex: none;
+    margin-top: 2px;
+    color: var(--amber);
+  }
+  > div {
+    flex: 1;
+    min-width: 0;
+  }
+  p {
+    margin: $sp-1 0;
+    font-size: $fs-sm;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+  a,
+  small {
+    display: inline-flex;
+    align-items: center;
+    gap: $sp-1;
+    font-size: $fs-sm;
+    color: var(--teal-strong);
+    overflow-wrap: anywhere;
+  }
+  small {
+    color: var(--muted);
+  }
+  @media (max-width: 760px) {
+    flex-wrap: wrap;
+    > button {
+      width: 100%;
+      min-height: $h-touch;
+    }
+  }
+}

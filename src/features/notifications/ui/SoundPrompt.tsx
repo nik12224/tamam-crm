@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import Button from '../../../shared/ui/Button';
 import Icon from '../../../shared/ui/Icon';
 import Modal from '../../../shared/ui/Modal';
+import { useTourRunning } from '../../tour/store';
+import { useWizardOpen } from '../../onboarding/store';
 import { useSettingsState } from '../../settings/queries';
 import { enableSound, onSoundRunning, playNotifySound, probeSound } from '../sound';
 import { PROMPT_SKIP_KEY } from '../soundConfig';
@@ -22,7 +24,9 @@ const skipped = (): boolean => {
 export default function SoundPrompt() {
   const { settings, ready } = useSettingsState();
   const [open, setOpen] = useState(false);
-  const wanted = ready && settings.notify && settings.sound;
+  const wizardOpen = useWizardOpen(); // два окна подряд мешают: сначала мастер, потом звук
+  const tourRunning = useTourRunning();
+  const wanted = ready && settings.notify && settings.sound && !wizardOpen && !tourRunning;
 
   useEffect(() => {
     if (!wanted || skipped()) return;

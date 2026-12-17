@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router';
+import { aiFoundOf } from '../features/leads/aiFound';
 import { matchLead } from '../features/leads/filter';
+import AiFoundBadge from '../features/leads/ui/AiFoundBadge';
+import AiSparkle from '../shared/ui/AiSparkle';
 import { useLeads } from '../features/leads/queries';
 import { agoLabel, dueKey, isOpen } from '../features/leads/step';
 import { stepCell } from '../features/leads/stepCell';
@@ -33,6 +36,8 @@ export default function LeadsPage() {
   const owner: TOwner =
     params.get('owner') === 'me' ? 'me' : params.get('owner') === 'client' ? 'client' : 'all';
   const desc = params.get('sort') === 'due-desc';
+  // «Проверить»: лиды, которых нашла нейросеть и которые человек ещё не подтвердил
+  const onlyFound = params.get('found') === '1';
 
   const set = (k: string, v: string | null) =>
     setParams(
@@ -47,10 +52,11 @@ export default function LeadsPage() {
 
   const all = useMemo(() => data ?? [], [data]);
   const activeCount = all.filter(isOpen).length;
+  const foundCount = all.filter((l) => aiFoundOf(l)).length;
   const rows = useMemo(() => {
     const out = all.filter(
       (l) =>
-        (stage === 'active' ? isOpen(l) : l.stage === stage) &&
+        (onlyFound ? !!aiFoundOf(l) : stage === 'active' ? isOpen(l) : l.stage === stage) &&
         (owner === 'all' || l.nextActionOwner === owner) &&
         matchLead(l, q),
     );
@@ -58,7 +64,7 @@ export default function LeadsPage() {
       desc ? dueKey(b).localeCompare(dueKey(a)) : dueKey(a).localeCompare(dueKey(b)),
     );
     return out;
-  }, [all, stage, owner, q, desc]);
+  }, [all, stage, owner, q, desc, onlyFound]);
 
   // выбор не должен пережить фильтр: убираем из выбранных тех, кого уже не видно
   const { ids, setMany, clear } = sel;
@@ -93,18 +99,50 @@ export default function LeadsPage() {
             <button
               type="button"
               className={s.LeadsPage__pill}
-              aria-pressed={stage === 'active'}
-              onClick={() => set('stage', null)}
+              aria-pressed={stage === 'active' && !onlyFound}
+              onClick={() =>
+                setParams(
+                  (p) => {
+                    const n = new URLSearchParams(p);
+                    n.delete('stage');
+                    n.delete('found');
+                    return n;
+                  },
+                  { replace: true },
+                )
+              }
             >
               Активные · {activeCount}
             </button>
+            {(foundCount > 0 || onlyFound) && (
+              <button
+                type="button"
+                className={s.LeadsPage__pill}
+                aria-pressed={onlyFound}
+                onClick={() => set('found', onlyFound ? null : '1')}
+                title="Лиды, которых нашла нейросеть: проверьте данные"
+              >
+                <AiSparkle size={12} />
+                Проверить · {foundCount}
+              </button>
+            )}
             {STAGES.map((st) => (
               <button
                 key={st}
                 type="button"
                 className={s.LeadsPage__pill}
-                aria-pressed={stage === st}
-                onClick={() => set('stage', st)}
+                aria-pressed={stage === st && !onlyFound}
+                onClick={() =>
+                  setParams(
+                    (p) => {
+                      const n = new URLSearchParams(p);
+                      n.set('stage', st);
+                      n.delete('found');
+                      return n;
+                    },
+                    { replace: true },
+                  )
+                }
               >
                 <i style={{ background: STAGE_COLORS[st] }} />
                 {STAGE_SHORT[st]}
@@ -193,6 +231,7 @@ export default function LeadsPage() {
                           >
                             {l.name || 'Без имени'}
                           </button>
+                          {aiFoundOf(l) && <AiFoundBadge />}
                           <small>{[l.city, l.niche].filter(Boolean).join(' · ')}</small>
                         </td>
                         <td>

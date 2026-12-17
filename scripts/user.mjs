@@ -73,12 +73,15 @@ const sqlText = (value) => `'${String(value).replace(/'/g, "''")}'`;
 
 /** Выполняет SQL через wrangler. В SQL попадает только проверенное: логин по шаблону, хеш и id сгенерированы тут. */
 function runSql(opts, sql) {
+  // Чтение идёт через --command: из файла боевая база отдаёт только сводку («Rows read»), без строк.
+  // Запись остаётся через файл, чтобы хеш пароля не попадал в список процессов.
+  const isRead = /^\s*SELECT\b/i.test(sql);
   const file = join(tmpdir(), `tamam-user-${randomUUID()}.sql`);
-  writeFileSync(file, sql, { mode: 0o600 });
+  if (!isRead) writeFileSync(file, sql, { mode: 0o600 });
   try {
     const args = ['wrangler', 'd1', 'execute', DB_NAME, opts.remote ? '--remote' : '--local'];
     if (opts.persistTo) args.push('--persist-to', opts.persistTo);
-    args.push('--json', '--file', file);
+    args.push('--json', ...(isRead ? ['--command', sql] : ['--file', file]));
     const res = spawnSync('npx', args, { encoding: 'utf8' });
     if (res.status !== 0)
       fail(
@@ -86,7 +89,7 @@ function runSql(opts, sql) {
       );
     return JSON.parse(res.stdout.slice(res.stdout.indexOf('[')));
   } finally {
-    unlinkSync(file);
+    if (!isRead) unlinkSync(file);
   }
 }
 

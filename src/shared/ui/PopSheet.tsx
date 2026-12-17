@@ -54,6 +54,7 @@ export default function PopSheet({
         <Popover.Portal>
           <Popover.Content
             className={className}
+            data-popsheet
             {...(side ? { side } : {})}
             align={align}
             sideOffset={sideOffset}
@@ -72,7 +73,12 @@ export default function PopSheet({
       <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className={s.PopSheet__overlay} onClick={stop} />
-        <Dialog.Content className={s.PopSheet__sheet} aria-describedby={undefined} onClick={stop}>
+        <Dialog.Content
+          className={s.PopSheet__sheet}
+          data-popsheet
+          aria-describedby={undefined}
+          onClick={stop}
+        >
           <SwipeToClose />
           <Dialog.Title className={hideTitle ? s.PopSheet__sr : s.PopSheet__title}>
             {title}

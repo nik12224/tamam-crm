@@ -4,6 +4,14 @@
  * Удаления нет. Все записи идут через те же правила, что и из интерфейса.
  */
 import { addAiLog, type IAiToken } from '../auth/aiStore';
+import { getUserSettings } from '../auth/store';
+import {
+  CHANNEL_LABELS,
+  experienceHint,
+  NICHE_LABELS,
+  SALES_LABELS,
+  SKILL_LABELS,
+} from '../domain/profileLabels';
 import { AI, AI_PERMISSION_LABELS, type TAiPermission } from '../config/ai';
 import { HTTP_STATUS } from '../config/http';
 import { splitLinks, toLeadDto, type TLeadDto } from '../domain/leadDto';
@@ -14,8 +22,7 @@ import { historyStamp, shortDate } from '../lib/time';
 import type { ILeadChange, IRepositories } from '../repositories/types';
 import { assertNoDuplicate } from './duplicates';
 import { createLead, patchLead, type IChangeContext } from './leadService';
-import type { TLeadCreateInput } from '../validation/lead';
-import type { TAiEditInput, TAiNextInput } from '../validation/ai';
+import type { TAiCreateInput, TAiEditInput, TAiNextInput } from '../validation/ai';
 
 export interface IAiContext {
   db: D1Database;
@@ -67,6 +74,8 @@ export interface IAiLead {
   offer: string;
   amount: string;
   links: string[];
+  /** Найден поиском нейросети и ещё не проверен человеком. */
+  aiFound: boolean;
   /** Дополнительные номера с подписями. */
   contacts: { phone: string; label: string }[];
   updated: number;
@@ -92,6 +101,7 @@ export function toAiLead(l: TLeadDto): IAiLead {
     offer: l.offer,
     amount: l.amount,
     links: l.links,
+    aiFound: Boolean(l.extra.aiFound),
     contacts: contactsOf(l.extra),
     updated: l.updated,
   };
@@ -121,10 +131,24 @@ export async function getLead(ctx: IAiContext, id: string) {
   return { lead: toAiLead(toLeadDto(lead)), history: history.slice(-AI.HISTORY_TAIL) };
 }
 
-export async function createLeadAi(ctx: IAiContext, input: TLeadCreateInput) {
+export async function createLeadAi(ctx: IAiContext, input: TAiCreateInput) {
   need(ctx, 'create');
   const cx = changeCtx(ctx);
-  const change = marked(createLead(crypto.randomUUID(), input, cx), ctx);
+  const { source: rawSource, ...fields } = input;
+  // переводы строк в источнике ни к чему: в истории и плашке он одной строкой
+  const source = rawSource?.replace(/\s+/g, ' ').trim();
+  const change = marked(createLead(crypto.randomUUID(), fields, cx), ctx);
+  if (source) {
+    // лид найден поиском: пока человек не подтвердит, он помечен и ждёт проверки
+    change.record.extra = {
+      ...change.record.extra,
+      aiFound: { source, at: cx.now, by: ctx.token.name },
+    };
+    change.history.push({
+      at: cx.stamp,
+      text: `Найден нейросетью, проверьте. Источник: ${source}${tag(ctx)}`,
+    });
+  }
   await assertNoDuplicate(ctx.repos.leads, change.record, { allow: input.allowDuplicate });
   await ctx.repos.leads.create(change);
   await log(ctx, 'create', change.record.id, `Создан лид «${change.record.name}»`);
@@ -301,4 +325,26 @@ export async function updateFields(ctx: IAiContext, id: string, input: TAiEditIn
   await ctx.repos.leads.save([change]);
   await log(ctx, 'edit', id, diffs.join('; ') || 'Без изменений');
   return { lead: toAiLead(toLeadDto(change.record)) };
+}
+
+/** Профиль человека из мастера настройки: по нему нейросеть подбирает уровень советов. */
+export async function getProfile(ctx: IAiContext) {
+  need(ctx, 'read');
+  const s = await getUserSettings(ctx.db, ctx.token.ownerId);
+  const p = s.profile;
+  const known = p.onboarding === 'done';
+  return {
+    company: s.brandName,
+    configured: known,
+    niche: p.niche ? NICHE_LABELS[p.niche] : null,
+    about: p.about || null,
+    skill: p.skill === null ? null : SKILL_LABELS[p.skill],
+    sales: p.sales === null ? null : SALES_LABELS[p.sales],
+    channels: p.channels.map((c) => CHANNEL_LABELS[c]),
+    touchesPerDay: s.touchGoal,
+    focus: experienceHint(p.skill, p.sales),
+    note: known
+      ? undefined
+      : 'Человек ещё не прошёл настройку CRM. Не гадайте про его уровень: спросите, чем он занимается и есть ли опыт продаж.',
+  };
 }

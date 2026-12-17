@@ -59,11 +59,19 @@ export const leadsV2 = new Hono<TAppEnv>()
         ? found
             .filter((l) => l.stage !== input.stage)
             .map((l) => patchLead(l, { stage: input.stage }, ctx))
-        : found.map((l) =>
-            patchLead(l, { nextDate: input.date, nextTime: input.time ?? l.nextTime }, ctx, [
-              scheduleNote(input.date, input.time, ctx),
-            ]),
-          );
+        : input.action === 'confirm'
+          ? found
+              .filter((l) => l.extra.aiFound)
+              .map((l) =>
+                patchLead(l, { extra: { aiFound: null } }, ctx, [
+                  { at: ctx.stamp, text: 'Проверено: лид подтверждён' },
+                ]),
+              )
+          : found.map((l) =>
+              patchLead(l, { nextDate: input.date, nextTime: input.time ?? l.nextTime }, ctx, [
+                scheduleNote(input.date, input.time, ctx),
+              ]),
+            );
     await leads.save(changes);
     if (input.action === 'stage') {
       const before = new Map(found.map((l) => [l.id, l]));

@@ -145,9 +145,11 @@ export const meApi = new Hono<TAppEnv>()
 
   .patch('/me/settings', async (c) => {
     const patch = await parseBody(c, settingsPatchSchema);
+    const current = await getUserSettings(c.env.DB, c.var.user.id);
     const next = normalizeSettings({
-      ...(await getUserSettings(c.env.DB, c.var.user.id)),
+      ...current,
       ...patch,
+      profile: { ...current.profile, ...patch.profile },
     });
     await saveUserSettings(c.env.DB, c.var.user.id, next);
     return c.json({ settings: next });

@@ -41,7 +41,7 @@ test('нейросеть: подключение по шагам, работа �
       await request.post(`/api/ai/leads/${id}/notes`, { headers: auth, data: { text: 'Звонил' } })
     ).status(),
   ).toBe(201);
-  // «Помощник» не ставит шаг сам и не правит поля
+  // «Помощник» правит данные, но шаг сам не ставит
   expect(
     (
       await request.post(`/api/ai/leads/${id}/next-step`, { headers: auth, data: { text: 'x' } })
@@ -51,7 +51,7 @@ test('нейросеть: подключение по шагам, работа �
     (
       await request.patch(`/api/ai/leads/${id}`, { headers: auth, data: { city: 'Баку' } })
     ).status(),
-  ).toBe(403);
+  ).toBe(200);
   // MCP той же ссылкой, что вставляют в Claude
   const rpc = await request.post(`/mcp/${token}`, {
     data: { jsonrpc: '2.0', id: 1, method: 'tools/list' },

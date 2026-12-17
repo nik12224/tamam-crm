@@ -4,7 +4,7 @@ import { LIMITS } from '../config/limits';
 import { NEXT_OWNERS, NEXT_TYPES } from '../domain/nextAction';
 import { STAGES } from '../domain/stages';
 import { hhmm, isoDate, text } from './common';
-import { link } from './lead';
+import { leadCreateSchema, link } from './lead';
 
 /** Создать токен: название, какая нейросеть, что ей разрешено. */
 export const aiTokenCreateSchema = z
@@ -41,6 +41,17 @@ const aiContact = z
       ),
     label: text(LIMITS.SHORT),
   })
+  .strict();
+
+/** Создание лида нейросетью: source заполняют, когда лид найден поиском, тогда он ждёт проверки человеком. */
+export const aiCreateSchema = leadCreateSchema.extend({
+  source: text(AI.SOURCE_MAX).optional(),
+});
+export type TAiCreateInput = z.infer<typeof aiCreateSchema>;
+
+/** Новые права существующего токена. */
+export const aiTokenPermissionsSchema = z
+  .object({ permissions: z.array(z.enum(AI_PERMISSIONS)).min(1, 'Выберите, что можно делать') })
   .strict();
 
 export const aiEditSchema = z

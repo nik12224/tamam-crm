@@ -1,3 +1,4 @@
+import SetupBanner from '../features/onboarding/SetupBanner';
 import ConnectWizard from '../features/ai/ui/ConnectWizard';
 import TokenList from '../features/ai/ui/TokenList';
 import PageHeader from '../shared/ui/PageHeader';
@@ -9,6 +10,7 @@ export default function AiPage() {
     <>
       <PageHeader title="Нейросети" sub="Подключите ChatGPT, Claude или другую" search={false} />
       <div className={page.DataPage__grid}>
+        <SetupBanner />
         <ConnectWizard />
         <TokenList />
       </div>

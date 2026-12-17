@@ -1,8 +1,13 @@
 import { useState } from 'react';
+import {
+  AI_PERMISSIONS,
+  AI_PERMISSION_LABELS,
+  type TAiPermission,
+} from '../../../server/config/ai';
 import Button from '../../../shared/ui/Button';
 import { ago } from '../format';
 import { accessTitle, kindTitle } from '../instructions';
-import { useAiLog, useAiTokens, useRevokeAiToken } from '../queries';
+import { useAiLog, useAiTokens, useRevokeAiToken, useSetAiPermissions } from '../queries';
 import s from './Ai.module.scss';
 
 /** Подключённые нейросети с кнопкой «Отключить» и журнал их действий. */
@@ -11,6 +16,11 @@ export default function TokenList() {
   const log = useAiLog();
   const revoke = useRevokeAiToken();
   const [sure, setSure] = useState('');
+  const setPerms = useSetAiPermissions();
+  const [editId, setEditId] = useState('');
+  const [draft, setDraft] = useState<TAiPermission[]>([]);
+  const toggle = (p: TAiPermission) =>
+    setDraft((d) => (d.includes(p) ? d.filter((x) => x !== p) : [...d, p]));
   const items = tokens.data ?? [];
   return (
     <>
@@ -42,9 +52,52 @@ export default function TokenList() {
                 </Button>
               </div>
             ) : (
-              <Button size="sm" variant="danger" onClick={() => setSure(t.id)}>
-                Отключить
-              </Button>
+              <div className={s.Ai__actions}>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setEditId(editId === t.id ? '' : t.id);
+                    setDraft(t.permissions);
+                  }}
+                  aria-expanded={editId === t.id}
+                >
+                  Изменить доступ
+                </Button>
+                <Button size="sm" variant="danger" onClick={() => setSure(t.id)}>
+                  Отключить
+                </Button>
+              </div>
+            )}
+            {editId === t.id && (
+              <fieldset className={s.Ai__perms}>
+                <legend>Что разрешено нейросети</legend>
+                {AI_PERMISSIONS.map((p) => (
+                  <label key={p}>
+                    <input type="checkbox" checked={draft.includes(p)} onChange={() => toggle(p)} />
+                    <span>{AI_PERMISSION_LABELS[p]}</span>
+                  </label>
+                ))}
+                <small>Удалять нейросеть не может никогда. Ссылка подключения не меняется.</small>
+                <div className={s.Ai__actions}>
+                  <Button size="sm" onClick={() => setEditId('')}>
+                    Отмена
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    disabled={draft.length === 0}
+                    loading={setPerms.isPending}
+                    onClick={() =>
+                      setPerms.mutate(
+                        { id: t.id, permissions: draft },
+                        { onSuccess: () => setEditId('') },
+                      )
+                    }
+                  >
+                    Сохранить
+                  </Button>
+                </div>
+              </fieldset>
             )}
           </div>
         ))}
