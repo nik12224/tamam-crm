@@ -18,6 +18,10 @@ export const SETTINGS = {
   TOUCH_GOAL_PRESETS: [20, 30, 40],
 } as const;
 
+/** Какой звук играет при уведомлении. */
+export const SOUND_KINDS = ['drop', 'glow', 'epiano', 'bubble', 'dawn', 'keys', 'crystal'] as const;
+export type TSoundKind = (typeof SOUND_KINDS)[number];
+
 export interface IUserSettings {
   /** Имя помощника: от его лица приходят уведомления. */
   assistantName: string;
@@ -27,6 +31,10 @@ export interface IUserSettings {
   digestTime: string;
   /** Напоминать о шагах со временем. */
   reminders: boolean;
+  /** Звук при появлении уведомления. */
+  sound: boolean;
+  /** Какой из звуков уведомления выбран. */
+  soundKind: TSoundKind;
   /** Название вместо «Tamam CRM» в левом меню и во вкладке браузера. */
   brandName: string;
   /** Сколько касаний в день хотим сделать. */
@@ -43,6 +51,8 @@ export const DEFAULT_SETTINGS: IUserSettings = {
   notify: true,
   digestTime: SETTINGS.DEFAULT_DIGEST_TIME,
   reminders: true,
+  sound: true,
+  soundKind: 'epiano',
   brandName: SETTINGS.DEFAULT_BRAND,
   brandLogo: '',
   touchGoal: SETTINGS.DEFAULT_TOUCH_GOAL,
@@ -63,6 +73,10 @@ export function normalizeSettings(raw: unknown): IUserSettings {
         ? r.digestTime
         : DEFAULT_SETTINGS.digestTime,
     reminders: typeof r.reminders === 'boolean' ? r.reminders : DEFAULT_SETTINGS.reminders,
+    soundKind: SOUND_KINDS.includes(r.soundKind as TSoundKind)
+      ? (r.soundKind as TSoundKind)
+      : DEFAULT_SETTINGS.soundKind,
+    sound: typeof r.sound === 'boolean' ? r.sound : DEFAULT_SETTINGS.sound,
     touchGoal:
       Number.isInteger(r.touchGoal) &&
       (r.touchGoal as number) >= 1 &&

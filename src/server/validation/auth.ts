@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { AUTH } from '../config/auth';
 import { LIMITS } from '../config/limits';
-import { LOGO_RE, SETTINGS } from '../domain/userSettings';
+import { LOGO_RE, SETTINGS, SOUND_KINDS } from '../domain/userSettings';
 
 export const loginSchema = z.object({
   login: z.string().trim().min(1).max(AUTH.LOGIN_MAX),
@@ -20,6 +20,8 @@ export const settingsPatchSchema = z
     notify: z.boolean(),
     digestTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Время в формате ЧЧ:ММ'),
     reminders: z.boolean(),
+    sound: z.boolean(),
+    soundKind: z.enum(SOUND_KINDS),
     touchGoal: z
       .number()
       .int('Целое число')

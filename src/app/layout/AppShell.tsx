@@ -6,6 +6,7 @@ import { useLeads } from '../../features/leads/queries';
 import { useNewLead } from '../../features/leads/useNewLead';
 import { useSettings } from '../../features/settings/queries';
 import AssistantToast from '../../features/notifications/ui/AssistantToast';
+import SoundPrompt from '../../features/notifications/ui/SoundPrompt';
 import { useTheme, type TThemeMode } from '../../features/theme/useTheme';
 import Icon from '../../shared/ui/Icon';
 import ToastHost from '../../shared/ui/ToastHost';
@@ -143,6 +144,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
       <ToastHost />
       <AssistantToast />
+      <SoundPrompt />
       <main className={s.AppShell__main} data-glass-content>
         {children}
       </main>

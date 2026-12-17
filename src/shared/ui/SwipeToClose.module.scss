@@ -1,0 +1,22 @@
+@use 'scale' as *;
+
+.SwipeToClose {
+  // «Язычок» сверху листа виден только на телефоне
+  &__handle {
+    display: none;
+  }
+  @media (max-width: 760px) {
+    &__handle:not([data-off]) {
+      display: block;
+      position: absolute;
+      top: 6px;
+      left: 50%;
+      width: 40px;
+      height: 4px;
+      margin-left: -20px;
+      border-radius: 2px;
+      background: var(--line);
+      pointer-events: none;
+    }
+  }
+}

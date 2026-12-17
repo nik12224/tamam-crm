@@ -1,0 +1,7 @@
+.SwipeAway {
+  &__box {
+    // хост уведомлений не ловит касания, а плашка внутри него ловит
+    pointer-events: auto;
+    touch-action: pan-x pan-y;
+  }
+}

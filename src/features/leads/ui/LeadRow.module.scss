@@ -4,7 +4,7 @@
   &__row {
     display: grid;
     // Колонки одинаковой ширины во всех строках: плитка, суть, этап, срок, действия
-    grid-template-columns: $tile-md minmax(0, 1fr) 112px 128px 184px;
+    grid-template-columns: $tile-md minmax(0, 1fr) 112px 128px 268px;
     align-items: center;
     gap: $sp-3;
     padding: $sp-3 $sp-4;
@@ -117,10 +117,20 @@
     }
   }
   @media (max-width: 760px) {
+    // Плитка поменьше: иконка 26 на 26, чтобы строка была ниже
+    &__tile {
+      width: $tile-sm;
+      height: $tile-sm;
+      border-radius: $r-2;
+    }
+    &__tile svg {
+      width: 15px;
+      height: 15px;
+    }
     &__row {
-      grid-template-columns: $tile-md minmax(0, 1fr) auto;
+      grid-template-columns: $tile-sm minmax(0, 1fr) auto;
       gap: $sp-2 $sp-3;
-      padding: $sp-3;
+      padding: $sp-2 $sp-3;
     }
     // На телефоне имя не режем до «Автосерв…»: город уходит на следующую строку
     &__head {
@@ -140,15 +150,31 @@
       align-self: center;
       min-width: 0;
       text-align: left;
-      font-size: $fs-sm;
-      line-height: 1.25;
-      // на узком экране (360) срок переносится на вторую строку и не заезжает под кнопки
+      font-size: $fs-xs;
+      line-height: 1.2;
+      // на узком экране (360) срок переносится по словам: «просрочено / 4 дня», а не по буквам
       white-space: normal;
-      overflow-wrap: anywhere;
+      overflow-wrap: break-word;
     }
     &__actions {
       grid-column: 3;
       grid-row: 2;
+      // широкий «Готово» отнимал у срока место, на телефоне кнопка по размеру текста
+      gap: $sp-1;
+      > :last-child {
+        min-width: 0;
+      }
+      // Низкие кнопки: 34 px вместо 44, шрифт и поля поменьше
+      button,
+      a {
+        min-height: $h-compact;
+        padding: 0 $sp-2;
+        font-size: $fs-sm;
+      }
+      button[title^='Скопировать'] {
+        width: $h-compact;
+        padding: 0;
+      }
     }
   }
 }

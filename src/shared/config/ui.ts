@@ -46,3 +46,20 @@ export const MAX_IMPORT_TEXT_CHARS = 20_000_000;
 export const MOUSE_DRAG_DISTANCE_PX = 6;
 export const TOUCH_DRAG_DELAY_MS = 350;
 export const TOUCH_DRAG_TOLERANCE_PX = 8;
+/** Ширина экрана, до которой работает телефонная вёрстка (как в стилях). */
+export const MOBILE_MAX_WIDTH = 760;
+/** Свайп вниз закрывает лист: сколько пикселей тянуть и какая доля высоты листа, что меньше. */
+export const SWIPE_CLOSE_PX = 110;
+export const SWIPE_CLOSE_RATIO = 0.25;
+/** С какого сдвига палец считается свайпом, а не нажатием. */
+export const SWIPE_START_PX = 8;
+/** Длительность ухода листа вниз и возврата на место, мс. */
+export const SWIPE_ANIM_MS = 180;
+/** Запас после анимации, чтобы вернуть лист на место, если закрыть его не дали, мс. */
+export const SWIPE_RESET_GAP_MS = 50;
+/** Плашку-уведомление смахивают: на сколько пикселей её надо сдвинуть, чтобы она закрылась. */
+export const SWIPE_AWAY_PX = 56;
+/** Во сколько раз плашка бледнеет по мере сдвига: на этом расстоянии она почти прозрачна. */
+export const SWIPE_FADE_PX = 200;
+/** Отступ окошка от кнопки на компьютере, px. */
+export const POPOVER_OFFSET_PX = 8;

@@ -31,6 +31,17 @@ describe('normalizeSettings', () => {
   });
 });
 
+describe('звук уведомлений', () => {
+  it('по умолчанию включён, мусор заменяется значением по умолчанию', () => {
+    expect(normalizeSettings({}).sound).toBe(true);
+    expect(normalizeSettings({ sound: 'нет' }).sound).toBe(true);
+    expect(normalizeSettings({ sound: false }).sound).toBe(false);
+    expect(normalizeSettings({}).soundKind).toBe('epiano');
+    expect(normalizeSettings({ soundKind: 'drop' }).soundKind).toBe('drop');
+    expect(normalizeSettings({ soundKind: 'soft' }).soundKind).toBe('epiano');
+  });
+});
+
 describe('норма касаний', () => {
   it('по умолчанию 20, свою принимаем от 1 до 200, мусор заменяем', () => {
     expect(normalizeSettings({}).touchGoal).toBe(20);
