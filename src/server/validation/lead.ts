@@ -5,7 +5,7 @@ import { hhmm, idSchema, isoDate, text } from './common';
 import { LIMITS } from '../config/limits';
 
 /** Ссылки лида: опасные схемы (javascript:, data: и т.п.) не принимаем. Остальное оставляем как было в базе. */
-const link = z
+export const link = z
   .string()
   .trim()
   .min(1)

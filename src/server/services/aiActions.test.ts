@@ -146,6 +146,46 @@ describe('права и журнал', () => {
   });
 });
 
+describe('правка ссылок и номеров', () => {
+  it('добавляет и убирает ссылки и доп. номера точечно, пишет в историю', async () => {
+    const ctx = await context(AI_PRESETS.helper);
+    await updateFields(ctx, 'l1', {
+      addLinks: ['https://instagram.com/leyla', 'https://t.me/leyla'],
+      addContacts: [{ phone: '+7 900 111 22 33', label: 'директор' }],
+      pains: 'Нет сайта',
+    });
+    await updateFields(ctx, 'l1', {
+      addLinks: ['HTTPS://instagram.com/LEYLA'],
+      removeLinks: ['https://t.me/leyla'],
+    });
+    const { lead, history } = await getLead(ctx, 'l1');
+    expect(lead.links).toEqual(['https://instagram.com/leyla']);
+    expect(lead.contacts).toEqual([{ phone: '79001112233', label: 'директор' }]);
+    expect(lead.pains).toBe('Нет сайта');
+    expect(history.some((h) => h.text.includes('Ссылки: + https://instagram.com/leyla'))).toBe(
+      true,
+    );
+    expect(history.some((h) => h.text.includes('Доп. номера: + 79001112233 (директор)'))).toBe(
+      true,
+    );
+  });
+
+  it('доп. номер, который уже есть у другого лида, даёт 409', async () => {
+    const ctx = await context(AI_PRESETS.helper);
+    await createD1Repositories(db, ownerId).leads.create(
+      createLead('l2', { name: 'Второй', phone: '+7 900 555-44-33' }, CTX),
+    );
+    await expect(
+      updateFields(ctx, 'l1', { addContacts: [{ phone: '8 900 555 44 33', label: 'менеджер' }] }),
+    ).rejects.toMatchObject({ status: 409, code: 'duplicate' });
+  });
+
+  it('опасную ссылку не принимает схема', async () => {
+    const { aiEditSchema } = await import('../validation/ai');
+    expect(aiEditSchema.safeParse({ addLinks: ['javascript:alert(1)'] }).success).toBe(false);
+  });
+});
+
 describe('MCP', () => {
   it('показывает только разрешённые действия и вызывает их', async () => {
     const ctx = await context(AI_PRESETS.viewer);

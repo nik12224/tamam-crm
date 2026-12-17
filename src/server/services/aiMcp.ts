@@ -154,7 +154,8 @@ const TOOLS: ITool[] = [
   },
   {
     name: 'update_lead',
-    description: 'Поправить данные лида: название, телефон, город, нишу, боли, предложение, сумму.',
+    description:
+      'Поправить данные лида. Текстовые поля заменяются целиком. Ссылки и дополнительные номера (директор, менеджер) добавляются и убираются точечно, остальные не трогаются. Удалить лида нельзя.',
     permission: 'edit',
     schema: {
       type: 'object',
@@ -168,6 +169,31 @@ const TOOLS: ITool[] = [
         pains: str('Боли'),
         offer: str('Предложение'),
         amount: str('Сумма'),
+        approach: str('Подход к клиенту'),
+        tone: str('Тон общения'),
+        last: str('Последнее сообщение'),
+        decided: str('Кто принимает решение'),
+        waits: str('Чего ждём'),
+        addLinks: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Добавить ссылки (Instagram, Telegram, сайт)',
+        },
+        removeLinks: { type: 'array', items: { type: 'string' }, description: 'Убрать ссылки' },
+        addContacts: {
+          type: 'array',
+          description: 'Добавить дополнительные номера с подписью',
+          items: {
+            type: 'object',
+            required: ['phone'],
+            properties: { phone: str('Номер'), label: str('Подпись: директор, менеджер') },
+          },
+        },
+        removeContacts: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Номера, которые убрать',
+        },
       },
     },
     run: (ctx, a) => {

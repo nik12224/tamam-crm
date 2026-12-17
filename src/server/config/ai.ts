@@ -13,13 +13,13 @@ export const AI_PERMISSION_LABELS: Record<TAiPermission, string> = {
   note: 'писать заметки и предлагать следующий шаг',
   stage: 'менять стадию',
   next: 'самой ставить следующий шаг',
-  edit: 'править данные лида (имя, телефон, город и т.д.)',
+  edit: 'править данные лида (имя, телефоны, ссылки, город, боли и т.д.)',
 };
 
 /** Готовые уровни доступа для тех, кто не хочет разбираться в галочках. */
 export const AI_PRESETS: Record<'viewer' | 'helper' | 'full', readonly TAiPermission[]> = {
   viewer: ['read'],
-  helper: ['read', 'create', 'note', 'stage'],
+  helper: ['read', 'create', 'note', 'stage', 'edit'],
   full: AI_PERMISSIONS,
 };
 
@@ -43,6 +43,9 @@ export const AI = {
   HISTORY_TAIL: 30,
   LOG_LIST: 40,
   SUMMARY_MAX: 300,
+  /** Сколько дополнительных номеров можно передать за раз. */
+  CONTACTS_MAX: 10,
+  PHONE_DIGITS_MIN: 5,
   /** Версии протокола MCP, которые умеем. */
   MCP_VERSIONS: ['2025-06-18', '2025-03-26', '2024-11-05'],
 } as const;
