@@ -86,17 +86,26 @@ function fm(
   mod.stop(start + ringS);
 }
 
-/** Разрешает ли браузер звук прямо сейчас. Если ответа нет за PROBE_MS, считаем, что нет: звук ждёт нажатия. */
-export async function probeSound(): Promise<boolean> {
-  const c = audio();
-  if (!c) return true; // звука в браузере нет вообще: просить нечего
-  const running = () => c.state === 'running';
-  if (running()) return true;
+const isRunning = (c: AudioContext): boolean => c.state === 'running';
+
+/**
+ * Пробует разбудить звук. Safari без нажатия не отклоняет resume(), а оставляет его висеть:
+ * ждём не дольше PROBE_MS, иначе позже, после нажатия, прозвучали бы все накопившиеся уведомления.
+ */
+async function wake(c: AudioContext): Promise<boolean> {
+  if (isRunning(c)) return true;
   await Promise.race([
     c.resume().catch(() => undefined),
     new Promise((done) => window.setTimeout(done, PROBE_MS)),
   ]);
-  return running();
+  return isRunning(c);
+}
+
+/** Разрешает ли браузер звук прямо сейчас. Если ответа нет за PROBE_MS, считаем, что нет: звук ждёт нажатия. */
+export async function probeSound(): Promise<boolean> {
+  const c = audio();
+  if (!c) return true; // звука в браузере нет вообще: просить нечего
+  return wake(c);
 }
 
 /** Включает звук по нажатию человека. Возвращает true, если получилось. */
@@ -104,7 +113,9 @@ export async function enableSound(): Promise<boolean> {
   const c = audio();
   if (!c) return false;
   await c.resume().catch(() => undefined);
-  return c.state === 'running';
+  if (!isRunning(c)) return false;
+  prime(c);
+  return true;
 }
 
 /** Сообщает, когда звук включился (например, человек нажал на страницу). */
@@ -121,8 +132,8 @@ export function playNotifySound(kind: TSoundKind = DEFAULT_SOUND_KIND): void {
   const c = audio();
   if (!c) return;
   const p = PRESETS[kind];
-  void c.resume().then(() => {
-    if (c.state !== 'running') return;
+  void wake(c).then((ok) => {
+    if (!ok) return;
     const master = c.createGain();
     master.gain.value = p.master;
     master.connect(c.destination);
@@ -148,14 +159,31 @@ export function playNotifySound(kind: TSoundKind = DEFAULT_SOUND_KIND): void {
   });
 }
 
-/** Браузер включает звук только после первого нажатия: «будим» его при первом касании страницы. */
+/** Тихий «щелчок» длиной в один отсчёт: старые Safari окончательно открывают звук только после настоящего старта источника. */
+function prime(c: AudioContext): void {
+  const src = c.createBufferSource();
+  src.buffer = c.createBuffer(1, 1, c.sampleRate);
+  src.connect(c.destination);
+  src.start();
+}
+
+/**
+ * Браузер включает звук только после нажатия. Safari (особенно на iPhone) не считает нажатием
+ * pointerdown и touchstart, ему нужны click, touchend или keydown. И слушаем, пока звук
+ * реально не включился: первое касание может быть холостым (например, прокрутка).
+ */
 export function unlockSoundOnFirstTouch(): () => void {
-  const wake = () => {
-    void audio()?.resume();
-    off();
-  };
-  const events = ['pointerdown', 'keydown'] as const;
-  const off = () => events.forEach((e) => removeEventListener(e, wake));
-  events.forEach((e) => addEventListener(e, wake, { once: true }));
+  const events = ['click', 'touchend', 'pointerup', 'keydown'] as const;
+  const off = () => events.forEach((e) => removeEventListener(e, wake, true));
+  function wake() {
+    const c = audio();
+    if (!c) return off();
+    void c.resume().then(() => {
+      if (!isRunning(c)) return;
+      prime(c);
+      off();
+    });
+  }
+  events.forEach((e) => addEventListener(e, wake, true));
   return off;
 }
