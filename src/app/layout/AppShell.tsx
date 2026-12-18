@@ -9,6 +9,10 @@ import AssistantToast from '../../features/notifications/ui/AssistantToast';
 import OnboardingGate from '../../features/onboarding/OnboardingGate';
 import { useWizardOpen } from '../../features/onboarding/store';
 import Tour from '../../features/tour/Tour';
+import UpdateBanner from '../../features/version/ui/UpdateBanner';
+import WhatsNewGate from '../../features/version/ui/WhatsNewGate';
+import { APP_VERSION } from '../../features/version/info';
+import { setWhatsNew } from '../../features/version/store';
 import { useTourRunning } from '../../features/tour/store';
 import SoundPrompt from '../../features/notifications/ui/SoundPrompt';
 import { useTheme, type TThemeMode } from '../../features/theme/useTheme';
@@ -148,6 +152,14 @@ export default function AppShell({ children }: { children: ReactNode }) {
             <Icon name={narrow ? 'chev' : 'back'} size={16} />
             <span className={s.AppShell__label}>Свернуть меню</span>
           </button>
+          <button
+            type="button"
+            className={s.AppShell__version}
+            title="Что нового"
+            onClick={() => setWhatsNew(true, true)}
+          >
+            <span className={s.AppShell__label}>Версия </span>v{APP_VERSION}
+          </button>
           <div className={s.AppShell__me}>
             <i>
               <Icon name="user" size={15} />
@@ -162,6 +174,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
       <SoundPrompt />
       <OnboardingGate />
       <Tour />
+      <WhatsNewGate />
+      <UpdateBanner />
       <main className={s.AppShell__main} data-glass-content>
         {children}
       </main>

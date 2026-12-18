@@ -6,6 +6,7 @@ import AssistantSettings, {
   TouchGoalSettings,
 } from '../features/settings/AssistantSettings';
 import SetupSettings from '../features/onboarding/SetupSettings';
+import AboutSettings from '../features/version/ui/AboutSettings';
 import Button from '../shared/ui/Button';
 import PageHeader from '../shared/ui/PageHeader';
 import page from './DataPage.module.scss';
@@ -37,6 +38,7 @@ export default function SettingsPage() {
           </p>
           {login ? <ChangePasswordForm login={login} /> : null}
         </section>
+        <AboutSettings />
         <section className={s.AuthForms__card} aria-labelledby="exit-title">
           <h2 id="exit-title" className={s.AuthForms__title}>
             Выход
