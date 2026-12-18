@@ -202,7 +202,12 @@ describe('MCP', () => {
     const list = (await handleRpc(ctx, { jsonrpc: '2.0', id: 2, method: 'tools/list' })) as {
       result: { tools: { name: string }[] };
     };
-    expect(list.result.tools.map((t) => t.name)).toEqual(['list_leads', 'get_lead', 'get_profile']);
+    expect(list.result.tools.map((t) => t.name)).toEqual([
+      'list_leads',
+      'get_lead',
+      'get_profile',
+      'get_progress',
+    ]);
     const call = (await handleRpc(ctx, {
       jsonrpc: '2.0',
       id: 3,

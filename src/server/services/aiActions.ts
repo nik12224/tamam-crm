@@ -12,6 +12,7 @@ import {
   SALES_LABELS,
   SKILL_LABELS,
 } from '../domain/profileLabels';
+import { MENTOR_LEVEL_LABELS, MENTOR_STYLE, MENTOR_UNKNOWN, mentorLevel } from '../domain/mentor';
 import { AI, AI_PERMISSION_LABELS, type TAiPermission } from '../config/ai';
 import { HTTP_STATUS } from '../config/http';
 import { splitLinks, toLeadDto, type TLeadDto } from '../domain/leadDto';
@@ -328,6 +329,14 @@ export async function updateFields(ctx: IAiContext, id: string, input: TAiEditIn
 }
 
 /** Профиль человека из мастера настройки: по нему нейросеть подбирает уровень советов. */
+/** Уровень и стиль наставника для этого человека. */
+function mentorOf(skill: number | null, sales: number | null) {
+  const level = mentorLevel(skill, sales);
+  return level
+    ? { level: MENTOR_LEVEL_LABELS[level], style: MENTOR_STYLE[level] }
+    : { level: null, style: MENTOR_UNKNOWN };
+}
+
 export async function getProfile(ctx: IAiContext) {
   need(ctx, 'read');
   const s = await getUserSettings(ctx.db, ctx.token.ownerId);
@@ -343,6 +352,7 @@ export async function getProfile(ctx: IAiContext) {
     channels: p.channels.map((c) => CHANNEL_LABELS[c]),
     touchesPerDay: s.touchGoal,
     focus: experienceHint(p.skill, p.sales),
+    mentor: mentorOf(p.skill, p.sales),
     note: known
       ? undefined
       : 'Человек ещё не прошёл настройку CRM. Не гадайте про его уровень: спросите, чем он занимается и есть ли опыт продаж.',

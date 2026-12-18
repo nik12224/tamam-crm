@@ -32,3 +32,9 @@ export function shortDate(isoDate: string): string {
   const [, m, d] = isoDate.split('-');
   return `${d}.${m}`;
 }
+
+/** Дата «2026-12-18» в часовом поясе человека: по ней считаются дни для наставника. */
+export function isoDay(tz: string, at: number): string {
+  const p = parts(tz, new Date(at), { year: 'numeric', month: '2-digit', day: '2-digit' });
+  return `${p.year}-${p.month}-${p.day}`;
+}
