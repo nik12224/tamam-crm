@@ -27,11 +27,15 @@ import { demoV2 } from './routes/v2/demo';
 import { leadsV2 } from './routes/v2/leads';
 import { aiTokensV2 } from './routes/v2/aiTokens';
 import { changesV2 } from './routes/v2/changes';
+import { adviceV2 } from './routes/v2/advice';
+import { helperApi } from './routes/helper';
 import { sitesV2 } from './routes/v2/sites';
 import { HTTP_STATUS } from './config/http';
 import { LIMITS } from './config/limits';
 
 const PUBLIC = new Set([
+  // программа-помощник «Совета»: в ней нет данных, качается командой из CRM
+  '/helper/tamam-helper.mjs',
   '/login.html',
   '/logo.png',
   '/splash.gif',
@@ -81,7 +85,7 @@ app.use('/api/*', async (c, next) => {
 });
 
 // Нейросети входят по своему токену, а не по cookie: проверка сайта-источника им не нужна.
-const TOKEN_AUTH_PREFIXES = ['/api/ai/', '/mcp'];
+const TOKEN_AUTH_PREFIXES = ['/api/ai/', '/mcp', '/api/helper/'];
 
 // Изменяющие запросы принимаем только со своего сайта (вход, смена пароля, данные).
 app.use('/api/*', async (c, next) => {
@@ -109,6 +113,8 @@ app.use('/mcp/*', async (c, next) => {
   c.res.headers.set('Cache-Control', 'no-store');
 });
 app.route('/mcp', mcpApi);
+// Помощник «Совета» на компьютере человека: вход по своему ключу, тоже до проверки сессии.
+app.route('/api/helper', helperApi);
 
 // Короткие ссылки на демо для лидов: открываются без входа.
 app.use('/d/*', async (c, next) => {
@@ -142,6 +148,7 @@ app.route('/api/v2/sites', sitesV2);
 app.route('/api/v2/demo', demoV2);
 app.route('/api/v2/ai', aiTokensV2);
 app.route('/api/v2/changes', changesV2);
+app.route('/api/v2/advice', adviceV2);
 app.all('/api/v2/*', (c) => c.json({ error: 'not_found' }, HTTP_STATUS.NOT_FOUND));
 app.route('/api', legacyApi);
 app.all('/api/*', (c) => c.json({ error: 'not_found' }, HTTP_STATUS.NOT_FOUND));

@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { api } from '../../shared/api/client';
 import { LIVE_OFFLINE_WARN_MS, LIVE_POLL_MS } from '../../shared/config/ui';
 import { toast } from '../../shared/ui/toast';
+import { adviceKeys } from '../advice/queries';
 import { demoKeys } from '../demo/queries';
 import { leadKeys } from '../leads/queries';
 import { siteKeys } from '../sites/queries';
@@ -18,6 +19,7 @@ const BACK_ONLINE_TEXT = 'Связь вернулась, данные обнов
 /** Перечитать всё, что могло поменяться на другом устройстве или от нейросети. */
 function refreshData(qc: QueryClient): void {
   for (const queryKey of [
+    adviceKeys.all,
     leadKeys.all,
     siteKeys.all,
     touchKeys.all,

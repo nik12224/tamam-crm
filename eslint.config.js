@@ -97,7 +97,7 @@ export default tseslint.config(
 
   // Скрипты владельца (npm run user:*) работают в Node
   {
-    files: ['scripts/**/*.mjs'],
+    files: ['scripts/**/*.mjs', 'public/helper/**/*.mjs'],
     languageOptions: { globals: { ...globals.node } },
   },
 

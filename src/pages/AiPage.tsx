@@ -1,10 +1,11 @@
+import HelperSetup from '../features/advice/HelperSetup';
 import SetupBanner from '../features/onboarding/SetupBanner';
 import ConnectWizard from '../features/ai/ui/ConnectWizard';
 import TokenList from '../features/ai/ui/TokenList';
 import PageHeader from '../shared/ui/PageHeader';
 import page from './DataPage.module.scss';
 
-/** Нейросети: подключить по шагам, список подключённых, журнал действий. */
+/** Нейросети: подключить по шагам, список подключённых, журнал действий, помощник «Совета». */
 export default function AiPage() {
   return (
     <>
@@ -13,6 +14,7 @@ export default function AiPage() {
         <SetupBanner />
         <ConnectWizard />
         <TokenList />
+        <HelperSetup />
       </div>
     </>
   );
