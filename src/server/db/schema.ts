@@ -50,12 +50,47 @@ const SCHEMA: readonly string[] = [
   `CREATE TABLE IF NOT EXISTS notice_state (owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, notice_id TEXT NOT NULL,
     read INTEGER NOT NULL DEFAULT 0 CHECK (read IN (0,1)), popped INTEGER NOT NULL DEFAULT 0 CHECK (popped IN (0,1)),
     at INTEGER NOT NULL, PRIMARY KEY (owner_id, notice_id))`,
+  // 202612182200_data_versions.sql
+  `CREATE TABLE IF NOT EXISTS data_versions (owner_id TEXT PRIMARY KEY, version INTEGER NOT NULL DEFAULT 0)`,
 ];
 
-/** Индексы по колонкам, которые добавляются позже: создаём после addMissingColumns. */
+/** Поднять счётчик изменений человека (owner — выражение SQL: NEW.owner_id или OLD.owner_id). */
+const bump = (owner: string): string =>
+  `INSERT INTO data_versions (owner_id, version) VALUES (${owner}, 1)
+    ON CONFLICT(owner_id) DO UPDATE SET version = version + 1;`;
+/** То же для истории: владельца берём у лида. */
+const bumpByLead = (leadId: string): string =>
+  `INSERT INTO data_versions (owner_id, version)
+    SELECT owner_id, 1 FROM leads WHERE id = ${leadId} AND owner_id IS NOT NULL
+    ON CONFLICT(owner_id) DO UPDATE SET version = version + 1;`;
+const trigger = (name: string, event: string, when: string, body: string): string =>
+  `CREATE TRIGGER IF NOT EXISTS ${name} AFTER ${event}${when ? ` WHEN ${when}` : ''}
+BEGIN
+  ${body}
+END`;
+
+/**
+ * 202612182200_data_versions.sql: счётчик изменений для живого обновления экрана.
+ * Триггеры ссылаются на owner_id, поэтому создаются после addMissingColumns.
+ */
+export const DATA_VERSION_TRIGGERS: readonly string[] = [
+  trigger('trg_leads_ver_ins', 'INSERT ON leads', 'NEW.owner_id IS NOT NULL', bump('NEW.owner_id')),
+  trigger('trg_leads_ver_upd', 'UPDATE ON leads', 'NEW.owner_id IS NOT NULL', bump('NEW.owner_id')),
+  trigger('trg_leads_ver_del', 'DELETE ON leads', 'OLD.owner_id IS NOT NULL', bump('OLD.owner_id')),
+  trigger('trg_hist_ver_ins', 'INSERT ON lead_history', '', bumpByLead('NEW.lead_id')),
+  trigger('trg_hist_ver_del', 'DELETE ON lead_history', '', bumpByLead('OLD.lead_id')),
+  trigger('trg_sites_ver_ins', 'INSERT ON sites', 'NEW.owner_id IS NOT NULL', bump('NEW.owner_id')),
+  trigger('trg_sites_ver_upd', 'UPDATE ON sites', 'NEW.owner_id IS NOT NULL', bump('NEW.owner_id')),
+  trigger('trg_sites_ver_del', 'DELETE ON sites', 'OLD.owner_id IS NOT NULL', bump('OLD.owner_id')),
+  trigger('trg_demo_opens_ver_ins', 'INSERT ON demo_opens', '', bump('NEW.owner_id')),
+  trigger('trg_touches_ver_ins', 'INSERT ON touches', '', bump('NEW.owner_id')),
+];
+
+/** Индексы и триггеры по колонкам, которые добавляются позже: создаём после addMissingColumns. */
 const LATE_INDEXES: readonly string[] = [
   `CREATE INDEX IF NOT EXISTS idx_leads_owner ON leads(owner_id)`,
   `CREATE INDEX IF NOT EXISTS idx_sites_owner ON sites(owner_id)`,
+  ...DATA_VERSION_TRIGGERS,
 ];
 
 /**

@@ -6,13 +6,16 @@ import { ApiError } from '../shared/api/errors';
 import '../shared/styles/global.css';
 import { router } from './router';
 import { HTTP_STATUS } from '../shared/config/http';
-import { READ_RETRIES } from '../shared/config/ui';
+import { DATA_FALLBACK_REFETCH_MS, READ_RETRIES } from '../shared/config/ui';
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 20_000,
-      refetchInterval: 20_000, // как старая CRM: подтягиваем изменения с другого устройства
+      // Изменения с другого устройства приносит живое обновление (features/live): оно опрашивает
+      // только счётчик изменений. Полный перезапрос здесь лишь запасной, на случай пропуска.
+      refetchInterval: DATA_FALLBACK_REFETCH_MS,
+      refetchIntervalInBackground: false,
       // повторяем только чтение и только временные сбои
       retry: (n, err) =>
         n < READ_RETRIES &&

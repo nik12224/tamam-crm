@@ -9,7 +9,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import BoardCardView from '../features/board/BoardCardView';
 import MousePointerSensor from '../features/board/MousePointerSensor';
@@ -17,6 +17,7 @@ import BoardColumn from '../features/board/BoardColumn';
 import Funnel from '../features/board/Funnel';
 import { dueColumns, stageColumns, type TBoardView } from '../features/board/columns';
 import { formatMoney } from '../features/board/money';
+import { holdLive } from '../features/live/hold';
 import { matchLead } from '../features/leads/filter';
 import { useLeads, usePatchLead } from '../features/leads/queries';
 import { isOpen } from '../features/leads/step';
@@ -88,13 +89,30 @@ export default function BoardPage() {
       },
       { replace: true },
     );
-  const onStart = (e: DragStartEvent) => setActiveId(String(e.active.id));
+  // Пока карточку тащат, живое обновление ждёт, чтобы колонки не менялись под пальцем.
+  const releaseLive = useRef<(() => void) | null>(null);
+  const stopHold = () => {
+    releaseLive.current?.();
+    releaseLive.current = null;
+  };
+  useEffect(() => () => releaseLive.current?.(), []);
+  const onStart = (e: DragStartEvent) => {
+    stopHold();
+    releaseLive.current = holdLive();
+    setActiveId(String(e.active.id));
+  };
+  const onCancel = () => {
+    setActiveId(null);
+    stopHold();
+  };
   const onEnd = (e: DragEndEvent) => {
     setActiveId(null);
     const id = String(e.active.id);
     const to = e.over?.id;
     const lead = all.find((l) => l.id === id);
     if (lead && isStage(to) && lead.stage !== to) patch.mutate({ id, patch: { stage: to } });
+    // пауза снимается после начала записи: отложенное обновление дождётся её конца
+    stopHold();
   };
 
   const sub = `${openCount} активных${openSum > 0 ? ` · в работе ${formatMoney(openSum)}` : ''}`;
@@ -130,7 +148,7 @@ export default function BoardPage() {
             collisionDetection={pointerWithin}
             onDragStart={onStart}
             onDragEnd={onEnd}
-            onDragCancel={() => setActiveId(null)}
+            onDragCancel={onCancel}
           >
             <div className={s.BoardPage__scroll}>
               {columns.map((c) => (

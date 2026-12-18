@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { api } from '../../shared/api/client';
-import { MS_PER_DAY, MS_PER_SECOND } from '../../shared/config/time';
+import { MS_PER_DAY } from '../../shared/config/time';
 
 export interface IDemoLinkStat {
   siteId: string;
@@ -22,9 +22,6 @@ export const demoKeys = {
   opens: ['demo', 'opens'] as const,
 };
 
-/** Как часто спрашиваем сервер, не открыли ли демо: это и есть «почти в реальном времени». */
-const POLL_SECONDS = 20;
-const POLL_MS = POLL_SECONDS * MS_PER_SECOND;
 /** Открытия старше этого срока в уведомления и «Сегодня» не попадают. */
 export const DEMO_FRESH_MS = MS_PER_DAY;
 
@@ -45,7 +42,7 @@ export function useDemoLinkMap(): ReadonlyMap<string, IDemoLinkStat> {
   return useMemo(() => new Map((data ?? []).map((x) => [x.siteId, x])), [data]);
 }
 
-/** Открытия за последние двое суток, опрашивается каждые 20 секунд, пока CRM открыта. */
+/** Открытия за последние двое суток. Новое открытие приносит живое обновление (features/live) за несколько секунд. */
 export function useDemoOpens() {
   const q = useQuery({
     queryKey: demoKeys.opens,
@@ -53,7 +50,6 @@ export function useDemoOpens() {
       api<{ items: IDemoOpen[] }>(`/api/v2/demo/opens?from=${Date.now() - 2 * MS_PER_DAY}`, {
         signal,
       }).then((r) => r.items),
-    refetchInterval: POLL_MS,
   });
   return { opens: q.data ?? [], ready: q.data !== undefined };
 }

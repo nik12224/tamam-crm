@@ -1,3 +1,4 @@
+import { MS_PER_MINUTE, MS_PER_SECOND } from './time';
 /** Числа интерфейса: размеры, лимиты и задержки. Правим тут, а не по файлам. */
 
 /** Сколько знаков в имени и значении своего поля клиента. */
@@ -63,3 +64,11 @@ export const SWIPE_AWAY_PX = 56;
 export const SWIPE_FADE_PX = 200;
 /** Отступ окошка от кнопки на компьютере, px. */
 export const POPOVER_OFFSET_PX = 8;
+/** Живое обновление: раз в столько секунд страница спрашивает сервер, менялись ли данные. */
+const LIVE_POLL_SECONDS = 4;
+export const LIVE_POLL_MS = LIVE_POLL_SECONDS * MS_PER_SECOND;
+/** Без связи дольше этого (мс) показываем одно уведомление, раньше молчим и тихо повторяем. */
+export const LIVE_OFFLINE_WARN_MS = MS_PER_MINUTE;
+/** Запасное полное обновление данных раз в столько минут на случай, если счётчик что-то пропустил. */
+const DATA_FALLBACK_MINUTES = 5;
+export const DATA_FALLBACK_REFETCH_MS = DATA_FALLBACK_MINUTES * MS_PER_MINUTE;

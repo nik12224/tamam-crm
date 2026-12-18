@@ -90,10 +90,16 @@ export interface IDemoRepository {
   opensSince(from: number): Promise<IDemoOpen[]>;
 }
 
+/** Счётчик изменений: растёт при любой записи в лидов, историю, сайты, открытия демо и касания. */
+export interface IChangesRepository {
+  version(): Promise<number>;
+}
+
 export interface IRepositories {
   leads: ILeadRepository;
   history: IHistoryRepository;
   sites: ISiteRepository;
   touches: ITouchRepository;
   demo: IDemoRepository;
+  changes: IChangesRepository;
 }
