@@ -17,6 +17,7 @@ import {
   suggestNext,
   updateFields,
 } from '../services/aiActions';
+import { getProgress } from '../services/aiProgress';
 import { buildOpenApi } from '../services/aiOpenApi';
 import {
   aiCreateSchema,
@@ -45,6 +46,7 @@ export const aiApi = new Hono<TAiEnv>()
   )
 
   .get('/profile', async (c) => c.json(await getProfile(c.var.ai)))
+  .get('/progress', async (c) => c.json(await getProgress(c.var.ai)))
 
   .post('/leads', async (c) =>
     c.json(await createLeadAi(c.var.ai, await parseBody(c, aiCreateSchema)), HTTP_STATUS.CREATED),

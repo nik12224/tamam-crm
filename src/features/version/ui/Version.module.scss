@@ -57,23 +57,67 @@
     position: fixed;
     z-index: 65;
     left: 50%;
-    bottom: calc(#{$sp-12} + #{$sp-10} + env(safe-area-inset-bottom));
+    top: calc(#{$sp-4} + env(safe-area-inset-top));
     transform: translateX(-50%);
     display: flex;
     align-items: center;
-    gap: $sp-3;
-    padding: $sp-2 $sp-3 $sp-2 $sp-4;
-    border-radius: $r-pill;
+    gap: $sp-4;
+    width: min(620px, calc(100vw - #{$sp-6}));
+    padding: $sp-3 $sp-3 $sp-3 $sp-4;
+    border: 1.5px solid var(--teal);
+    border-radius: $r-4;
     background: var(--navy);
     color: #fff;
-    box-shadow: 0 12px 30px var(--shadow);
+    box-shadow:
+      0 0 0 4px color-mix(in srgb, var(--teal) 22%, transparent),
+      0 18px 40px var(--shadow);
     font-size: $fs-md;
-    animation: slide 0.18s ease-out;
+    animation: drop 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2);
     @media (max-width: 760px) {
-      top: calc(#{$sp-3} + env(safe-area-inset-top));
-      bottom: auto;
-      width: calc(100vw - #{$sp-6});
-      justify-content: space-between;
+      top: calc(#{$sp-2} + env(safe-area-inset-top));
+      flex-wrap: wrap;
+      gap: $sp-3;
+    }
+  }
+  &__bannerIcon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--teal);
+    color: var(--navy);
+    animation: spin-once 0.9s ease-out 0.3s;
+  }
+  &__bannerText {
+    display: grid;
+    flex: 1;
+    gap: 2px;
+    min-width: 0;
+    b {
+      font-size: $fs-lg;
+    }
+    span {
+      color: #c9d6e8;
+      font-size: $fs-sm;
+      line-height: 1.35;
+    }
+    @media (max-width: 760px) {
+      flex-basis: calc(100% - 56px);
+    }
+  }
+  &__bannerActions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: $sp-1;
+    @media (max-width: 760px) {
+      width: 100%;
+      > button:first-child {
+        flex: 1;
+        min-height: $h-touch;
+      }
     }
   }
   &__later {
@@ -84,14 +128,20 @@
   }
 }
 
-@keyframes slide {
+@keyframes drop {
   from {
     opacity: 0;
-    transform: translate(-50%, 6px);
+    transform: translate(-50%, -24px);
+  }
+}
+@keyframes spin-once {
+  to {
+    transform: rotate(360deg);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .Version__banner {
+  .Version__banner,
+  .Version__bannerIcon {
     animation: none;
   }
 }

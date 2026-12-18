@@ -4,7 +4,7 @@ import { useSettingsState } from '../../settings/queries';
 import { useTourRunning } from '../../tour/store';
 import { releasesToShow } from '../changelog';
 import { APP_VERSION, RELEASES } from '../info';
-import { getSeenVersion, setSeenVersion } from '../seen';
+import { getSeenVersion, setSeenVersion, takeUpdateClicked } from '../seen';
 import { setWhatsNew } from '../store';
 import WhatsNewDialog from './WhatsNewDialog';
 
@@ -18,6 +18,8 @@ export default function WhatsNewGate() {
   const tourRunning = useTourRunning();
   // что человек видел до этого запуска: читаем один раз, окно берёт отсюда
   const [seen] = useState(getSeenVersion);
+  // нажал «Обновить» в плашке: окно сразу, даже если в обновлении только исправления
+  const [afterUpdate] = useState(takeUpdateClicked);
 
   useEffect(() => {
     if (!ready || wizardOpen || tourRunning) return;
@@ -25,9 +27,9 @@ export default function WhatsNewGate() {
       setSeenVersion(APP_VERSION);
       return;
     }
-    if (releasesToShow(seen, APP_VERSION, RELEASES).length > 0) setWhatsNew(true);
+    if (releasesToShow(seen, APP_VERSION, RELEASES, afterUpdate).length > 0) setWhatsNew(true);
     else setSeenVersion(APP_VERSION);
-  }, [ready, wizardOpen, tourRunning, settings.profile.onboarding, seen]);
+  }, [ready, wizardOpen, tourRunning, settings.profile.onboarding, seen, afterUpdate]);
 
-  return <WhatsNewDialog seen={seen} />;
+  return <WhatsNewDialog seen={seen} afterUpdate={afterUpdate} />;
 }

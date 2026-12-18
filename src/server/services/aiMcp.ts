@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { AI, type TAiPermission } from '../config/ai';
+import { MENTOR_INSTRUCTIONS, MENTOR_PROMPTS } from '../domain/mentor';
 import { STAGES } from '../domain/stages';
 import { LIMITS } from '../config/limits';
 import { HttpError } from '../lib/http';
@@ -21,6 +22,7 @@ import {
   updateFields,
   type IAiContext,
 } from './aiActions';
+import { getProgress } from './aiProgress';
 
 const JSON_RPC = '2.0';
 
@@ -33,6 +35,7 @@ const INSTRUCTIONS = [
   '4. Правьте точечно: ссылки и доп. номера добавляйте и убирайте через addLinks, removeLinks, addContacts, removeContacts. Не переписывайте то, что человек не просил менять.',
   '5. Поиск клиентов: ищите настоящие компании в открытых источниках (карты, 2ГИС, сайты, соцсети). Не выдумывайте телефоны и ссылки: нет данных, оставьте поле пустым. Перед созданием проверьте list_leads по названию или телефону, чтобы не плодить дубли. Каждого найденного создавайте через create_lead и обязательно заполняйте source (откуда взяли). Не больше, чем попросил человек. Он проверит их в CRM.',
   '6. Пишите по-русски, коротко, без длинных тире.',
+  ...MENTOR_INSTRUCTIONS,
 ].join('\n');
 const RPC_CODE = { PARSE: -32700, INVALID: -32600, METHOD: -32601, PARAMS: -32602 } as const;
 
@@ -102,6 +105,14 @@ const TOOLS: ITool[] = [
     permission: 'read',
     schema: { type: 'object', properties: {} },
     run: (ctx) => getProfile(ctx),
+  },
+  {
+    name: 'get_progress',
+    description:
+      'Мои успехи: касания сегодня и за 7 дней против нормы, серия дней с нормой, просроченные шаги, лиды без шага, ждут ответа, заброшенные лиды, воронка по стадиям, новые лиды и открытия демо за неделю. Для наставника: проверяйте человека по этим цифрам.',
+    permission: 'read',
+    schema: { type: 'object', properties: {} },
+    run: (ctx) => getProgress(ctx),
   },
   {
     name: 'create_lead',
@@ -257,6 +268,9 @@ const fail = (id: IRpcRequest['id'], code: number, message: string) => ({
   error: { code, message },
 });
 
+/** Сценарии наставника читают цифры CRM, поэтому нужны права на чтение. */
+const canRead = (ctx: IAiContext): boolean => ctx.token.permissions.includes('read');
+
 /** Один запрос JSON-RPC. Для уведомлений (без id) ответа нет. */
 export async function handleRpc(ctx: IAiContext, msg: IRpcRequest): Promise<object | null> {
   if (msg.jsonrpc !== JSON_RPC || typeof msg.method !== 'string')
@@ -270,7 +284,7 @@ export async function handleRpc(ctx: IAiContext, msg: IRpcRequest): Promise<obje
         : AI.MCP_VERSIONS[0];
       return reply(msg.id, {
         protocolVersion: version,
-        capabilities: { tools: {} },
+        capabilities: { tools: {}, prompts: {} },
         serverInfo: { name: 'tamam-crm', version: '1.0.0' },
         instructions: INSTRUCTIONS,
       });
@@ -285,6 +299,20 @@ export async function handleRpc(ctx: IAiContext, msg: IRpcRequest): Promise<obje
           inputSchema: t.schema,
         })),
       });
+    case 'prompts/list':
+      return reply(msg.id, {
+        prompts: canRead(ctx)
+          ? MENTOR_PROMPTS.map(({ name, title, description }) => ({ name, title, description }))
+          : [],
+      });
+    case 'prompts/get': {
+      const prompt = MENTOR_PROMPTS.find((p) => p.name === msg.params?.name);
+      if (!prompt || !canRead(ctx)) return fail(msg.id, RPC_CODE.PARAMS, 'Нет такого сценария');
+      return reply(msg.id, {
+        description: prompt.description,
+        messages: [{ role: 'user', content: { type: 'text', text: prompt.text } }],
+      });
+    }
     case 'tools/call': {
       const tool = TOOLS.find((t) => t.name === msg.params?.name);
       if (!tool) return fail(msg.id, RPC_CODE.PARAMS, 'Нет такого действия');

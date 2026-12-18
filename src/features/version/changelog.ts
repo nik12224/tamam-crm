@@ -58,8 +58,16 @@ export function releasesToShow(
   seen: string | null,
   current: string,
   all: readonly IRelease[],
+  /** Человек сам нажал «Обновить»: показываем и исправления, он ждёт, что изменилось. */
+  afterUpdate = false,
 ): IRelease[] {
   const upTo = all.filter((r) => compareVersions(r.version, current) <= 0);
+  if (afterUpdate) {
+    const fresh = seen
+      ? upTo.filter((r) => compareVersions(r.version, seen) > 0)
+      : upTo.slice(0, 1);
+    return fresh.slice(0, MAX_SHOWN);
+  }
   const fresh = seen
     ? upTo.filter((r) => compareVersions(r.version, seen) > 0)
     : upTo.filter((r) => kindOf(r.version) !== 'patch').slice(0, 1);
