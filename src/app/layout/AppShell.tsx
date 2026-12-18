@@ -23,7 +23,7 @@ import s from './AppShell.module.scss';
 import { EXTRA_NAV, NAV, TABS } from './nav';
 
 const THEMES: [TThemeMode, string, 'auto' | 'sun' | 'moon'][] = [
-  ['auto', 'Авто', 'auto'],
+  ['auto', 'Как в системе', 'auto'],
   ['light', 'Светлая', 'sun'],
   ['dark', 'Тёмная', 'moon'],
 ];
@@ -129,43 +129,51 @@ export default function AppShell({ children }: { children: ReactNode }) {
               <span className={s.AppShell__label}>{n.label}</span>
             </NavLink>
           ))}
-          <div className={s.AppShell__theme} role="group" aria-label="Тема">
-            {THEMES.map(([m, label, icon]) => (
-              <button
-                key={m}
-                type="button"
-                aria-pressed={mode === m}
-                title={`Тема: ${label}`}
-                onClick={() => setMode(m)}
-              >
-                <Icon name={icon} size={14} />
-                <span className={s.AppShell__label}>{label}</span>
-              </button>
-            ))}
+          <div className={s.AppShell__panel}>
+            <div className={s.AppShell__theme} role="group" aria-label="Тема">
+              {THEMES.map(([m, label, icon]) => (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={mode === m}
+                  aria-label={`Тема: ${label}`}
+                  title={`Тема: ${label}`}
+                  onClick={() => setMode(m)}
+                >
+                  <Icon name={icon} size={16} />
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className={s.AppShell__collapse}
+              onClick={toggle}
+              aria-label={narrow ? 'Развернуть меню' : 'Свернуть меню'}
+              title={narrow ? 'Развернуть меню' : 'Свернуть меню'}
+            >
+              <Icon name={narrow ? 'panelOpen' : 'panelClose'} size={18} />
+              <span className={s.AppShell__label}>Свернуть меню</span>
+            </button>
+            <button
+              type="button"
+              className={s.AppShell__version}
+              title="Что нового"
+              onClick={() => setWhatsNew(true, true)}
+            >
+              {narrow ? 'v' : 'Версия '}
+              {APP_VERSION}
+            </button>
           </div>
-          <button
-            type="button"
-            className={`${s.AppShell__nav} ${s.AppShell__collapse}`}
-            onClick={toggle}
-            title={narrow ? 'Развернуть меню' : 'Свернуть меню'}
+          <NavLink
+            to="/profile"
+            title="Профиль"
+            className={({ isActive }) => `${s.AppShell__me} ${isActive ? s.AppShell__on : ''}`}
           >
-            <Icon name={narrow ? 'chev' : 'back'} size={16} />
-            <span className={s.AppShell__label}>Свернуть меню</span>
-          </button>
-          <button
-            type="button"
-            className={s.AppShell__version}
-            title="Что нового"
-            onClick={() => setWhatsNew(true, true)}
-          >
-            <span className={s.AppShell__label}>Версия </span>v{APP_VERSION}
-          </button>
-          <div className={s.AppShell__me}>
             <i>
               <Icon name="user" size={15} />
             </i>
-            <span className={s.AppShell__label}>{me.data?.login ?? ''}</span>
-          </div>
+            <span className={s.AppShell__label}>{me.data?.login ?? 'Профиль'}</span>
+          </NavLink>
         </div>
       </aside>
 

@@ -43,7 +43,7 @@ test.describe('люди и сессии', () => {
     expect((await page.request.get('/api/v2/leads')).status()).toBe(200);
 
     // «Выйти на всех устройствах»: сессия закрыта, старый временный пароль уже не работает
-    await page.goto('/app/settings');
+    await page.goto('/app/profile');
     await page.getByRole('button', { name: 'Выйти на всех устройствах' }).click();
     await expect(page).toHaveURL(/login\.html/);
     expect((await page.request.get('/api/me')).status()).toBe(401);

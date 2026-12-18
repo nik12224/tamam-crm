@@ -20,7 +20,7 @@ export const NAV: INavItem[] = [
 export const EXTRA_NAV: INavItem[] = [
   { to: '/data', label: 'Данные', icon: 'download' },
   { to: '/ai', label: 'Нейросети', icon: 'ai' },
-  { to: '/settings', label: 'Настройки', icon: 'user' },
+  { to: '/settings', label: 'Настройки', icon: 'sliders' },
 ];
 
 /** Нижняя панель телефона: 4 раздела и «+» посередине. «Жду ответа» живёт фильтром в «Все лиды». */
