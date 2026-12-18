@@ -16,11 +16,17 @@ const dateWords = (iso: string): string => {
 };
 
 /** Окно «Что нового»: после обновления само (только новое), из меню и «Настроек» весь журнал. */
-export default function WhatsNewDialog({ seen }: { seen: string | null }) {
+export default function WhatsNewDialog({
+  seen,
+  afterUpdate = false,
+}: {
+  seen: string | null;
+  afterUpdate?: boolean;
+}) {
   const { open, all } = useWhatsNew();
   const list: IRelease[] = useMemo(
-    () => (all ? RELEASES : releasesToShow(seen, APP_VERSION, RELEASES)),
-    [all, seen],
+    () => (all ? RELEASES : releasesToShow(seen, APP_VERSION, RELEASES, afterUpdate)),
+    [all, seen, afterUpdate],
   );
   const close = () => {
     setSeenVersion(APP_VERSION);
@@ -30,7 +36,13 @@ export default function WhatsNewDialog({ seen }: { seen: string | null }) {
     <Modal
       open={open && list.length > 0}
       onOpenChange={(o) => !o && close()}
-      title={all ? 'Что нового' : `Что нового в ${list[0]?.version ?? APP_VERSION}`}
+      title={
+        all
+          ? 'Что нового'
+          : afterUpdate
+            ? `Обновление ${APP_VERSION} установлено`
+            : `Что нового в ${list[0]?.version ?? APP_VERSION}`
+      }
     >
       <div className={s.Version__list}>
         {list.map((r) => (

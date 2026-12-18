@@ -53,6 +53,12 @@ describe('журнал изменений', () => {
     expect(releasesToShow(null, '1.14.1', all).map((r) => r.version)).toEqual(['1.14.0']);
   });
 
+  it('после нажатия «Обновить» показывает и исправления', () => {
+    expect(releasesToShow('1.14.0', '1.14.1', all, true).map((r) => r.version)).toEqual(['1.14.1']);
+    expect(releasesToShow(null, '1.14.1', all, true).map((r) => r.version)).toEqual(['1.14.1']);
+    expect(releasesToShow('1.14.1', '1.14.1', all, true)).toEqual([]);
+  });
+
   it('не показывает записи новее текущей версии', () => {
     expect(releasesToShow('1.13.0', '1.13.0', all)).toEqual([]);
   });
