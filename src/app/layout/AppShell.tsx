@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router';
 import { leadCounters } from '../../features/leads/today';
 import { useMe } from '../../features/auth/queries';
 import { useLeads } from '../../features/leads/queries';
+import { useLiveSync } from '../../features/live/useLiveSync';
 import { useNewLead } from '../../features/leads/useNewLead';
 import { useSettings } from '../../features/settings/queries';
 import AssistantToast from '../../features/notifications/ui/AssistantToast';
@@ -50,6 +51,7 @@ function useNarrowMenu() {
 
 export default function AppShell({ children }: { children: ReactNode }) {
   const { narrow, toggle } = useNarrowMenu();
+  useLiveSync();
   const me = useMe();
   const { mode, setMode } = useTheme();
   const { data: leads = [] } = useLeads();
