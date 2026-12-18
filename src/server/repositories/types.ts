@@ -95,6 +95,45 @@ export interface IChangesRepository {
   version(): Promise<number>;
 }
 
+export type TAdviceStatus = 'waiting' | 'thinking' | 'done' | 'error';
+
+/** Совет по лиду: ждёт помощника, помощник думает, готов или ошибка. */
+export interface IAdvice {
+  id: string;
+  leadId: string;
+  status: TAdviceStatus;
+  result: string;
+  error: string;
+  /** Время изменения лида, когда попросили совет: лид менялся позже, значит совет устарел. */
+  leadUpdated: number;
+  created: number;
+  started: number | null;
+  done: number | null;
+}
+
+/** Задание для помощника: номер и готовый текст для нейросети. */
+export interface IAdviceTask {
+  id: string;
+  prompt: string;
+}
+
+export interface IAdviceRepository {
+  /** Последний совет по лиду (любой статус). */
+  latest(leadId: string): Promise<IAdvice | null>;
+  /** Новое задание в очередь; заодно чистит советы старше ADVICE.KEEP_MS. */
+  create(input: {
+    id: string;
+    leadId: string;
+    prompt: string;
+    leadUpdated: number;
+    now: number;
+  }): Promise<void>;
+  /** Помощник забирает самое старое ожидающее задание. Зависшие помечаются ошибкой. */
+  claimNext(now: number): Promise<IAdviceTask | null>;
+  finish(id: string, result: string, now: number): Promise<boolean>;
+  fail(id: string, error: string, now: number): Promise<boolean>;
+}
+
 export interface IRepositories {
   leads: ILeadRepository;
   history: IHistoryRepository;
@@ -102,4 +141,5 @@ export interface IRepositories {
   touches: ITouchRepository;
   demo: IDemoRepository;
   changes: IChangesRepository;
+  advice: IAdviceRepository;
 }
