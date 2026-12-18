@@ -1,0 +1,33 @@
+@use 'scale' as *;
+
+.ProfilePage {
+  &__who {
+    display: flex;
+    align-items: center;
+    gap: $sp-3;
+  }
+  &__who i {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--navy-2);
+    color: #fff;
+    font-style: normal;
+  }
+  &__who div {
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+  }
+  &__who b {
+    font-size: $fs-lg;
+    overflow-wrap: anywhere;
+  }
+  &__who span {
+    color: var(--muted);
+    font-size: $fs-sm;
+  }
+}

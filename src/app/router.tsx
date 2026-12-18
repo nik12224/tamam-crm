@@ -18,6 +18,7 @@ const SitesPage = lazy(() => import('../pages/SitesPage'));
 const MorePage = lazy(() => import('../pages/MorePage'));
 const AiPage = lazy(() => import('../pages/AiPage'));
 const SettingsPage = lazy(() => import('../pages/SettingsPage'));
+const ProfilePage = lazy(() => import('../pages/ProfilePage'));
 
 function Root() {
   const me = useMe();
@@ -50,6 +51,7 @@ export const router = createBrowserRouter(
         { path: 'data', element: <DataPage /> },
         { path: 'ai', element: <AiPage /> },
         { path: 'settings', element: <SettingsPage /> },
+        { path: 'profile', element: <ProfilePage /> },
         { path: 'more', element: <MorePage /> },
         { path: '*', element: <NotFoundPage /> },
       ],
