@@ -16,7 +16,7 @@ import { homedir, platform, tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const POLL_MS = 4000;
 const MAX_BACKOFF_MS = 30000;
 const CLAUDE_TIMEOUT_MS = 150000;
@@ -55,11 +55,37 @@ function saveConfig(cfg) {
   }
 }
 
-/** Где лежит claude: запоминаем полный путь, чтобы ярлык на рабочем столе находил его и без настроек терминала. */
+/**
+ * Где лежит claude. Сначала ищем через PATH, потом в обычных местах установки: установщик Claude Code
+ * кладёт его в ~/.local/bin, а этой папки часто нет в PATH окна, из которого запущен помощник.
+ * Полный путь запоминаем, чтобы ярлык на рабочем столе находил claude и без настроек терминала.
+ */
+function claudeCandidates() {
+  const home = homedir();
+  if (IS_WIN) {
+    const appData = process.env.APPDATA ?? join(home, 'AppData', 'Roaming');
+    const local = process.env.LOCALAPPDATA ?? join(home, 'AppData', 'Local');
+    return [
+      join(home, '.local', 'bin', 'claude.exe'),
+      join(appData, 'npm', 'claude.cmd'),
+      join(local, 'Programs', 'claude', 'claude.exe'),
+    ];
+  }
+  return [
+    join(home, '.local', 'bin', 'claude'),
+    join(home, '.claude', 'local', 'claude'),
+    '/opt/homebrew/bin/claude',
+    '/usr/local/bin/claude',
+    join(home, '.npm-global', 'bin', 'claude'),
+    join(dirname(process.execPath), 'claude'),
+  ];
+}
+
 function findClaude() {
   const r = spawnSync(IS_WIN ? 'where' : 'which', ['claude'], { encoding: 'utf8', shell: IS_WIN });
   const first = (r.stdout || '').split(/\r?\n/).find((l) => l.trim());
-  return first ? first.trim() : null;
+  if (first && existsSync(first.trim())) return first.trim();
+  return claudeCandidates().find((p) => existsSync(p)) ?? null;
 }
 
 function normalizeUrl(raw) {
@@ -254,13 +280,18 @@ async function main() {
   const urlArg = args.find((a) => !a.startsWith('--'));
   let cfg = args.includes('--setup') ? null : readConfig();
   if (!cfg?.url || !cfg?.token) cfg = await setup(urlArg);
-  if (!cfg.claude) cfg.claude = findClaude();
+  // claude могли поставить после настройки или перенести: ищем заново и запоминаем
+  if (!cfg.claude || !existsSync(cfg.claude)) {
+    cfg.claude = findClaude();
+    if (cfg.claude) saveConfig(cfg);
+  }
   if (!cfg.claude)
     say(
       'Внимание: команда claude не найдена. Установите Claude Code и войдите, иначе советы не получатся.',
     );
 
   say(`Помощник Tamam CRM ${VERSION} запущен. CRM: ${cfg.url}`);
+  if (cfg.claude) say(`Claude Code: ${cfg.claude}`);
   say('Не закрывайте это окно: пока оно открыто, кнопка «Совет» в CRM работает. Выход: Ctrl+C.');
   let backoff = POLL_MS;
   let offline = false;
