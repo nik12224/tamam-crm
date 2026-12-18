@@ -183,6 +183,20 @@
     color: #9fb2cc;
     font-size: $fs-sm;
   }
+  &__version {
+    width: 100%;
+    padding: $sp-2 $sp-2 0;
+    color: #9fb2cc;
+    font-size: $fs-xs;
+    text-align: left;
+    &:hover {
+      color: #fff;
+    }
+  }
+  &__narrow &__version {
+    text-align: center;
+    padding: $sp-2 0 0;
+  }
   &__me {
     display: flex;
     align-items: center;

@@ -94,6 +94,13 @@ app.use('/api/*', async (c, next) => {
 
 app.route('/api', publicAuth);
 
+// Какая сборка выложена: открыто без входа, в version.json нет ничего личного.
+app.get('/api/version', async (c) => {
+  const res = await c.env.ASSETS.fetch(new Request(new URL('/app/version.json', c.req.url)));
+  if (!res.ok) return c.json({ error: 'not_found' }, HTTP_STATUS.NOT_FOUND);
+  return c.json(await res.json());
+});
+
 // Нейросети: вход по токену (aiGuard), не по cookie. Должно стоять до проверки сессии ниже.
 app.route('/api/ai', aiApi);
 app.use('/mcp/*', async (c, next) => {
@@ -170,7 +177,8 @@ app.all('*', async (c) => {
   const h = new Headers(res.headers);
   h.set('X-Robots-Tag', 'noindex, nofollow');
   h.set('X-Frame-Options', 'DENY');
-  if (path.endsWith('.html') || appPage) h.set('Cache-Control', 'no-store');
+  if (path.endsWith('.html') || path === '/app/version.json' || appPage)
+    h.set('Cache-Control', 'no-store');
   // Файлы сборки с хешем в имени не меняются: их можно держать в кеше браузера.
   else if (path.startsWith('/app/assets/') && res.ok)
     h.set('Cache-Control', 'public, max-age=31536000, immutable');
