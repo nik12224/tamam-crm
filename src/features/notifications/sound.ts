@@ -94,11 +94,18 @@ const isRunning = (c: AudioContext): boolean => c.state === 'running';
  */
 async function wake(c: AudioContext): Promise<boolean> {
   if (isRunning(c)) return true;
+  // Safari иногда выполняет resume(), но state обновляет чуть позже: верим самому обещанию
+  let resumed = false;
   await Promise.race([
-    c.resume().catch(() => undefined),
+    c.resume().then(
+      () => {
+        resumed = true;
+      },
+      () => undefined,
+    ),
     new Promise((done) => window.setTimeout(done, PROBE_MS)),
   ]);
-  return isRunning(c);
+  return resumed || isRunning(c);
 }
 
 /** Разрешает ли браузер звук прямо сейчас. Если ответа нет за PROBE_MS, считаем, что нет: звук ждёт нажатия. */
@@ -112,8 +119,14 @@ export async function probeSound(): Promise<boolean> {
 export async function enableSound(): Promise<boolean> {
   const c = audio();
   if (!c) return false;
-  await c.resume().catch(() => undefined);
-  if (!isRunning(c)) return false;
+  let resumed = false;
+  await c.resume().then(
+    () => {
+      resumed = true;
+    },
+    () => undefined,
+  );
+  if (!resumed && !isRunning(c)) return false;
   prime(c);
   return true;
 }
@@ -169,20 +182,21 @@ function prime(c: AudioContext): void {
 
 /**
  * Браузер включает звук только после нажатия. Safari (особенно на iPhone) не считает нажатием
- * pointerdown и touchstart, ему нужны click, touchend или keydown. И слушаем, пока звук
- * реально не включился: первое касание может быть холостым (например, прокрутка).
+ * pointerdown и touchstart, ему нужны click, touchend или keydown.
  */
 export function unlockSoundOnFirstTouch(): () => void {
   const events = ['click', 'touchend', 'pointerup', 'keydown'] as const;
   const off = () => events.forEach((e) => removeEventListener(e, wake, true));
+  // Слушаем всё время: Safari сам усыпляет звук (экран погас, вкладка была в фоне), и тогда
+  // его снова надо будить настоящим нажатием.
   function wake() {
     const c = audio();
     if (!c) return off();
-    void c.resume().then(() => {
-      if (!isRunning(c)) return;
-      prime(c);
-      off();
-    });
+    if (isRunning(c)) return;
+    void c.resume().then(
+      () => prime(c),
+      () => undefined,
+    );
   }
   events.forEach((e) => addEventListener(e, wake, true));
   return off;
