@@ -30,10 +30,16 @@ export const aiGuard: MiddlewareHandler<TAiEnv> = async (c, next) => {
   const raw = /^\/mcp\/([^/]+)$/.exec(c.req.path)?.[1] ?? bearer(c.req.header('Authorization'));
   const token = raw ? await findAiToken(c.env.DB, raw) : null;
   if (!token) {
+    // MCP-клиент по этой подсказке сам откроет страницу «Разрешить» (RFC 9728)
+    if (c.req.path.startsWith('/mcp'))
+      c.header(
+        'WWW-Authenticate',
+        `Bearer resource_metadata="${new URL(c.req.url).origin}/.well-known/oauth-protected-resource/mcp"`,
+      );
     return c.json(
       {
         error: 'unauthorized',
-        message: 'Ключ неверный или отключён. Создайте новый в CRM: Настройки, Нейросети.',
+        message: 'Нужен вход. Подключите нейросеть заново: в CRM раздел «Нейросети».',
       },
       HTTP_STATUS.UNAUTHORIZED,
     );

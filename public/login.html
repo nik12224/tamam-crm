@@ -59,7 +59,7 @@ lg.addEventListener('input',clear);pw.addEventListener('input',clear);
 const fail=text=>{err.textContent=text;lg.classList.add('bad');pw.classList.add('bad');pw.select()};
 f.addEventListener('submit',async e=>{e.preventDefault();const login=lg.value.trim();if(!login||!pw.value)return;go.disabled=true;go.textContent='Проверяю…';
   try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({login,password:pw.value})});
-    if(r.ok){location.replace('/'+location.hash);return}
+    if(r.ok){const n=new URLSearchParams(location.search).get('next')||'';location.replace(n.startsWith('/oauth/authorize?')?n:'/'+location.hash);return}
     const d=await r.json().catch(()=>({}));
     if(r.status===401)fail('Неверный логин или пароль.');
     else if(r.status===429){const min=Math.max(1,Math.ceil((Number(d.retryAfter)||0)*1000/MS_IN_MIN));fail('Слишком много попыток. Повторите через '+min+' мин.')}

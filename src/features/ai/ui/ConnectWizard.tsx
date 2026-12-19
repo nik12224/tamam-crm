@@ -13,6 +13,7 @@ import {
 } from '../instructions';
 import { ago } from '../format';
 import { useAiTokens, useCreateAiToken, type IAiTokenDto } from '../queries';
+import ClaudeConnect from './ClaudeConnect';
 import s from './Ai.module.scss';
 
 interface ICreated {
@@ -29,15 +30,20 @@ export default function ConnectWizard() {
   const [preset, setPreset] = useState<TPresetId>('helper');
   const [name, setName] = useState('');
   const [created, setCreated] = useState<ICreated | null>(null);
+  // Claude по ключу в ссылке: запасной способ для старых версий
+  const [legacy, setLegacy] = useState(false);
 
   const reset = () => {
     setKind(null);
     setCreated(null);
     setName('');
     setPreset('helper');
+    setLegacy(false);
   };
 
   if (created) return <Instructions created={created} kind={kind ?? 'other'} onDone={reset} />;
+  if (kind === 'claude' && !legacy)
+    return <ClaudeConnect onLegacy={() => setLegacy(true)} onDone={reset} />;
 
   const pick = (k: TAiKind) => {
     setKind(k);

@@ -52,6 +52,15 @@ const SCHEMA: readonly string[] = [
     at INTEGER NOT NULL, PRIMARY KEY (owner_id, notice_id))`,
   // 202612182200_data_versions.sql
   `CREATE TABLE IF NOT EXISTS data_versions (owner_id TEXT PRIMARY KEY, version INTEGER NOT NULL DEFAULT 0)`,
+  // 202612190900_oauth.sql
+  `CREATE TABLE IF NOT EXISTS oauth_clients (id TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', redirect_uris TEXT NOT NULL DEFAULT '[]', created INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS oauth_codes (code_hash TEXT PRIMARY KEY, client_id TEXT NOT NULL REFERENCES oauth_clients(id) ON DELETE CASCADE,
+    owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, redirect_uri TEXT NOT NULL, challenge TEXT NOT NULL, level TEXT NOT NULL,
+    expires INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0 CHECK (used IN (0,1)))`,
+  `CREATE INDEX IF NOT EXISTS idx_oauth_codes_expires ON oauth_codes(expires)`,
+  `CREATE TABLE IF NOT EXISTS oauth_refresh (token_hash TEXT PRIMARY KEY, ai_token_id TEXT NOT NULL UNIQUE REFERENCES ai_tokens(id) ON DELETE CASCADE,
+    client_id TEXT NOT NULL, owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, created INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_oauth_refresh_owner ON oauth_refresh(owner_id)`,
   // 202612182300_advice.sql
   `CREATE TABLE IF NOT EXISTS advice_helpers (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     name TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, created INTEGER NOT NULL, last_seen INTEGER,
