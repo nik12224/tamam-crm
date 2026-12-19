@@ -29,7 +29,7 @@ export const PRESETS: { id: TPresetId; title: string; text: string }[] = [
 ];
 
 export const KINDS: { id: TAiKind; title: string; hint: string }[] = [
-  { id: 'claude', title: 'Claude', hint: 'Подключение одной ссылкой' },
+  { id: 'claude', title: 'Claude', hint: 'Без ключей: вставить адрес и нажать «Разрешить»' },
   { id: 'chatgpt', title: 'ChatGPT', hint: 'Свой GPT с ключом' },
   { id: 'other', title: 'Другая нейросеть', hint: 'Готовый текст для вставки в чат' },
 ];
@@ -58,6 +58,8 @@ export function accessTitle(perms: readonly string[]): string {
 
 /** Ссылка для подключения одним действием (MCP): ключ внутри ссылки, поэтому её нельзя показывать другим. */
 export const mcpLink = (origin: string, token: string): string => `${origin}/mcp/${token}`;
+/** Адрес для Claude без ключа: вход по кнопке «Разрешить». */
+export const mcpAddress = (origin: string): string => `${origin}/mcp`;
 
 export const specLink = (origin: string): string => `${origin}/api/ai/openapi.json`;
 

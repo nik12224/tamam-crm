@@ -8,6 +8,7 @@
  * /api/v2/leads, /api/v2/sites   новый REST API (для React)
  * /api/leads, /api/sites   старый API для public/old.html
  * /api/ai/*, /mcp   доступ для нейросетей по токену (REST и MCP), /api/v2/ai   токены из CRM
+ * /oauth/*, /.well-known/*   подключение нейросети кнопкой «Разрешить» (OAuth 2.1 + PKCE)
  */
 import { Hono } from 'hono';
 import { readCookie } from './auth/session';
@@ -29,6 +30,7 @@ import { aiTokensV2 } from './routes/v2/aiTokens';
 import { changesV2 } from './routes/v2/changes';
 import { adviceV2 } from './routes/v2/advice';
 import { helperApi } from './routes/helper';
+import { oauthApi, oauthWellKnown } from './routes/oauth';
 import { sitesV2 } from './routes/v2/sites';
 import { HTTP_STATUS } from './config/http';
 import { LIMITS } from './config/limits';
@@ -113,6 +115,9 @@ app.use('/mcp/*', async (c, next) => {
   c.res.headers.set('Cache-Control', 'no-store');
 });
 app.route('/mcp', mcpApi);
+// Вход нейросети по кнопке «Разрешить» (OAuth для MCP): адреса открыты, страница «Разрешить» сама проверяет вход.
+app.route('/.well-known', oauthWellKnown);
+app.route('/oauth', oauthApi);
 // Помощник «Совета» на компьютере человека: вход по своему ключу, тоже до проверки сессии.
 app.route('/api/helper', helperApi);
 
