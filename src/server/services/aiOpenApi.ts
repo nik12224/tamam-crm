@@ -1,3 +1,4 @@
+import { SITE_KINDS } from '../domain/site';
 import { STAGES } from '../domain/stages';
 import { NEXT_TYPES } from '../domain/nextAction';
 
@@ -30,7 +31,7 @@ export function buildOpenApi(origin: string): object {
       title: 'Tamam CRM для нейросетей',
       version: '1.0.0',
       description:
-        'Лиды в CRM Tamam. Можно смотреть лидов, добавлять заметки и новых лидов, менять стадию. Удалять нельзя. Какие действия разрешены, зависит от ключа. Нейросеть ещё и наставник человека по продажам: стиль под уровень в /api/ai/profile (поле mentor), цифры для проверки в /api/ai/progress.',
+        'Лиды в CRM Tamam. Можно смотреть лидов, добавлять заметки и новых лидов, менять стадию, смотреть и пополнять раздел «Сайты и демо». Удалять нельзя. Какие действия разрешены, зависит от ключа. Нейросеть ещё и наставник человека по продажам: стиль под уровень в /api/ai/profile (поле mentor), цифры для проверки в /api/ai/progress.',
     },
     servers: [{ url: origin }],
     security: [{ bearer: [] }],
@@ -158,6 +159,37 @@ export function buildOpenApi(origin: string): object {
           parameters: [idParam],
           requestBody: json(next),
           responses: ok('Шаг поставлен'),
+        },
+      },
+      '/api/ai/sites': {
+        get: {
+          operationId: 'listSites',
+          summary:
+            'Раздел «Сайты и демо». Параметр q ищет по названию, адресу, городу и нише, leadId оставляет сайты одного лида',
+          parameters: [
+            { name: 'q', in: 'query', schema: { type: 'string' } },
+            { name: 'leadId', in: 'query', schema: { type: 'string' } },
+          ],
+          responses: ok('Сайты'),
+        },
+        post: {
+          operationId: 'addSite',
+          summary:
+            'Добавить сайт, демо или разбор. Если такой адрес уже есть, вернётся ошибка duplicate',
+          requestBody: json({
+            type: 'object',
+            required: ['title'],
+            properties: {
+              title: { type: 'string' },
+              kind: { type: 'string', enum: [...SITE_KINDS] },
+              url: { type: 'string', description: 'Начинается с https://' },
+              city: { type: 'string' },
+              niche: { type: 'string' },
+              note: { type: 'string' },
+              leadId: { type: 'string', description: 'Лид, для которого сделан сайт' },
+            },
+          }),
+          responses: { '201': { description: 'Сайт добавлен' } },
         },
       },
     },
