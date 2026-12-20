@@ -9,7 +9,7 @@ export type TAiPermission = (typeof AI_PERMISSIONS)[number];
 /** Простыми словами: показывается в интерфейсе и в ответе 403. */
 export const AI_PERMISSION_LABELS: Record<TAiPermission, string> = {
   read: 'смотреть лидов',
-  create: 'добавлять новых лидов',
+  create: 'добавлять новых лидов и сайты в «Сайты и демо»',
   note: 'писать заметки и предлагать следующий шаг',
   stage: 'менять стадию',
   next: 'самой ставить следующий шаг',
@@ -48,6 +48,8 @@ export const AI = {
   /** Где нейросеть нашла лида: ссылка или название источника. */
   SOURCE_MAX: 300,
   PHONE_DIGITS_MIN: 5,
+  /** Длина строки поиска по сайтам. */
+  SITE_QUERY_MAX: 100,
   /** Версии протокола MCP, которые умеем. */
   MCP_VERSIONS: ['2025-06-18', '2025-03-26', '2024-11-05'],
 } as const;

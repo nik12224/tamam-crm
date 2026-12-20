@@ -1,5 +1,5 @@
 /**
- * Действия нейросети над лидами. Одни и те же для REST (/api/ai) и MCP (/mcp):
+ * Действия нейросети над лидами и разделом «Сайты и демо». Одни и те же для REST (/api/ai) и MCP (/mcp):
  * права, проверки, пометка «(ИИ: Имя)» в истории и журнал живут здесь, а не в роутах.
  * Удаления нет. Все записи идут через те же правила, что и из интерфейса.
  */
@@ -17,13 +17,14 @@ import { AI, AI_PERMISSION_LABELS, type TAiPermission } from '../config/ai';
 import { HTTP_STATUS } from '../config/http';
 import { splitLinks, toLeadDto, type TLeadDto } from '../domain/leadDto';
 import { LIMITS } from '../config/limits';
+import { SITE_KIND_LABELS, type ISiteRecord, type TSiteKind } from '../domain/site';
 import { DB_STAGES, normalizeStage, STAGE_LABELS, type TStage } from '../domain/stages';
 import { HttpError, notFound } from '../lib/http';
 import { historyStamp, shortDate } from '../lib/time';
 import type { ILeadChange, IRepositories } from '../repositories/types';
 import { assertNoDuplicate } from './duplicates';
 import { createLead, patchLead, type IChangeContext } from './leadService';
-import type { TAiCreateInput, TAiEditInput, TAiNextInput } from '../validation/ai';
+import type { TAiCreateInput, TAiEditInput, TAiNextInput, TAiSiteInput } from '../validation/ai';
 
 export interface IAiContext {
   db: D1Database;
@@ -326,6 +327,98 @@ export async function updateFields(ctx: IAiContext, id: string, input: TAiEditIn
   await ctx.repos.leads.save([change]);
   await log(ctx, 'edit', id, diffs.join('; ') || 'Без изменений');
   return { lead: toAiLead(toLeadDto(change.record)) };
+}
+
+/** Сайт для нейросети: то же, что человек видит в «Сайты и демо». */
+export interface IAiSite {
+  id: string;
+  title: string;
+  kind: TSiteKind;
+  kindLabel: string;
+  url: string;
+  city: string;
+  niche: string;
+  note: string;
+  /** Лид, для которого сделан сайт, или null. */
+  leadId: string | null;
+  created: number;
+}
+
+export function toAiSite(s: ISiteRecord): IAiSite {
+  return {
+    id: s.id,
+    title: s.title,
+    kind: s.kind,
+    kindLabel: SITE_KIND_LABELS[s.kind],
+    url: s.url,
+    city: s.city,
+    niche: s.niche,
+    note: s.note,
+    leadId: s.leadId,
+    created: s.created,
+  };
+}
+
+/** Адрес для сравнения: без регистра, без протокола и без косой черты в конце. */
+const urlKey = (v: string): string =>
+  v
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/\/+$/, '');
+
+export async function listSites(
+  ctx: IAiContext,
+  q: { q?: string | undefined; leadId?: string | undefined },
+) {
+  need(ctx, 'read');
+  const needle = q.q?.toLowerCase();
+  const items = (await ctx.repos.sites.list())
+    .filter((s) => !q.leadId || s.leadId === q.leadId)
+    .filter(
+      (s) =>
+        !needle ||
+        [s.title, s.url, s.city, s.niche].some((field) => field.toLowerCase().includes(needle)),
+    )
+    .map(toAiSite);
+  return { items, total: items.length };
+}
+
+/** Добавляет сайт, демо или разбор. Повтор по адресу не создаёт: возвращает ошибку с найденным. */
+export async function addSite(ctx: IAiContext, input: TAiSiteInput) {
+  need(ctx, 'create');
+  if (input.leadId && !(await ctx.repos.leads.exists(input.leadId))) throw notFound();
+  const url = input.url ?? '';
+  if (url) {
+    const found = (await ctx.repos.sites.list()).find((s) => urlKey(s.url) === urlKey(url));
+    if (found) {
+      throw new HttpError(HTTP_STATUS.CONFLICT, 'duplicate', {
+        site: toAiSite(found),
+        message: `Такой адрес уже есть в «Сайты и демо»: «${found.title}» (id ${found.id}). Второй раз не добавляю.`,
+      });
+    }
+  }
+  const now = Date.now();
+  const site: ISiteRecord = {
+    id: crypto.randomUUID(),
+    leadId: input.leadId ?? null,
+    title: input.title,
+    kind: input.kind ?? 'demo',
+    url,
+    city: input.city ?? '',
+    niche: input.niche ?? '',
+    note: input.note ?? '',
+    created: now,
+    updated: now,
+  };
+  await ctx.repos.sites.upsert(site);
+  await log(
+    ctx,
+    'site',
+    site.leadId ?? '',
+    `Добавлен сайт «${site.title}» (${SITE_KIND_LABELS[site.kind]})`,
+  );
+  return { site: toAiSite(site) };
 }
 
 /** Профиль человека из мастера настройки: по нему нейросеть подбирает уровень советов. */

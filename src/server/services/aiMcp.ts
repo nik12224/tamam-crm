@@ -5,18 +5,27 @@
 import { z } from 'zod';
 import { AI, type TAiPermission } from '../config/ai';
 import { MENTOR_INSTRUCTIONS, MENTOR_PROMPTS } from '../domain/mentor';
+import { SITE_KINDS } from '../domain/site';
 import { STAGES } from '../domain/stages';
 import { LIMITS } from '../config/limits';
 import { HttpError } from '../lib/http';
-import { aiCreateSchema, aiEditSchema, aiNextSchema } from '../validation/ai';
+import {
+  aiCreateSchema,
+  aiEditSchema,
+  aiNextSchema,
+  aiSiteCreateSchema,
+  aiSiteListQuery,
+} from '../validation/ai';
 import { text } from '../validation/common';
 import {
   addNote,
+  addSite,
   changeStage,
   createLeadAi,
   getLead,
   getProfile,
   listLeads,
+  listSites,
   setNext,
   suggestNext,
   updateFields,
@@ -36,6 +45,7 @@ const INSTRUCTIONS = [
   '5. Поиск клиентов: ищите настоящие компании в открытых источниках (карты, 2ГИС, сайты, соцсети). Не выдумывайте телефоны и ссылки: нет данных, оставьте поле пустым. Перед созданием проверьте list_leads по названию или телефону, чтобы не плодить дубли. Каждого найденного создавайте через create_lead и обязательно заполняйте source (откуда взяли). Не больше, чем попросил человек. Он проверит их в CRM.',
   '6. Пишите по-русски, коротко, без длинных тире.',
   ...MENTOR_INSTRUCTIONS,
+  '9. Сайты и демо: готовый сайт, демо или разбор добавляйте через add_site, а не в ссылки лида. Если он сделан для лида, передайте leadId: сайт появится и в карточке лида. Сначала проверьте list_sites, чтобы не добавить повтор.',
 ].join('\n');
 const RPC_CODE = { PARSE: -32700, INVALID: -32600, METHOD: -32601, PARAMS: -32602 } as const;
 
@@ -115,6 +125,17 @@ const TOOLS: ITool[] = [
     run: (ctx) => getProgress(ctx),
   },
   {
+    name: 'list_sites',
+    description:
+      'Показать раздел «Сайты и демо»: сайты, демо и разборы человека. Параметр q ищет по названию, адресу, городу и нише. Параметр leadId оставляет сайты одного лида.',
+    permission: 'read',
+    schema: {
+      type: 'object',
+      properties: { q: str('Что искать'), leadId: str('Номер лида (поле id из списка лидов)') },
+    },
+    run: (ctx, a) => listSites(ctx, aiSiteListQuery.strict().parse(a)),
+  },
+  {
     name: 'create_lead',
     description:
       'Добавить нового лида. Если такой телефон уже есть, вернётся ошибка: не создавайте дубликат, а откройте существующего лида.',
@@ -140,6 +161,31 @@ const TOOLS: ITool[] = [
       },
     },
     run: (ctx, a) => createLeadAi(ctx, aiCreateSchema.parse(a)),
+  },
+  {
+    name: 'add_site',
+    description:
+      'Добавить сайт, демо или разбор в раздел «Сайты и демо». Если он сделан для лида, передайте leadId: сайт появится и в карточке лида. Если такой адрес уже есть, вернётся ошибка: второй раз не добавляйте.',
+    permission: 'create',
+    schema: {
+      type: 'object',
+      required: ['title'],
+      properties: {
+        title: str('Название, как его увидит человек в списке'),
+        kind: {
+          type: 'string',
+          enum: [...SITE_KINDS],
+          description:
+            'Тип: demo (демо для лида, по умолчанию), razbor (разбор), client (сайт клиента), mine (свой сайт)',
+        },
+        url: str('Адрес, начинается с https://'),
+        city: str('Город'),
+        niche: str('Ниша'),
+        note: str('Заметка: что это и для чего'),
+        leadId: str('Номер лида (поле id из списка лидов), если сайт сделан для него'),
+      },
+    },
+    run: (ctx, a) => addSite(ctx, aiSiteCreateSchema.parse(a)),
   },
   {
     name: 'add_note',

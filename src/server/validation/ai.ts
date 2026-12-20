@@ -3,8 +3,9 @@ import { AI, AI_KINDS, AI_PERMISSIONS } from '../config/ai';
 import { LIMITS } from '../config/limits';
 import { NEXT_OWNERS, NEXT_TYPES } from '../domain/nextAction';
 import { STAGES } from '../domain/stages';
-import { hhmm, isoDate, text } from './common';
+import { hhmm, idSchema, isoDate, text } from './common';
 import { leadCreateSchema, link } from './lead';
+import { siteCreateSchema } from './site';
 
 /** Создать токен: название, какая нейросеть, что ей разрешено. */
 export const aiTokenCreateSchema = z
@@ -84,6 +85,15 @@ export const aiListQuery = z.object({
   q: z.string().trim().max(100).optional(),
   stage: z.enum(STAGES).optional(),
   limit: z.coerce.number().int().min(1).max(AI.LIST_MAX).optional(),
+});
+
+/** Сайт, демо или разбор в «Сайты и демо»: те же правила, что и из интерфейса. */
+export const aiSiteCreateSchema = siteCreateSchema;
+export type TAiSiteInput = z.infer<typeof aiSiteCreateSchema>;
+
+export const aiSiteListQuery = z.object({
+  q: z.string().trim().max(AI.SITE_QUERY_MAX).optional(),
+  leadId: idSchema.optional(),
 });
 
 export type TAiNextInput = z.infer<typeof aiNextSchema>;

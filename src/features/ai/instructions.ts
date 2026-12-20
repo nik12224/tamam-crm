@@ -19,7 +19,7 @@ export const PRESETS: { id: TPresetId; title: string; text: string }[] = [
   {
     id: 'helper',
     title: 'Помощник (рекомендую)',
-    text: 'Читает лидов, добавляет новых, пишет заметки, меняет стадию, дополняет данные: номера, ссылки, боли. Следующий шаг только предлагает, решаете вы.',
+    text: 'Читает лидов, добавляет новых лидов и сайты в «Сайты и демо», пишет заметки, меняет стадию, дополняет данные: номера, ссылки, боли. Следующий шаг только предлагает, решаете вы.',
   },
   {
     id: 'full',
@@ -38,7 +38,7 @@ export const kindTitle = (k: string): string => KINDS.find((x) => x.id === k)?.t
 
 export const PERMISSION_WORDS: Record<TAiPermission, string> = {
   read: 'смотрит лидов',
-  create: 'добавляет лидов',
+  create: 'добавляет лидов и сайты',
   note: 'пишет заметки',
   stage: 'меняет стадию',
   next: 'ставит шаг сама',
@@ -64,9 +64,9 @@ export const mcpAddress = (origin: string): string => `${origin}/mcp`;
 export const specLink = (origin: string): string => `${origin}/api/ai/openapi.json`;
 
 const LINES: Record<TAiPermission, string> = {
-  read: 'Смотреть лидов: GET /api/ai/leads?q=текст (поиск по имени, телефону, городу, нише) и GET /api/ai/leads/{id}.',
+  read: 'Смотреть лидов: GET /api/ai/leads?q=текст (поиск по имени, телефону, городу, нише) и GET /api/ai/leads/{id}. Смотреть раздел «Сайты и демо»: GET /api/ai/sites.',
   create:
-    'Добавлять лида: POST /api/ai/leads с полями name, phone, city, niche. Сначала ищи по телефону: если лид уже есть, новый не создавай.',
+    'Добавлять лида: POST /api/ai/leads с полями name, phone, city, niche. Сначала ищи по телефону: если лид уже есть, новый не создавай. Добавлять сайт или демо: POST /api/ai/sites с полями title, kind (demo, razbor, client, mine), url, city, niche, leadId.',
   note: 'Писать заметку: POST /api/ai/leads/{id}/notes с полем text. Предлагать шаг: POST /api/ai/leads/{id}/suggest-next-step с полями text и date (ГГГГ-ММ-ДД).',
   stage:
     'Менять стадию: POST /api/ai/leads/{id}/stage с полем stage (new, wrote, replied, diag, offer, paid, pause, lost).',

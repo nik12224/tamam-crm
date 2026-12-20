@@ -8,11 +8,13 @@ import type { TAiEnv } from '../env';
 import { notFound } from '../lib/http';
 import {
   addNote,
+  addSite,
   changeStage,
   createLeadAi,
   getLead,
   getProfile,
   listLeads,
+  listSites,
   setNext,
   suggestNext,
   updateFields,
@@ -25,6 +27,8 @@ import {
   aiListQuery,
   aiNextSchema,
   aiNoteSchema,
+  aiSiteCreateSchema,
+  aiSiteListQuery,
   aiStageSchema,
 } from '../validation/ai';
 import { idSchema, parseBody, parseValue } from '../validation/common';
@@ -74,6 +78,14 @@ export const aiApi = new Hono<TAiEnv>()
 
   .post('/leads/:id/next-step', async (c) =>
     c.json(await setNext(c.var.ai, idOf(c.req.param('id')), await parseBody(c, aiNextSchema))),
+  )
+
+  .get('/sites', async (c) =>
+    c.json(await listSites(c.var.ai, parseValue(aiSiteListQuery, c.req.query()))),
+  )
+
+  .post('/sites', async (c) =>
+    c.json(await addSite(c.var.ai, await parseBody(c, aiSiteCreateSchema)), HTTP_STATUS.CREATED),
   )
 
   .all('*', () => {
