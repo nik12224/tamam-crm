@@ -97,6 +97,16 @@ describe('права и журнал', () => {
     await expect(createLeadAi(ctx, { name: 'Н' })).rejects.toMatchObject({ code: 'no_permission' });
   });
 
+  it('перевод в «Связались» нейросетью засчитывается касанием, один раз за перевод', async () => {
+    const ctx = await context(AI_PRESETS.helper);
+    await changeStage(ctx, 'l1', 'replied');
+    expect(await ctx.repos.touches.since(0)).toHaveLength(0);
+    await changeStage(ctx, 'l1', 'wrote');
+    expect((await ctx.repos.touches.since(0)).map((x) => x.leadId)).toEqual(['l1']);
+    await changeStage(ctx, 'l1', 'wrote');
+    expect(await ctx.repos.touches.since(0)).toHaveLength(1);
+  });
+
   it('чужих лидов не видно и не тронуть', async () => {
     const ctx = await context(AI_PRESETS.full);
     await expect(getLead(ctx, 'x1')).rejects.toMatchObject({ code: 'not_found' });

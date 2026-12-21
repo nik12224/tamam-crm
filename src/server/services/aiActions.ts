@@ -19,6 +19,7 @@ import { splitLinks, toLeadDto, type TLeadDto } from '../domain/leadDto';
 import { LIMITS } from '../config/limits';
 import { SITE_KIND_LABELS, type ISiteRecord, type TSiteKind } from '../domain/site';
 import { DB_STAGES, normalizeStage, STAGE_LABELS, type TStage } from '../domain/stages';
+import { touchedLeadIds } from './touches';
 import { HttpError, notFound } from '../lib/http';
 import { historyStamp, shortDate } from '../lib/time';
 import type { ILeadChange, IRepositories } from '../repositories/types';
@@ -171,8 +172,11 @@ export async function changeStage(ctx: IAiContext, id: string, stage: TStage) {
   need(ctx, 'stage');
   const current = await load(ctx, id);
   const before = normalizeStage(current.stage);
-  const change = marked(patchLead(current, { stage }, changeCtx(ctx)), ctx);
+  const cx = changeCtx(ctx);
+  const change = marked(patchLead(current, { stage }, cx), ctx);
   await ctx.repos.leads.save([change]);
+  // перевод в «Связались» нейросетью тоже касание, как из интерфейса
+  await ctx.repos.touches.add(touchedLeadIds([{ before: current, after: change.record }]), cx.now);
   await log(ctx, 'stage', id, `Стадия: ${STAGE_LABELS[before]} → ${STAGE_LABELS[stage]}`);
   return { lead: toAiLead(toLeadDto(change.record)) };
 }
