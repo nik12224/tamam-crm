@@ -4,6 +4,7 @@ import {
   agoLabel,
   dueKey,
   dueLabel,
+  dueShort,
   initials,
   isOpen,
   silentDays,
@@ -61,6 +62,22 @@ describe('dueLabel', () => {
     );
   });
   it('нет шага', () => expect(dueLabel(lead({}), NOW)).toBe('нет шага'));
+});
+
+describe('dueShort', () => {
+  it('просрочку пишет коротко, без слова «просрочено»', () => {
+    expect(dueShort(lead({ nextDate: '2026-12-13' }), NOW)).toBe('2 дн');
+    expect(dueShort(lead({ nextDate: '2026-12-15', nextTime: '09:00' }), NOW)).toBe('5 ч');
+    expect(dueShort(lead({ nextDate: '2026-12-15', nextTime: '14:00' }), NOW)).toBe('5 мин');
+  });
+  it('на сегодня только время, без времени пусто', () => {
+    expect(dueShort(lead({ nextDate: '2026-12-15', nextTime: '18:00' }), NOW)).toBe('18:00');
+    expect(dueShort(lead({ nextDate: '2026-12-15' }), NOW)).toBe('');
+  });
+  it('позже и без шага как в обычной подписи', () => {
+    expect(dueShort(lead({ nextDate: '2026-12-16', nextTime: '10:00' }), NOW)).toBe('завтра 10:00');
+    expect(dueShort(lead({}), NOW)).toBe('нет шага');
+  });
 });
 
 describe('сортировка и состояния', () => {

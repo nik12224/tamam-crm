@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import type { TLeadDto } from '../../../shared/api/types';
+import type { TLeadDto, TNextType } from '../../../shared/api/types';
+import { MOBILE_MAX_WIDTH } from '../../../shared/config/ui';
+import { useMediaQuery } from '../../../shared/lib/useMediaQuery';
 import Button, { ui } from '../../../shared/ui/Button';
 import Icon from '../../../shared/ui/Icon';
 import { useCompleteStep } from '../queries';
@@ -10,6 +12,15 @@ import { stepLabel } from './stepMeta';
 import s from './CompleteForm.module.scss';
 
 const QUICK_RESULTS = ['Не дозвонился', 'Попросил КП', 'Думает'];
+/** Телефон: итог выбирают лентой, первым стоит обычный итог для этого типа шага. */
+const USUAL_RESULT: Record<TNextType, string> = {
+  message: 'Написал',
+  demo: 'Отправил демо',
+  call: 'Созвонились',
+  followup: 'Напомнил',
+  meeting: 'Встретились',
+};
+const PHONE_RESULTS = ['Ответил', ...QUICK_RESULTS];
 
 /**
  * «✓ Готово»: короткий итог в историю, затем новый шаг, пауза или отказ.
@@ -25,7 +36,12 @@ export default function CompleteForm({
   onDone: () => void;
 }) {
   const complete = useCompleteStep();
-  const [result, setResult] = useState(defaultResult);
+  const phone = useMediaQuery(`(max-width: ${MOBILE_MAX_WIDTH}px)`);
+  const usual = defaultResult || USUAL_RESULT[lead.nextActionType];
+  // на телефоне итог уже выбран, чтобы дело закрывалось без клавиатуры
+  const [result, setResult] = useState(() => (phone ? usual : defaultResult));
+  const [own, setOwn] = useState(false);
+  const picks = [usual, ...PHONE_RESULTS.filter((r) => r !== usual)];
   // после моего шага обычно ждём клиента, после ответа клиента ход мой
   const [draft, setDraft] = useState<IStepDraft>(() =>
     lead.nextActionOwner === 'me'
@@ -74,23 +90,75 @@ export default function CompleteForm({
           {stepLabel(lead)}: {lead.name}
         </span>
       </h3>
-      <input
-        className={ui.Button__input}
-        autoFocus
-        maxLength={500}
-        placeholder="Итог: что получилось"
-        aria-label="Итог шага"
-        aria-invalid={!!error && !result.trim()}
-        value={result}
-        onChange={(e) => setResult(e.target.value)}
-      />
-      <div className={s.CompleteForm__chips}>
-        {QUICK_RESULTS.map((q) => (
-          <button key={q} type="button" className={ui.Button__chip} onClick={() => setResult(q)}>
-            {q}
-          </button>
-        ))}
-      </div>
+      {phone ? (
+        <>
+          <div className={s.CompleteForm__label}>Что в итоге</div>
+          <div className={s.CompleteForm__chips} role="group" aria-label="Быстрый итог">
+            {picks.map((q) => (
+              <button
+                key={q}
+                type="button"
+                className={ui.Button__chip}
+                aria-pressed={!own && result === q}
+                onClick={() => {
+                  setOwn(false);
+                  setResult(q);
+                }}
+              >
+                {q}
+              </button>
+            ))}
+            <button
+              type="button"
+              className={ui.Button__chip}
+              aria-pressed={own}
+              onClick={() => {
+                setOwn(true);
+                setResult('');
+              }}
+            >
+              Свой текст
+            </button>
+          </div>
+          {own && (
+            <input
+              className={ui.Button__input}
+              autoFocus
+              maxLength={500}
+              placeholder="Итог: что получилось"
+              aria-label="Итог шага"
+              aria-invalid={!!error && !result.trim()}
+              value={result}
+              onChange={(e) => setResult(e.target.value)}
+            />
+          )}
+        </>
+      ) : (
+        <>
+          <input
+            className={ui.Button__input}
+            autoFocus
+            maxLength={500}
+            placeholder="Итог: что получилось"
+            aria-label="Итог шага"
+            aria-invalid={!!error && !result.trim()}
+            value={result}
+            onChange={(e) => setResult(e.target.value)}
+          />
+          <div className={s.CompleteForm__chips}>
+            {QUICK_RESULTS.map((q) => (
+              <button
+                key={q}
+                type="button"
+                className={ui.Button__chip}
+                onClick={() => setResult(q)}
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
 
       <div className={s.CompleteForm__label}>Следующий шаг</div>
       {noNext ? (
@@ -98,7 +166,7 @@ export default function CompleteForm({
           Шаг останется пустым: лид появится в «Сегодня» среди тех, у кого нет шага.
         </p>
       ) : (
-        <StepEditor value={draft} onChange={setDraft} />
+        <StepEditor value={draft} onChange={setDraft} compact={phone} />
       )}
       <button type="button" className={s.CompleteForm__link} onClick={() => setNoNext((v) => !v)}>
         {noNext ? 'Назначить следующий шаг' : 'Без следующего шага'}

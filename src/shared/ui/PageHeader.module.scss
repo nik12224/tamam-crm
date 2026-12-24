@@ -9,7 +9,7 @@
     align-items: center;
     gap: $sp-4;
     min-height: 64px;
-    margin: 0 (-$sp-4) $sp-6;
+    margin: 0 (-$sp-4) calc(#{$sp-6} + var(--ph-keep, 0px));
     padding: $sp-3 $sp-3 $sp-3 $sp-6;
     border-radius: $r-5;
     border: 1px solid var(--line);
@@ -74,55 +74,104 @@
     align-items: center;
     gap: $sp-2;
   }
+  &__find,
+  &__close {
+    display: none;
+  }
   @media (max-width: 760px) {
-    // телефон: заголовок, ниже действия, ниже поиск. При прокрутке шапка липнет и сжимается
-    // до одной строки: короткий заголовок и поиск, действия прячутся
+    // телефон: шапка в одну строку (заголовок, лупа, кнопки экрана, колокольчик) и липнет к верху.
+    // Широкие кнопки экрана (как на «Воронке») сами уходят на вторую строку
     &__top {
       top: calc(#{$sp-2} + env(safe-area-inset-top));
       flex-wrap: wrap;
-      gap: $sp-2;
-      margin: 0 (-$sp-2) $sp-4;
-      padding: $sp-3 $sp-3 $sp-3 $sp-4;
+      gap: $sp-1 $sp-2;
+      min-height: 56px;
+      margin: 0 (-$sp-2) calc(#{$sp-3} + var(--ph-keep, 0px));
+      padding: $sp-1 $sp-2 $sp-1 $sp-4;
+      // стекло рисует сам браузер: размытие идёт вместе с прокруткой, без скрипта
+      border-color: var(--lg-fline);
+      background: var(--lg-sheet);
+      -webkit-backdrop-filter: blur(18px) saturate(1.7);
+      backdrop-filter: blur(18px) saturate(1.7);
+      box-shadow:
+        var(--lg-drop),
+        inset 0 1px 0 var(--lg-rim);
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      &__top {
+        background: var(--card);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+      }
     }
     &__title {
-      flex: 1 1 100%;
+      flex: 1 1 0;
+      min-width: 96px;
+    }
+    // шапка и так низкая: при прокрутке заголовок не уменьшаем, подпись не прячем
+    &__title h1,
+    &__scrolled h1 {
+      overflow: hidden;
+      font-size: $fs-2xl;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    &__sub,
+    &__scrolled &__sub {
+      display: block;
+      overflow: hidden;
+      margin-top: 0;
+      font-size: $fs-xs;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     &__spacer {
       display: none;
     }
+    &__find {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: $h-touch;
+      height: $h-touch;
+      border-radius: $r-pill;
+      color: var(--teal-strong);
+    }
+    &__find:active {
+      background: var(--hover);
+    }
     &__actions {
-      flex: 1 1 100%;
-      order: 2;
-      justify-content: space-between;
-      // колокольчик всегда справа, даже если других кнопок на экране нет
-      > :last-child {
-        margin-left: auto;
-      }
+      flex: 0 1 auto;
+      max-width: 100%;
+      margin-left: auto;
+      gap: $sp-1;
+    }
+    // поиск открыт: поле занимает всю строку на месте заголовка и кнопок
+    &__top[data-finding] &__title,
+    &__top[data-finding] &__actions {
+      display: none;
     }
     &__search {
       flex: 1 1 100%;
-      order: 3;
       min-width: 0;
+      height: $h-touch;
+      padding-right: $sp-1;
       kbd {
         display: none;
       }
     }
-    &__scrolled {
-      flex-wrap: nowrap;
-      align-items: center;
-      min-height: 0;
-      padding: $sp-2 $sp-3 $sp-2 $sp-4;
+    // шрифт от 16 px: иначе Safari на iPhone сам увеличивает страницу при нажатии на поле
+    &__search input {
+      font-size: $fs-lg;
     }
-    &__scrolled &__title {
+    &__close {
+      display: grid;
+      place-items: center;
       flex: none;
-    }
-    &__scrolled &__actions {
-      display: none;
-    }
-    &__scrolled &__search {
-      flex: 1 1 0;
-      order: 0;
-      height: $tile-sm;
+      width: $h-sm;
+      height: $h-sm;
+      border-radius: $r-pill;
+      color: var(--muted);
     }
   }
 }

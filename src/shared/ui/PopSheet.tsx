@@ -9,8 +9,11 @@ import s from './PopSheet.module.scss';
 interface IPopSheetProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  /** Кнопка, которая открывает окно. Одним элементом, ему передаются обработчики. */
-  trigger: ReactElement;
+  /**
+   * Кнопка, которая открывает окно. Одним элементом, ему передаются обработчики.
+   * Без кнопки окно открывают сами через open (на телефоне: лист после свайпа).
+   */
+  trigger?: ReactElement;
   /** Название для экранных читалок и заголовок листа на телефоне. */
   title: string;
   /** Не показывать заголовок на листе (если в содержимом свой). */
@@ -50,7 +53,7 @@ export default function PopSheet({
   if (!phone) {
     return (
       <Popover.Root {...state}>
-        <Popover.Trigger asChild>{trigger}</Popover.Trigger>
+        {trigger ? <Popover.Trigger asChild>{trigger}</Popover.Trigger> : <Popover.Anchor />}
         <Popover.Portal>
           <Popover.Content
             className={className}
@@ -70,7 +73,7 @@ export default function PopSheet({
 
   return (
     <Dialog.Root {...state}>
-      <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
+      {trigger && <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>}
       <Dialog.Portal>
         <Dialog.Overlay className={s.PopSheet__overlay} onClick={stop} />
         <Dialog.Content

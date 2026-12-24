@@ -57,7 +57,7 @@ test('ссылки лида показываются чипами с подпи�
   expect(bad.status()).toBe(422);
 });
 
-test('«Готово» пишет итог в историю и задаёт следующий шаг', async ({ page }) => {
+test('«Готово» пишет итог в историю и задаёт следующий шаг', async ({ page, isMobile }) => {
   const id = await createLead(page, {
     name: 'Тест Готово',
     stage: 'new',
@@ -70,6 +70,8 @@ test('«Готово» пишет итог в историю и задаёт с�
     .getByRole('button', { name: /Готово/ })
     .first()
     .click();
+  // на телефоне итог выбирают лентой, поле для своего текста открывается отдельно
+  if (isMobile) await page.getByRole('button', { name: 'Свой текст' }).click();
   await page.getByLabel('Итог шага').fill('Отправил первое сообщение');
   await page.getByRole('button', { name: 'Сохранить шаг' }).click();
   await expect

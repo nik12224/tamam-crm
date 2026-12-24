@@ -19,7 +19,7 @@ import SoundPrompt from '../../features/notifications/ui/SoundPrompt';
 import { useTheme, type TThemeMode } from '../../features/theme/useTheme';
 import Icon from '../../shared/ui/Icon';
 import ToastHost from '../../shared/ui/ToastHost';
-import { requestGlassSnapshot, useGlass } from '../../shared/ui/glass';
+import { requestGlassSnapshot } from '../../shared/ui/glass';
 import s from './AppShell.module.scss';
 import { EXTRA_NAV, NAV, TABS } from './nav';
 
@@ -56,7 +56,6 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const { mode, setMode } = useTheme();
   const { data: leads = [] } = useLeads();
   const counts = leadCounters(leads);
-  const tabRef = useGlass<HTMLElement>({ type: 'pill', blur: 2 });
   const { pathname } = useLocation();
   const { openNew } = useNewLead();
   const settings = useSettings();
@@ -190,7 +189,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         {children}
       </main>
 
-      <nav ref={tabRef} className={s.AppShell__tabbar} data-glass-skip aria-label="Разделы">
+      <nav className={s.AppShell__tabbar} data-glass-skip aria-label="Разделы">
         {TABS.slice(0, 2).map((t) => (
           <TabLink key={t.to} item={t} count={badge(t.badge)} />
         ))}

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { addDaysIso, todayIso } from '../../../shared/lib/date';
 import { ui } from '../../../shared/ui/Button';
 import Icon from '../../../shared/ui/Icon';
@@ -17,11 +18,16 @@ export default function StepEditor({
   value,
   onChange,
   withTime = true,
+  compact = false,
 }: {
   value: IStepDraft;
   onChange: (v: IStepDraft) => void;
   withTime?: boolean;
+  /** Лист «Готово» на телефоне: поле текста и время спрятаны за ссылкой, чтобы лист был низким. */
+  compact?: boolean;
 }) {
+  const [more, setMore] = useState(false);
+  const details = !compact || more || !!value.time;
   const set = <K extends keyof IStepDraft>(k: K, v: IStepDraft[K]) =>
     onChange({ ...value, [k]: v });
   const waiting = value.owner === 'client';
@@ -75,16 +81,23 @@ export default function StepEditor({
               </button>
             ))}
           </div>
-          <input
-            className={ui.Button__input}
-            maxLength={TEXT_MAX}
-            placeholder="Чего ждём от клиента"
-            aria-label="Чего ждём"
-            value={value.text}
-            onChange={(e) => set('text', e.target.value)}
-          />
+          {details && (
+            <input
+              className={ui.Button__input}
+              maxLength={TEXT_MAX}
+              placeholder="Чего ждём от клиента"
+              aria-label="Чего ждём"
+              value={value.text}
+              onChange={(e) => set('text', e.target.value)}
+            />
+          )}
           <div className={s.StepEditor__hint}>Напомнить мне, если не ответит</div>
           <DateChips date={value.date} onChange={(d) => set('date', d)} skipToday />
+          {!details && (
+            <button type="button" className={s.StepEditor__more} onClick={() => setMore(true)}>
+              Уточнить, чего ждём
+            </button>
+          )}
         </>
       ) : (
         <>
@@ -102,16 +115,23 @@ export default function StepEditor({
               </button>
             ))}
           </div>
-          <input
-            className={ui.Button__input}
-            maxLength={TEXT_MAX}
-            placeholder="Что нужно сделать"
-            aria-label="Суть действия"
-            value={value.text}
-            onChange={(e) => set('text', e.target.value)}
-          />
+          {details && (
+            <input
+              className={ui.Button__input}
+              maxLength={TEXT_MAX}
+              placeholder="Что нужно сделать"
+              aria-label="Суть действия"
+              value={value.text}
+              onChange={(e) => set('text', e.target.value)}
+            />
+          )}
           <DateChips date={value.date} onChange={(d) => set('date', d)} />
-          {withTime && (
+          {!details && (
+            <button type="button" className={s.StepEditor__more} onClick={() => setMore(true)}>
+              Текст и время
+            </button>
+          )}
+          {withTime && details && (
             <label className={s.StepEditor__time}>
               Время
               <input

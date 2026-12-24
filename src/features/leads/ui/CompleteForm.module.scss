@@ -46,4 +46,38 @@
     gap: $sp-2;
     margin-top: $sp-0;
   }
+  @media (max-width: 760px) {
+    &__form {
+      gap: $sp-2;
+    }
+    &__label {
+      margin-top: 0;
+      font-size: $fs-xs;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    &__chips {
+      // телефон: одна лента вместо нескольких строк, лишнее листается вбок
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+      // правый край тает: видно, что лента продолжается; запас справа, чтобы последний чип не таял
+      padding-right: $sp-6;
+      -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - #{$sp-6}), transparent);
+      mask-image: linear-gradient(90deg, #000 calc(100% - #{$sp-6}), transparent);
+      &::-webkit-scrollbar {
+        display: none;
+      }
+      > * {
+        flex: none;
+        white-space: nowrap;
+      }
+    }
+    &__row {
+      margin-top: $sp-1;
+    }
+  }
 }
