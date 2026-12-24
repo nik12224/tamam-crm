@@ -20,10 +20,23 @@
     flex-wrap: wrap;
     gap: $sp-2;
   }
+  // Подпись блока: номер с названием и рядом серым, что это за блок
   &__label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: $sp-0 $sp-2;
+    margin-top: $sp-2;
     font-size: $fs-sm;
     color: var(--muted);
-    margin-top: $sp-1;
+    b {
+      font-size: $fs-md;
+      font-weight: 700;
+      color: var(--text);
+    }
+  }
+  &__label:first-of-type {
+    margin-top: 0;
   }
   &__muted {
     color: var(--muted);
@@ -50,12 +63,12 @@
     &__form {
       gap: $sp-2;
     }
+    // на телефоне лист низкий: только название блока, пояснение прячем
     &__label {
-      margin-top: 0;
-      font-size: $fs-xs;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+      margin-top: $sp-1;
+      span {
+        display: none;
+      }
     }
     &__chips {
       // телефон: одна лента вместо нескольких строк, лишнее листается вбок
