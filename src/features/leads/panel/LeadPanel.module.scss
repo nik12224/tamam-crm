@@ -524,14 +524,46 @@
     &__stages {
       padding: $sp-1 $sp-4 $sp-2;
     }
-    // Контакты: номер строкой, под ним кнопки в сетке по две
+    // Стадия одной кнопкой: вся лента стадий на узком экране не помещалась
+    &__stagePick {
+      padding: 0 $sp-4 $sp-2;
+    }
+    &__stageBtn {
+      display: inline-flex;
+      align-items: center;
+      gap: $sp-2;
+      min-height: $h-touch;
+      padding: 0 $sp-3 0 $sp-4;
+      border-radius: $r-pill;
+      font-weight: 600;
+      color: var(--teal-strong);
+      background: var(--teal-bg);
+    }
+    &__stageBtn i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    &__stageBtn:active {
+      filter: brightness(0.96);
+    }
+    &__popItem {
+      min-height: $h-touch;
+      font-weight: 500;
+    }
+    &__popItem[aria-current] {
+      font-weight: 700;
+      color: var(--teal-strong);
+    }
+    &__popItem svg {
+      margin-left: auto;
+    }
+    // Контакты: номер и рядом остальные способы связи. WhatsApp и звонок закреплены внизу
     &__contacts {
-      display: grid;
-      grid-template-columns: 1fr 1fr auto;
       padding: 0 $sp-4 $sp-3;
     }
     &__contacts > strong {
-      grid-column: 1 / -1;
+      flex: 1 1 auto;
     }
     &__scroll {
       padding: 0 $sp-4 calc(#{$sp-8} + env(safe-area-inset-bottom));
@@ -543,7 +575,7 @@
     &__stepWide {
       grid-column: 1 / -1;
     }
-    // «Готово» закреплено внизу карточки, чтобы не пропадало при прокрутке истории
+    // WhatsApp, «Позвонить» и «Готово» закреплены внизу карточки и не пропадают при прокрутке
     &__doneInline {
       display: none;
     }
@@ -552,15 +584,20 @@
       // полоса прилипает к нижнему краю окна, а не к краю внутри нижнего отступа прокрутки
       bottom: calc(-1 * (#{$sp-8} + env(safe-area-inset-bottom)));
       z-index: 2;
-      display: block;
+      display: flex;
+      gap: $sp-2;
       margin: $sp-4 (-$sp-4) calc(-1 * (#{$sp-8} + env(safe-area-inset-bottom)));
       padding: $sp-3 $sp-4 calc(#{$sp-3} + env(safe-area-inset-bottom));
       border-top: 1px solid var(--line);
       background: color-mix(in srgb, var(--bg) 94%, transparent);
       backdrop-filter: blur(12px);
     }
+    // кнопки делят ширину по тексту: три помещаются и на экране 360 px
     &__pinned > * {
-      width: 100%;
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: $h-touch;
+      padding: 0 $sp-2;
     }
     &__field {
       grid-template-columns: 1fr;

@@ -153,31 +153,37 @@
     }
   }
   @media (max-width: 760px) {
-    // телефон: плитки 2 на 2, в каждой число и подпись в одну строку, плитка низкая
+    // телефон: четыре счётчика в одну строку, число и под ним короткая подпись
     &__stats {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: $sp-2;
-      margin-bottom: $sp-4;
+      margin-bottom: $sp-3;
     }
     &__stat {
-      display: flex;
-      align-items: center;
-      gap: $sp-3;
-      min-height: $h-touch;
-      padding: $sp-2 $sp-4;
+      min-width: 0;
+      padding: $sp-2 $sp-0;
       border-radius: $r-3;
+      text-align: center;
     }
     &__stat b {
-      flex: none;
-      min-width: $sp-5;
-      font-size: $fs-2xl;
+      font-size: $fs-xl;
     }
     &__stat span {
-      min-width: 0;
+      display: block;
       overflow: hidden;
-      font-size: $fs-sm;
+      font-size: 11px; // мельче шкалы: иначе «Просрочено» и «Ждём ответа» не входят в четверть экрана
+      letter-spacing: -0.01em;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+    &__group {
+      margin-bottom: $sp-4;
+    }
+    &__gh {
+      font-size: $fs-sm;
+    }
+    // строки на телефоне сами рисуют подложку под свайп, скругление держит карточка
+    &__card {
+      border-radius: $r-4;
     }
   }
 }

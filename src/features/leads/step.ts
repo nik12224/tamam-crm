@@ -50,6 +50,19 @@ export function dueLabel(l: TLeadDto, now = new Date()): string {
 }
 
 /** Ключ для сортировки по сроку: без срока в конец. */
+/** Срок для узкой строки на телефоне: «3 дн», «5 ч», «15:00»; на сегодня без времени пусто. */
+export function dueShort(l: TLeadDto, now = new Date()): string {
+  const state = stepState(l, now);
+  if (state === 'today') return l.nextTime;
+  if (state !== 'overdue') return dueLabel(l, now);
+  const t = todayIso(now);
+  if (l.nextDate < t) return `${daysBetween(l.nextDate, t)} дн`;
+  const mins = minutes(hhmmOf(now)) - minutes(l.nextTime);
+  return mins >= MINUTES_PER_HOUR
+    ? `${Math.floor(mins / MINUTES_PER_HOUR)} ч`
+    : `${Math.max(mins, 1)} мин`;
+}
+
 export const dueKey = (l: TLeadDto): string =>
   l.nextDate ? `${l.nextDate}T${l.nextTime || '00:00'}` : '9999';
 

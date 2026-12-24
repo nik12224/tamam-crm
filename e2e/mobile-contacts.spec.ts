@@ -1,9 +1,14 @@
-import { expect, test } from '@playwright/test';
-import { createLead, getLead, login } from './helpers';
+import { expect, test, type Page } from '@playwright/test';
+import { createLead, getLead, history, login, today } from './helpers';
 
 const MAIN = '79001112233';
 const DIRECTOR_TAIL = '790044455';
-const MOBILE_HEADER_COMPACT_PX = 90;
+/** Шапка на телефоне в одну строку: не выше этого. */
+const MOBILE_HEADER_ROW_PX = 72;
+/** Поле со шрифтом меньше 16 px Safari на iPhone увеличивает само. */
+const SAFARI_NO_ZOOM_PX = 16;
+/** Сдвиг строки пальцем, после которого срабатывает действие (с запасом от порога 64). */
+const SWIPE_PX = 110;
 
 test.beforeEach(async ({ page }) => {
   await login(page);
@@ -54,22 +59,30 @@ test('«Изменить лида» меняет название, номер о
 test.describe('телефон', () => {
   test.skip(({ isMobile }) => !isMobile, 'только для мобильного проекта');
 
-  test('шапка при прокрутке липнет и сжимается, наверху разворачивается', async ({ page }) => {
+  test('шапка в одну строку, липнет при прокрутке, поиск открывается по лупе', async ({ page }) => {
     for (let i = 0; i < 14; i++) await createLead(page, { name: `Тест Лента ${i}` });
     await page.goto('/app/leads');
-    // ждём, пока лента догрузится: иначе крутить ещё нечего и шапка не сожмётся
     await expect(page.getByText('Тест Лента 13').first()).toBeVisible();
     const header = page.locator('header').first();
-    const full = (await header.boundingBox())?.height ?? 0;
+    expect((await header.boundingBox())?.height ?? 999).toBeLessThan(MOBILE_HEADER_ROW_PX);
     await page.mouse.wheel(0, 700);
-    await expect
-      .poll(async () => (await header.boundingBox())?.height ?? 999)
-      .toBeLessThan(MOBILE_HEADER_COMPACT_PX);
-    expect((await header.boundingBox())?.y ?? 999).toBeLessThan(MOBILE_HEADER_COMPACT_PX);
-    await page.mouse.wheel(0, -2000);
-    await expect
-      .poll(async () => (await header.boundingBox())?.height ?? 0)
-      .toBeGreaterThan(full - 4);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+    const box = await header.boundingBox();
+    expect(box?.y ?? 999).toBeLessThan(MOBILE_HEADER_ROW_PX);
+    expect(box?.height ?? 999).toBeLessThan(MOBILE_HEADER_ROW_PX);
+
+    // лупа открывает поле на месте заголовка; шрифт от 16 px, иначе Safari увеличит страницу
+    await header.getByRole('button', { name: 'Найти лида' }).click();
+    const input = header.getByRole('searchbox', { name: 'Найти лида' });
+    await expect(input).toBeFocused();
+    expect(await input.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBe(
+      SAFARI_NO_ZOOM_PX,
+    );
+    await input.fill('Лента 13');
+    await expect(page.getByText('Тест Лента 12')).toHaveCount(0);
+    await header.getByRole('button', { name: 'Закрыть поиск' }).click();
+    await expect(header.getByRole('heading', { name: 'Все лиды' })).toBeVisible();
+    await expect(page.getByText('Тест Лента 12').first()).toBeVisible();
   });
 
   test('фильтры стадий в одну ленту, а не в несколько строк', async ({ page }) => {
@@ -91,10 +104,10 @@ test('старая ссылка «Жду ответа» ведёт в «Все �
   ).toHaveAttribute('aria-pressed', 'true');
 });
 
-test.describe('телефон: «Готово» закреплено внизу карточки', () => {
+test.describe('телефон: карточка лида', () => {
   test.skip(({ isMobile }) => !isMobile, 'только для мобильного проекта');
 
-  test('кнопка видна после прокрутки истории и открывает лист', async ({ page }) => {
+  test('действия закреплены внизу, «Готово» открывает лист с лентами', async ({ page }) => {
     const id = await createLead(page, {
       name: 'Тест Закреп',
       phone: '+7 900 111-22-33',
@@ -108,9 +121,134 @@ test.describe('телефон: «Готово» закреплено внизу 
     await dialog.locator('[class*=LeadPanel__scroll]').evaluate((el) => {
       el.scrollTop = el.scrollHeight;
     });
+    await expect(dialog.getByRole('link', { name: /WhatsApp/ }).last()).toBeInViewport();
+    await expect(dialog.getByRole('link', { name: 'Позвонить' })).toBeInViewport();
     const done = dialog.getByRole('button', { name: 'Готово' }).last();
     await expect(done).toBeInViewport();
     await done.click();
-    await expect(page.getByPlaceholder('Итог: что получилось')).toBeVisible();
+    // итог уже выбран лентой, клавиатура сама не открывается
+    const quick = page.getByRole('group', { name: 'Быстрый итог' });
+    await expect(quick.getByRole('button', { name: 'Написал' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page.getByPlaceholder('Итог: что получилось')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Сохранить шаг' }).click();
+    await expect.poll(async () => (await history(page, id)).join(' | ')).toContain('Написал');
+  });
+
+  test('стадия меняется одной кнопкой через лист', async ({ page }) => {
+    const id = await createLead(page, { name: 'Тест Стадия Кнопка', stage: 'new' });
+    await page.goto(`/app/leads?lead=${id}`);
+    await page.getByRole('button', { name: /^Стадия: Новый/ }).click();
+    await page
+      .getByRole('dialog', { name: 'Стадия' })
+      .getByRole('button', { name: 'В диалоге' })
+      .click();
+    await expect.poll(async () => (await getLead(page, id)).stage).toBe('replied');
+    await expect(page.getByRole('button', { name: /^Стадия: В диалоге/ })).toBeVisible();
+  });
+
+  test('свайп вниз закрывает карточку', async ({ page }) => {
+    const id = await createLead(page, { name: 'Тест Свайп Вниз' });
+    await page.goto(`/app/leads?lead=${id}`);
+    await expect(page.getByRole('dialog')).toBeVisible();
+    // свайп вниз шлёт Esc с самого документа: раньше на этом карточка падала с ошибкой
+    await page.evaluate(() =>
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+    );
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+});
+
+test.describe('телефон: строка дела в «Сегодня»', () => {
+  test.skip(({ isMobile }) => !isMobile, 'только для мобильного проекта');
+
+  /** Ведёт пальцем по строке вбок на dx и отпускает. */
+  const swipe = (page: Page, name: string, dx: number) =>
+    page
+      .locator('[data-swipe-body]', { hasText: name })
+      .locator('..')
+      .evaluate((row, shift) => {
+        const b = row.getBoundingClientRect();
+        const y = b.top + b.height / 2;
+        const x0 = b.left + b.width / 2;
+        const send = (type: string, x: number) =>
+          row.dispatchEvent(
+            new PointerEvent(type, {
+              bubbles: true,
+              isPrimary: true,
+              pointerId: 3,
+              pointerType: 'touch',
+              clientX: x,
+              clientY: y,
+            }),
+          );
+        send('pointerdown', x0);
+        for (let k = 1; k <= 5; k++) send('pointermove', x0 + (shift * k) / 5);
+        send('pointerup', x0 + shift);
+      }, dx);
+
+  test('справа налево открывает «Готово», итог сохраняется без клавиатуры', async ({ page }) => {
+    const id = await createLead(page, {
+      name: 'Тест Свайп Готово',
+      phone: '+7 900 555-01-01',
+      next: 'Позвонить и назвать цену',
+      nextDate: today(),
+      nextActionOwner: 'me',
+      nextActionType: 'call',
+    });
+    await page.goto('/app');
+    await expect(page.getByRole('button', { name: 'Тест Свайп Готово' })).toBeVisible();
+    await swipe(page, 'Тест Свайп Готово', -SWIPE_PX);
+    const quick = page.getByRole('group', { name: 'Быстрый итог' });
+    await expect(quick.getByRole('button', { name: 'Созвонились' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    // карточка лида при свайпе не открылась
+    await expect(page).not.toHaveURL(/lead=/);
+    await quick.getByRole('button', { name: 'Не дозвонился' }).click();
+    await page.getByRole('button', { name: 'Сохранить шаг' }).click();
+    await expect.poll(async () => (await history(page, id)).join(' | ')).toContain('Не дозвонился');
+  });
+
+  test('слева направо открывает «Написать», нажатие открывает карточку', async ({ page }) => {
+    const id = await createLead(page, {
+      name: 'Тест Свайп Написать',
+      phone: '+7 900 555-02-02',
+      links: ['https://t.me/tamam_test_swipe'],
+      next: 'Написать',
+      nextDate: today(),
+      nextActionOwner: 'me',
+      nextActionType: 'message',
+    });
+    await page.goto('/app');
+    await expect(page.getByRole('button', { name: 'Тест Свайп Написать' })).toBeVisible();
+    await swipe(page, 'Тест Свайп Написать', SWIPE_PX);
+    // способов связи два: лист с выбором, а не сразу чужой сайт
+    const sheet = page.getByRole('dialog', { name: /Написать: Тест Свайп Написать/ });
+    await expect(sheet.getByRole('link', { name: 'WhatsApp' })).toBeVisible();
+    await expect(sheet.getByRole('link', { name: 'Telegram' })).toBeVisible();
+    await expect(page).not.toHaveURL(/lead=/);
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+    await page.locator('[data-swipe-body]', { hasText: 'Тест Свайп Написать' }).click();
+    await expect(page).toHaveURL(new RegExp(`lead=${id}`));
+  });
+
+  test('короткий сдвиг и движение вниз ничего не открывают', async ({ page }) => {
+    await createLead(page, {
+      name: 'Тест Свайп Мимо',
+      next: 'Написать',
+      nextDate: today(),
+      nextActionOwner: 'me',
+      nextActionType: 'message',
+    });
+    await page.goto('/app');
+    await expect(page.getByRole('button', { name: 'Тест Свайп Мимо' })).toBeVisible();
+    await swipe(page, 'Тест Свайп Мимо', -30);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page).not.toHaveURL(/lead=/);
   });
 });

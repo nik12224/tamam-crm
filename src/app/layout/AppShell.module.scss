@@ -287,22 +287,38 @@
       display: none;
     }
     &__main {
-      padding: $sp-2 $sp-4 calc(110px + env(safe-area-inset-bottom));
+      padding: $sp-2 $sp-4 calc(88px + env(safe-area-inset-bottom));
     }
+    // Панель разделов прижата к низу экрана, как в приложениях iPhone: во вкладке Safari она
+    // стоит вплотную к его панели и не выглядит вторым этажом над ней
     &__tabbar {
       position: fixed;
       z-index: 20;
-      left: $sp-3;
-      right: $sp-3;
-      bottom: calc(#{$sp-3} + env(safe-area-inset-bottom));
+      left: 0;
+      right: 0;
+      bottom: 0;
       display: flex;
       align-items: center;
       justify-content: space-around;
       gap: $sp-1;
-      padding: $sp-2;
-      border-radius: $r-pill;
-      background: color-mix(in srgb, var(--card) 88%, transparent);
-      box-shadow: var(--lg-drop);
+      padding: $sp-1 $sp-2 calc(#{$sp-1} + env(safe-area-inset-bottom));
+      border-radius: $r-4 $r-4 0 0;
+      // стекло рисует сам браузер (как у шапки на телефоне): без скрипта, не отстаёт при прокрутке
+      border: 1px solid var(--lg-fline);
+      border-bottom: 0;
+      background: var(--lg-sheet);
+      -webkit-backdrop-filter: blur(18px) saturate(1.7);
+      backdrop-filter: blur(18px) saturate(1.7);
+      box-shadow:
+        0 -6px 20px rgba(11, 30, 58, 0.08),
+        inset 0 1px 0 var(--lg-rim);
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      &__tabbar {
+        background: var(--card);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+      }
     }
     &__tab {
       position: relative;
@@ -340,8 +356,8 @@
       background: var(--red);
     }
     &__add {
-      width: 56px;
-      height: 56px;
+      width: $tile-lg;
+      height: $tile-lg;
       border-radius: 50%;
       display: grid;
       place-items: center;

@@ -1,10 +1,13 @@
 import type { TLeadDto } from '../../../shared/api/types';
 import Button from '../../../shared/ui/Button';
 import Icon from '../../../shared/ui/Icon';
-import { dueLabel, silentLabel, stepState } from '../step';
+import { MOBILE_MAX_WIDTH } from '../../../shared/config/ui';
+import { useMediaQuery } from '../../../shared/lib/useMediaQuery';
+import { dueLabel, dueShort, silentLabel, stepState } from '../step';
 import { aiFoundOf } from '../aiFound';
 import AiFoundBadge from './AiFoundBadge';
 import DonePopover from './DonePopover';
+import LeadRowPhone from './LeadRowPhone';
 import CopyButton from './CopyButton';
 import StageBadge from './StageBadge';
 import ChatButtons from './ChatButtons';
@@ -13,7 +16,10 @@ import s from './LeadRow.module.scss';
 
 export type TRowMode = 'today' | 'waiting' | 'nostep';
 
-/** Строка дела в «Сегодня»: что делать, срок, WhatsApp, Telegram, Instagram, копирование номера и «Готово». */
+/**
+ * Строка дела в «Сегодня»: что делать, срок, WhatsApp, Telegram, Instagram, копирование номера
+ * и «Готово». На телефоне вместо неё узкая строка со свайпами (LeadRowPhone).
+ */
 export default function LeadRow({
   lead,
   mode,
@@ -36,6 +42,28 @@ export default function LeadRow({
     mode === 'waiting' ? silentLabel(lead) : mode === 'nostep' ? 'нет шага' : dueLabel(lead);
   const icon = mode === 'nostep' ? 'alert' : stepIcon(lead);
   const what = mode === 'nostep' ? 'Следующий шаг не задан' : lead.next || stepLabel(lead);
+  const phone = useMediaQuery(`(max-width: ${MOBILE_MAX_WIDTH}px)`);
+
+  if (phone) {
+    // на телефоне срок коротко: «3 дн», «15:00», а «молчит 5 дн.» без слова «молчит»
+    const badge =
+      mode === 'waiting' ? status.replace(/^молчит /, '') : mode === 'nostep' ? '' : dueShort(lead);
+    return (
+      <LeadRowPhone
+        lead={lead}
+        mode={mode}
+        tone={tone}
+        icon={icon}
+        what={what}
+        badge={badge}
+        status={status}
+        onOpen={onOpen}
+        selecting={selecting}
+        selected={selected}
+        onToggle={onToggle}
+      />
+    );
+  }
 
   return (
     <div

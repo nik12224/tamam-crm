@@ -6,6 +6,8 @@ import { initials } from '../step';
 import { useOpenLead } from '../useOpenLead';
 import { useSites } from '../../sites/queries';
 import { STAGES, STAGE_COLORS, STAGE_SHORT, ACTIVE_STAGES } from '../../../shared/config/stages';
+import { MOBILE_MAX_WIDTH } from '../../../shared/config/ui';
+import { useMediaQuery } from '../../../shared/lib/useMediaQuery';
 import type { TStage } from '../../../shared/api/types';
 import { dayMonth, isoOf } from '../../../shared/lib/date';
 import { formatPhone } from '../../../shared/lib/phone';
@@ -36,6 +38,8 @@ export default function LeadPanel() {
   const patch = usePatchLead();
   const [editing, setEditing] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [stageOpen, setStageOpen] = useState(false);
+  const phone = useMediaQuery(`(max-width: ${MOBILE_MAX_WIDTH}px)`);
   const lead = openId ? data?.find((l) => l.id === openId) : undefined;
   const sitesCount = (sites ?? []).filter((x) => x.leadId === openId).length;
   const tg = lead ? telegramHref(lead.links) : null;
@@ -52,7 +56,9 @@ export default function LeadPanel() {
           aria-describedby={undefined}
           // Esc внутри поля ввода отменяет правку поля, карточку при этом не закрываем
           onEscapeKeyDown={(e) => {
-            if ((e.target as HTMLElement | null)?.closest('input, textarea')) e.preventDefault();
+            // свайп вниз шлёт Esc с самого документа: у него нет closest
+            if (e.target instanceof Element && e.target.closest('input, textarea'))
+              e.preventDefault();
           }}
         >
           {!lead ? (
@@ -104,65 +110,105 @@ export default function LeadPanel() {
 
               <AiFoundNotice lead={lead} />
 
-              <div className={s.LeadPanel__stages} role="group" aria-label="Стадия">
-                {ACTIVE_STAGES.map((st, i) => {
-                  const cur = ACTIVE_STAGES.indexOf(lead.stage as TStage);
-                  return (
-                    <button
-                      key={st}
-                      type="button"
-                      aria-pressed={lead.stage === st}
-                      data-past={cur > i}
-                      onClick={() => move(st)}
-                      title={STAGE_SHORT[st]}
-                    >
-                      {STAGE_SHORT[st]}
-                    </button>
-                  );
-                })}
-                <PopSheet
-                  open={moreOpen}
-                  onOpenChange={setMoreOpen}
-                  title="Пауза или отказ"
-                  className={s.LeadPanel__pop}
-                  trigger={
-                    <button
-                      type="button"
-                      className={s.LeadPanel__more}
-                      aria-label="Пауза или отказ"
-                      data-on={lead.stage === 'pause' || lead.stage === 'lost'}
-                    >
-                      {lead.stage === 'pause' || lead.stage === 'lost' ? (
-                        STAGE_SHORT[lead.stage]
-                      ) : (
-                        <Icon name="more" size={16} />
-                      )}
-                    </button>
-                  }
-                >
-                  {STAGES.filter((x) => x === 'pause' || x === 'lost').map((st) => (
-                    <button
-                      key={st}
-                      type="button"
-                      className={s.LeadPanel__popItem}
-                      onClick={() => {
-                        setMoreOpen(false);
-                        move(st);
-                      }}
-                    >
-                      <i style={{ background: STAGE_COLORS[st] }} />
-                      {STAGE_SHORT[st]}
-                    </button>
-                  ))}
-                </PopSheet>
-              </div>
+              {phone ? (
+                // телефон: стадия одной кнопкой, список открывается листом снизу
+                <div className={s.LeadPanel__stagePick}>
+                  <PopSheet
+                    open={stageOpen}
+                    onOpenChange={setStageOpen}
+                    title="Стадия"
+                    trigger={
+                      <button
+                        type="button"
+                        className={s.LeadPanel__stageBtn}
+                        aria-label={`Стадия: ${STAGE_SHORT[lead.stage]}. Изменить`}
+                      >
+                        <i style={{ background: STAGE_COLORS[lead.stage] }} />
+                        {STAGE_SHORT[lead.stage]}
+                        <Icon name="down" size={16} />
+                      </button>
+                    }
+                  >
+                    {STAGES.map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        className={s.LeadPanel__popItem}
+                        aria-current={lead.stage === st || undefined}
+                        onClick={() => {
+                          setStageOpen(false);
+                          move(st);
+                        }}
+                      >
+                        <i style={{ background: STAGE_COLORS[st] }} />
+                        {STAGE_SHORT[st]}
+                        {lead.stage === st && <Icon name="check" size={16} />}
+                      </button>
+                    ))}
+                  </PopSheet>
+                </div>
+              ) : (
+                <div className={s.LeadPanel__stages} role="group" aria-label="Стадия">
+                  {ACTIVE_STAGES.map((st, i) => {
+                    const cur = ACTIVE_STAGES.indexOf(lead.stage as TStage);
+                    return (
+                      <button
+                        key={st}
+                        type="button"
+                        aria-pressed={lead.stage === st}
+                        data-past={cur > i}
+                        onClick={() => move(st)}
+                        title={STAGE_SHORT[st]}
+                      >
+                        {STAGE_SHORT[st]}
+                      </button>
+                    );
+                  })}
+                  <PopSheet
+                    open={moreOpen}
+                    onOpenChange={setMoreOpen}
+                    title="Пауза или отказ"
+                    className={s.LeadPanel__pop}
+                    trigger={
+                      <button
+                        type="button"
+                        className={s.LeadPanel__more}
+                        aria-label="Пауза или отказ"
+                        data-on={lead.stage === 'pause' || lead.stage === 'lost'}
+                      >
+                        {lead.stage === 'pause' || lead.stage === 'lost' ? (
+                          STAGE_SHORT[lead.stage]
+                        ) : (
+                          <Icon name="more" size={16} />
+                        )}
+                      </button>
+                    }
+                  >
+                    {STAGES.filter((x) => x === 'pause' || x === 'lost').map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        className={s.LeadPanel__popItem}
+                        onClick={() => {
+                          setMoreOpen(false);
+                          move(st);
+                        }}
+                      >
+                        <i style={{ background: STAGE_COLORS[st] }} />
+                        {STAGE_SHORT[st]}
+                      </button>
+                    ))}
+                  </PopSheet>
+                </div>
+              )}
 
               <div className={s.LeadPanel__contacts}>
                 <strong>
                   {formatPhone(lead.phones.main || lead.phones.wa) || 'Телефон не указан'}
                 </strong>
-                <WaButton wa={lead.phones.wa} size="md" label="WhatsApp" />
-                {lead.phones.main ? (
+                {/* на телефоне WhatsApp и «Позвонить» закреплены внизу карточки (PinnedDone) */}
+                {!phone && <WaButton wa={lead.phones.wa} size="md" label="WhatsApp" />}
+                {!phone && lead.phones.main ? (
                   <a className={`${ui.Button__btn}`} href={`tel:+${lead.phones.main}`}>
                     <Icon name="phone" size={16} />
                     Позвонить

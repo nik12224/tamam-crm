@@ -110,7 +110,7 @@
     &__bar {
       left: $sp-3;
       right: $sp-3;
-      bottom: calc(92px + env(safe-area-inset-bottom));
+      bottom: calc(72px + env(safe-area-inset-bottom));
       transform: none;
       display: grid;
       grid-template-columns: repeat(3, 1fr);
