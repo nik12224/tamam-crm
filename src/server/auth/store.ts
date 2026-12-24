@@ -60,7 +60,16 @@ export async function findUserById(
  */
 export async function createUser(
   db: D1Database,
-  user: { login: string; passwordHash: string; mustChange: boolean },
+  user: {
+    login: string;
+    passwordHash: string;
+    mustChange: boolean;
+    /** Заполняются при регистрации по ссылке-приглашению. */
+    name?: string;
+    email?: string;
+    contacts?: Record<string, string>;
+    inviteId?: string;
+  },
   now: number,
 ): Promise<IUser | null> {
   const id = crypto.randomUUID();
@@ -68,9 +77,21 @@ export async function createUser(
     await db.batch([
       db
         .prepare(
-          'INSERT INTO users (id, login, password_hash, must_change, disabled, created, updated) VALUES (?, ?, ?, ?, 0, ?, ?)',
+          `INSERT INTO users (id, login, password_hash, must_change, disabled, created, updated, name, email, contacts, invite_id)
+           VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)`,
         )
-        .bind(id, user.login, user.passwordHash, user.mustChange ? 1 : 0, now, now),
+        .bind(
+          id,
+          user.login,
+          user.passwordHash,
+          user.mustChange ? 1 : 0,
+          now,
+          now,
+          user.name ?? '',
+          user.email ?? '',
+          JSON.stringify(user.contacts ?? {}),
+          user.inviteId ?? '',
+        ),
       // Владельца получают только записи без хозяина, и только когда пользователь самый первый.
       db
         .prepare(

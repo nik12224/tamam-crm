@@ -79,6 +79,32 @@
     flex-wrap: wrap;
     gap: $sp-2;
   }
+  // Код восстановления: показывается один раз, крупно и моноширинным шрифтом.
+  &__code {
+    padding: $sp-4 $sp-3;
+    border: 1.5px dashed var(--teal-strong);
+    border-radius: $r-3;
+    background: color-mix(in srgb, var(--teal) 8%, transparent);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: $fs-lg;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-align: center;
+    word-break: break-all;
+    user-select: all;
+    animation: AuthForms-code 0.35s cubic-bezier(0.22, 0.8, 0.24, 1);
+  }
+  @keyframes AuthForms-code {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &__code {
+      animation: none;
+    }
+  }
   @media (max-width: 760px) {
     &__actions > * {
       flex: 1;

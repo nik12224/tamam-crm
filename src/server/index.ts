@@ -8,6 +8,8 @@
  * /api/v2/leads, /api/v2/sites   новый REST API (для React)
  * /api/leads, /api/sites   старый API для public/old.html
  * /api/ai/*, /mcp   доступ для нейросетей по токену (REST и MCP), /api/v2/ai   токены из CRM
+ * /join/<код>, /api/invite/:code, /api/register   регистрация по ссылке-приглашению, /api/v2/invites   ссылки и люди (владелец)
+ * /reset, /reset/<токен>, /api/recover, /api/reset   восстановление пароля без почты: по коду или по ссылке от владельца
  * /oauth/*, /.well-known/*   подключение нейросети кнопкой «Разрешить» (OAuth 2.1 + PKCE)
  */
 import { Hono } from 'hono';
@@ -31,6 +33,7 @@ import { changesV2 } from './routes/v2/changes';
 import { adviceV2 } from './routes/v2/advice';
 import { helperApi } from './routes/helper';
 import { oauthApi, oauthWellKnown } from './routes/oauth';
+import { invitesV2 } from './routes/v2/invites';
 import { sitesV2 } from './routes/v2/sites';
 import { HTTP_STATUS } from './config/http';
 import { LIMITS } from './config/limits';
@@ -49,6 +52,12 @@ const PUBLIC = new Set([
 ]);
 /** Файлы сборки React с хешем в имени: в них нет данных, поэтому их отдаём без входа (экономит запросы к базе). */
 const PUBLIC_PREFIX = '/app/assets/';
+/** Страница регистрации по ссылке-приглашению: /join/<код>. Открыта без входа, код проверяет API. */
+const JOIN_PREFIX = '/join/';
+const JOIN_PAGE = '/join.html';
+/** «Забыли пароль»: /reset (по коду восстановления) и /reset/<токен> (ссылка от владельца). Открыта без входа. */
+const RESET_PATH = '/reset';
+const RESET_PAGE = '/reset.html';
 /** До смены временного пароля работает только это. */
 const BEFORE_PASSWORD_CHANGE = new Set(['/api/me', '/api/me/password', '/api/logout']);
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -154,6 +163,7 @@ app.route('/api/v2/demo', demoV2);
 app.route('/api/v2/ai', aiTokensV2);
 app.route('/api/v2/changes', changesV2);
 app.route('/api/v2/advice', adviceV2);
+app.route('/api/v2/invites', invitesV2);
 app.all('/api/v2/*', (c) => c.json({ error: 'not_found' }, HTTP_STATUS.NOT_FOUND));
 app.route('/api', legacyApi);
 app.all('/api/*', (c) => c.json({ error: 'not_found' }, HTTP_STATUS.NOT_FOUND));
@@ -163,7 +173,9 @@ app.all('*', async (c) => {
   const url = new URL(c.req.url);
   const path = url.pathname;
   // Сборка React и картинки отдаём без запроса к базе, страницы только после входа.
-  const open = PUBLIC.has(path) && path !== '/login.html';
+  const reset = path === RESET_PATH || path.startsWith(`${RESET_PATH}/`);
+  const join = path.startsWith(JOIN_PREFIX) || reset;
+  const open = join || (PUBLIC.has(path) && path !== '/login.html');
   const assets = path.startsWith(PUBLIC_PREFIX);
   const authed =
     open || assets
@@ -173,7 +185,7 @@ app.all('*', async (c) => {
           readCookie(c.req.header('Cookie'), AUTH.COOKIE),
           Date.now(),
         ));
-  if (!authed && !PUBLIC.has(path) && !assets)
+  if (!authed && !PUBLIC.has(path) && !assets && !join)
     return c.redirect(new URL('/login.html', url).toString(), HTTP_STATUS.FOUND);
   if (authed && path === '/login.html')
     return c.redirect(new URL('/', url).toString(), HTTP_STATUS.FOUND);
@@ -187,11 +199,14 @@ app.all('*', async (c) => {
 
   const assetUrl = new URL(url);
   if (appPage) assetUrl.pathname = '/app/index.html';
+  if (join) assetUrl.pathname = reset ? RESET_PAGE : JOIN_PAGE;
   const res = await c.env.ASSETS.fetch(new Request(assetUrl.toString(), c.req.raw));
   const h = new Headers(res.headers);
   h.set('X-Robots-Tag', 'noindex, nofollow');
   h.set('X-Frame-Options', 'DENY');
-  if (path.endsWith('.html') || path === '/app/version.json' || appPage)
+  // Код приглашения или ссылки сброса стоит в адресе: наружу (шрифты и т. п.) адрес страницы не уходит.
+  if (join) h.set('Referrer-Policy', 'same-origin');
+  if (path.endsWith('.html') || path === '/app/version.json' || appPage || join)
     h.set('Cache-Control', 'no-store');
   // Файлы сборки с хешем в имени не меняются: их можно держать в кеше браузера.
   else if (path.startsWith('/app/assets/') && res.ok)

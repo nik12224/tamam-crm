@@ -1,5 +1,6 @@
 import { useLogout, useMe } from '../features/auth/queries';
 import ChangePasswordForm from '../features/auth/ui/ChangePasswordForm';
+import RecoveryCode from '../features/auth/ui/RecoveryCode';
 import s from '../features/auth/ui/AuthForms.module.scss';
 import Button from '../shared/ui/Button';
 import Icon from '../shared/ui/Icon';
@@ -7,7 +8,7 @@ import PageHeader from '../shared/ui/PageHeader';
 import page from './DataPage.module.scss';
 import p from './ProfilePage.module.scss';
 
-/** Профиль: кто вошёл, смена пароля, выход (здесь и на всех устройствах). */
+/** Профиль: кто вошёл, смена пароля, код восстановления, выход (здесь и на всех устройствах). */
 export default function ProfilePage() {
   const me = useMe();
   const logout = useLogout(false);
@@ -40,6 +41,7 @@ export default function ProfilePage() {
           </p>
           {login ? <ChangePasswordForm login={login} /> : null}
         </section>
+        {login ? <RecoveryCode login={login} created={me.data?.recovery ?? 0} /> : null}
         <section className={s.AuthForms__card} aria-labelledby="exit-title">
           <h2 id="exit-title" className={s.AuthForms__title}>
             Выход

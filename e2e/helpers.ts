@@ -8,6 +8,8 @@ export const TESTER = 'tester';
 export const PASSWORD = 'e2e-tester-pass-1';
 
 export const ORIGIN = 'http://localhost:8799';
+/** Ключ из src/features/version/seen.ts: какую версию человек уже видел. */
+const SEEN_VERSION_KEY = 'tamam-crm-seen-version';
 const origin = ORIGIN;
 const json = { 'Content-Type': 'application/json', Origin: origin };
 
@@ -25,6 +27,8 @@ export async function login(
   opts: { notify?: boolean; onboarding?: 'new' | 'done' } = {},
 ): Promise<void> {
   await loginRaw(page);
+  // Окно «Что нового» после обновления закрывает экран: в проверках считаем, что версию уже видели.
+  await page.addInitScript((key) => localStorage.setItem(key, '999.0.0'), SEEN_VERSION_KEY);
   // мастер первого входа и экскурсия по умолчанию пройдены: иначе окно закрывает экран
   const done = (opts.onboarding ?? 'done') === 'done';
   const res = await page.request.patch('/api/me/settings', {

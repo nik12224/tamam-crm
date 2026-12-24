@@ -61,6 +61,14 @@ const SCHEMA: readonly string[] = [
   `CREATE TABLE IF NOT EXISTS oauth_refresh (token_hash TEXT PRIMARY KEY, ai_token_id TEXT NOT NULL UNIQUE REFERENCES ai_tokens(id) ON DELETE CASCADE,
     client_id TEXT NOT NULL, owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, created INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_oauth_refresh_owner ON oauth_refresh(owner_id)`,
+  // 202612231900_invites.sql
+  `CREATE TABLE IF NOT EXISTS invites (id TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE, owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    note TEXT NOT NULL DEFAULT '', max_uses INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0, expires INTEGER NOT NULL,
+    disabled INTEGER NOT NULL DEFAULT 0 CHECK (disabled IN (0,1)), created INTEGER NOT NULL)`,
+  // 202612240100_password_recovery.sql
+  `CREATE TABLE IF NOT EXISTS password_resets (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created INTEGER NOT NULL, expires INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_password_resets_user ON password_resets(user_id)`,
   // 202612182300_advice.sql
   `CREATE TABLE IF NOT EXISTS advice_helpers (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     name TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, created INTEGER NOT NULL, last_seen INTEGER,
@@ -118,6 +126,8 @@ const LATE_INDEXES: readonly string[] = [
   `CREATE INDEX IF NOT EXISTS idx_sites_owner ON sites(owner_id)`,
   ...DATA_VERSION_TRIGGERS,
   ...ADVICE_TRIGGERS,
+  // 202612231900_invites.sql: одна почта на одного человека (пустая не считается)
+  `CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email) WHERE email <> ''`,
 ];
 
 /**
@@ -144,6 +154,38 @@ const ADDED_COLUMNS: readonly { table: string; column: string; ddl: string }[] =
     table: 'users',
     column: 'settings',
     ddl: `ALTER TABLE users ADD COLUMN settings TEXT NOT NULL DEFAULT '{}'`,
+  },
+  // 202612231900_invites.sql: кто зарегистрировался по ссылке
+  {
+    table: 'users',
+    column: 'name',
+    ddl: `ALTER TABLE users ADD COLUMN name TEXT NOT NULL DEFAULT ''`,
+  },
+  {
+    table: 'users',
+    column: 'email',
+    ddl: `ALTER TABLE users ADD COLUMN email TEXT NOT NULL DEFAULT ''`,
+  },
+  {
+    table: 'users',
+    column: 'contacts',
+    ddl: `ALTER TABLE users ADD COLUMN contacts TEXT NOT NULL DEFAULT '{}'`,
+  },
+  {
+    table: 'users',
+    column: 'invite_id',
+    ddl: `ALTER TABLE users ADD COLUMN invite_id TEXT NOT NULL DEFAULT ''`,
+  },
+  // 202612240100_password_recovery.sql: код восстановления пароля (хеш) и когда он создан
+  {
+    table: 'users',
+    column: 'recovery_hash',
+    ddl: `ALTER TABLE users ADD COLUMN recovery_hash TEXT NOT NULL DEFAULT ''`,
+  },
+  {
+    table: 'users',
+    column: 'recovery_created',
+    ddl: `ALTER TABLE users ADD COLUMN recovery_created INTEGER NOT NULL DEFAULT 0`,
   },
 ];
 

@@ -57,6 +57,8 @@ test.describe('телефон', () => {
   test('шапка при прокрутке липнет и сжимается, наверху разворачивается', async ({ page }) => {
     for (let i = 0; i < 14; i++) await createLead(page, { name: `Тест Лента ${i}` });
     await page.goto('/app/leads');
+    // ждём, пока лента догрузится: иначе крутить ещё нечего и шапка не сожмётся
+    await expect(page.getByText('Тест Лента 13').first()).toBeVisible();
     const header = page.locator('header').first();
     const full = (await header.boundingBox())?.height ?? 0;
     await page.mouse.wheel(0, 700);

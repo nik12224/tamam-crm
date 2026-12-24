@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useWizardOpen } from '../../onboarding/store';
 import { useSettingsState } from '../../settings/queries';
 import { useTourRunning } from '../../tour/store';
@@ -21,9 +21,14 @@ export default function WhatsNewGate() {
   // нажал «Обновить» в плашке: окно сразу, даже если в обновлении только исправления
   const [afterUpdate] = useState(takeUpdateClicked);
 
+  // Человек в этом запуске был новым: после мастера и экскурсии «Что нового» ему тоже не открываем.
+  const wasNew = useRef(false);
+
   useEffect(() => {
-    if (!ready || wizardOpen || tourRunning) return;
-    if (settings.profile.onboarding === 'new') {
+    if (!ready) return;
+    if (settings.profile.onboarding === 'new') wasNew.current = true;
+    if (wizardOpen || tourRunning) return;
+    if (wasNew.current) {
       setSeenVersion(APP_VERSION);
       return;
     }

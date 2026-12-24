@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#0B1E3A" />
+    <title>Восстановление пароля · Tamam CRM</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #0b1e3a;
+        --card: #0f2648;
+        --line: #1a3a66;
+        --ink: #f1f6fc;
+        --mut: #a7b6cc;
+        --acc: #14b8c4;
+        --red: #ff6b5e;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        background: radial-gradient(1200px 600px at 50% -10%, #123a6b 0, var(--bg) 60%);
+        color: var(--ink);
+        font:
+          16px/1.5 Inter,
+          system-ui,
+          sans-serif;
+        padding: 20px;
+      }
+      .box {
+        width: min(420px, 100%);
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 28px 24px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+        animation: in 0.5s cubic-bezier(0.22, 0.8, 0.24, 1);
+      }
+      @keyframes in {
+        from {
+          opacity: 0;
+          transform: translateY(12px);
+        }
+      }
+      .logo {
+        display: block;
+        width: 150px;
+        height: auto;
+        margin: 0 auto 18px;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0 0 4px;
+        text-align: center;
+      }
+      p.lead {
+        margin: 0 0 20px;
+        color: var(--mut);
+        font-size: 14px;
+        text-align: center;
+      }
+      label {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--mut);
+        margin: 0 0 6px;
+      }
+      .fld {
+        margin-bottom: 14px;
+        position: relative;
+      }
+      .hint {
+        display: block;
+        font-size: 12.5px;
+        color: var(--mut);
+        margin-top: 5px;
+      }
+      .fe {
+        display: block;
+        font-size: 13px;
+        color: var(--red);
+        margin-top: 5px;
+        min-height: 0;
+      }
+      input,
+      select {
+        width: 100%;
+        height: 50px;
+        border-radius: 12px;
+        border: 1.5px solid var(--line);
+        background: var(--bg);
+        color: var(--ink);
+        padding: 0 14px;
+        font: inherit;
+        font-size: 16px;
+        outline: none;
+        transition:
+          border-color 0.2s,
+          box-shadow 0.2s;
+      }
+      input:hover,
+      select:hover {
+        border-color: #2a5590;
+      }
+      input:focus,
+      select:focus {
+        border-color: var(--acc);
+        box-shadow: 0 0 0 4px rgba(20, 184, 196, 0.15);
+      }
+      input.bad {
+        border-color: var(--red);
+      }
+      .pwrap {
+        position: relative;
+      }
+      .pwrap input {
+        padding-right: 48px;
+      }
+      .eye {
+        position: absolute;
+        right: 6px;
+        top: 5px;
+        width: 40px;
+        height: 40px;
+        border: 0;
+        background: none;
+        color: var(--mut);
+        cursor: pointer;
+        border-radius: 10px;
+        transition:
+          color 0.2s,
+          background 0.2s;
+      }
+      .eye:hover {
+        color: var(--ink);
+        background: rgba(255, 255, 255, 0.06);
+      }
+      .at {
+        display: flex;
+        align-items: stretch;
+      }
+      .at span {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        border: 1.5px solid var(--line);
+        border-right: 0;
+        border-radius: 12px 0 0 12px;
+        color: var(--mut);
+        background: rgba(255, 255, 255, 0.03);
+      }
+      .at input {
+        border-radius: 0 12px 12px 0;
+      }
+      .ph {
+        display: grid;
+        grid-template-columns: 104px 1fr;
+        gap: 8px;
+      }
+      .more {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        min-height: 48px;
+        padding: 8px 14px;
+        text-align: left;
+        margin: 4px 0 0;
+        border: 1.5px dashed var(--line);
+        border-radius: 12px;
+        background: none;
+        color: var(--ink);
+        font: inherit;
+        font-size: 15px;
+        font-weight: 500;
+        cursor: pointer;
+        transition:
+          border-color 0.2s,
+          background 0.2s;
+      }
+      .more:hover {
+        border-color: var(--acc);
+        background: rgba(20, 184, 196, 0.06);
+      }
+      .more svg {
+        transition: transform 0.3s;
+      }
+      .more[aria-expanded='true'] svg {
+        transform: rotate(180deg);
+      }
+      .fold {
+        display: grid;
+        grid-template-rows: 0fr;
+        transition: grid-template-rows 0.35s cubic-bezier(0.22, 0.8, 0.24, 1);
+      }
+      .fold.open {
+        grid-template-rows: 1fr;
+      }
+      .fold > div {
+        overflow: hidden;
+        min-height: 0;
+      }
+      .fold .in {
+        padding-top: 14px;
+      }
+      .err {
+        color: var(--red);
+        font-size: 14px;
+        min-height: 22px;
+        margin: 10px 0 4px;
+      }
+      button.go,
+      a.go {
+        display: grid;
+        place-items: center;
+        width: 100%;
+        height: 52px;
+        border: 0;
+        border-radius: 13px;
+        background: var(--acc);
+        color: #04222a;
+        font: inherit;
+        font-weight: 600;
+        font-size: 16px;
+        cursor: pointer;
+        text-decoration: none;
+        transition:
+          transform 0.2s,
+          background 0.2s,
+          box-shadow 0.2s;
+      }
+      button.go:hover,
+      a.go:hover {
+        background: #3fdde8;
+        transform: translateY(-1px);
+        box-shadow: 0 8px 22px rgba(20, 184, 196, 0.3);
+      }
+      button.go:disabled {
+        opacity: 0.6;
+        cursor: wait;
+        transform: none;
+        box-shadow: none;
+      }
+      .alt {
+        margin: 16px 0 0;
+        text-align: center;
+        font-size: 14px;
+        color: var(--mut);
+      }
+      .alt a {
+        color: var(--acc);
+        text-decoration: none;
+      }
+      .alt a:hover {
+        text-decoration: underline;
+      }
+      .msg {
+        text-align: center;
+        color: var(--mut);
+        font-size: 15px;
+        margin: 0 0 20px;
+      }
+      .codebox {
+        margin: 0 0 12px;
+        padding: 16px 10px;
+        border: 1.5px dashed var(--acc);
+        border-radius: 14px;
+        background: rgba(20, 184, 196, 0.07);
+        text-align: center;
+        font:
+          600 20px/1.4 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          monospace;
+        letter-spacing: 0.06em;
+        word-break: break-all;
+        user-select: all;
+      }
+      button.ghost {
+        width: 100%;
+        height: 46px;
+        margin: 0 0 16px;
+        border: 1.5px solid var(--line);
+        border-radius: 12px;
+        background: none;
+        color: var(--ink);
+        font: inherit;
+        font-weight: 500;
+        cursor: pointer;
+        transition:
+          border-color 0.2s,
+          background 0.2s;
+      }
+      button.ghost:hover {
+        border-color: var(--acc);
+        background: rgba(20, 184, 196, 0.06);
+      }
+      .chk {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 16px;
+        font-size: 14.5px;
+        font-weight: 500;
+        color: var(--ink);
+        cursor: pointer;
+      }
+      .chk input {
+        flex: none;
+        width: 20px;
+        height: 20px;
+        padding: 0;
+        accent-color: var(--acc);
+        cursor: pointer;
+      }
+      button.go.lock:disabled {
+        cursor: not-allowed;
+      }
+      .tip {
+        margin: 14px 0 0;
+        font-size: 13px;
+        color: var(--mut);
+        text-align: center;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="box">
+      <img class="logo" src="/logo.png" alt="Tamam" width="150" height="34" />
+
+      <section id="wait" hidden><h1>Проверяю ссылку…</h1></section>
+
+      <section id="dead" hidden>
+        <h1>Ссылка не работает</h1>
+        <p class="msg">
+          Ссылка для сброса пароля одноразовая и работает сутки. Попросите новую у того, кто вам её
+          прислал.
+        </p>
+        <a class="go" href="/reset">У меня есть код восстановления</a>
+        <p class="alt"><a href="/login.html">Вернуться ко входу</a></p>
+      </section>
+
+      <section id="inside" hidden>
+        <h1>Вы вошли под другим логином</h1>
+        <p class="msg">
+          Сейчас вы в CRM как <b id="who"></b>, а эта ссылка задаёт новый пароль для
+          <b id="whom"></b>. Отправьте её этому человеку. Чтобы проверить ссылку самому, откройте её
+          в окне инкогнито.
+        </p>
+        <a class="go" href="/">Открыть CRM</a>
+      </section>
+
+      <form id="f" hidden novalidate>
+        <h1 id="title">Забыли пароль?</h1>
+        <p class="lead" id="lead">
+          Введите логин и код восстановления, который вы сохранили при регистрации, и придумайте
+          новый пароль.
+        </p>
+
+        <div id="bycode">
+          <div class="fld">
+            <label for="lg">Логин</label>
+            <input
+              id="lg"
+              type="text"
+              autocomplete="username"
+              autocapitalize="none"
+              autocorrect="off"
+              spellcheck="false"
+              maxlength="32"
+            />
+            <span class="fe" id="e-login"></span>
+          </div>
+          <div class="fld">
+            <label for="cd">Код восстановления</label>
+            <input
+              id="cd"
+              type="text"
+              autocomplete="off"
+              autocapitalize="characters"
+              autocorrect="off"
+              spellcheck="false"
+              maxlength="19"
+              placeholder="XXXX-XXXX-XXXX-XXXX"
+            />
+            <span class="fe" id="e-code"></span>
+          </div>
+        </div>
+
+        <div class="fld">
+          <label for="pw">Новый пароль</label>
+          <div class="pwrap">
+            <input id="pw" type="password" autocomplete="new-password" maxlength="128" />
+            <button class="eye" type="button" id="eye" aria-label="Показать пароль">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
+          </div>
+          <span class="hint">От 8 знаков. На других устройствах нужно будет войти заново.</span>
+          <span class="fe" id="e-password"></span>
+        </div>
+
+        <div class="err" id="err" role="alert"></div>
+        <button class="go" id="go" type="submit">Сохранить новый пароль</button>
+        <p class="tip" id="tip">
+          Кода нет? Напишите тому, кто дал вам адрес CRM: он пришлёт ссылку для сброса пароля.
+        </p>
+        <p class="alt">Вспомнили пароль? <a href="/login.html">Войти</a></p>
+      </form>
+
+      <section id="done" hidden>
+        <h1>Пароль изменён</h1>
+        <p class="msg">
+          Старый код восстановления больше не работает. Сохраните новый: больше мы его не покажем.
+        </p>
+        <div class="codebox" id="code" aria-label="Код восстановления"></div>
+        <button class="ghost" type="button" id="copy">Скопировать код</button>
+        <label class="chk"
+          ><input type="checkbox" id="kept" /> Я сохранил код: в заметках или на бумаге</label
+        >
+        <button class="go lock" type="button" id="enter" disabled>Открыть CRM</button>
+      </section>
+    </main>
+    <script>
+      {
+        const $ = (id) => document.getElementById(id);
+        const MS_IN_MIN = 60000,
+          LOGIN_MIN = 3,
+          PASSWORD_MIN = 8;
+        /** Код восстановления: 16 знаков группами по 4. */
+        const CODE_LEN = 16,
+          CODE_GROUP = 4;
+        /** Ссылка от владельца CRM: /reset/<токен>. Без токена страница работает по коду восстановления. */
+        const token = decodeURIComponent(location.pathname.split('/')[2] || '');
+        const show = (id) => {
+          for (const s of ['wait', 'dead', 'inside', 'f', 'done']) $(s).hidden = s !== id;
+        };
+        const f = $('f'),
+          go = $('go'),
+          err = $('err');
+        const fields = { login: $('lg'), code: $('cd'), password: $('pw') };
+
+        const setErr = (key, text) => {
+          const el = fields[key];
+          if (!el) return;
+          $('e-' + key).textContent = text;
+          el.classList.toggle('bad', !!text);
+        };
+        const clearAll = () => {
+          for (const k in fields) setErr(k, '');
+          err.textContent = '';
+        };
+        for (const k in fields)
+          fields[k].addEventListener('input', () => {
+            setErr(k, '');
+            err.textContent = '';
+          });
+
+        fields.login.addEventListener('input', (e) => {
+          e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, '');
+        });
+        // Код можно вставить как угодно: с пробелами, без дефисов, строчными. Приводим к виду XXXX-XXXX-XXXX-XXXX.
+        const codeChars = () =>
+          fields.code.value
+            .toUpperCase()
+            .replace(/[^A-Z0-9]/g, '')
+            .slice(0, CODE_LEN);
+        fields.code.addEventListener('input', () => {
+          const c = codeChars();
+          const parts = [];
+          for (let i = 0; i < c.length; i += CODE_GROUP) parts.push(c.slice(i, i + CODE_GROUP));
+          fields.code.value = parts.join('-');
+        });
+        $('eye').onclick = () => {
+          const p = fields.password;
+          p.type = p.type === 'password' ? 'text' : 'password';
+          p.focus();
+        };
+
+        const PW_TEXT = {
+          too_short: 'Пароль от ' + PASSWORD_MIN + ' знаков.',
+          too_long: 'Пароль слишком длинный.',
+          same_as_login: 'Пароль не должен совпадать с логином.',
+          too_simple: 'Слишком простой пароль: нужны разные знаки.',
+        };
+        function check() {
+          let ok = true;
+          const bad = (k, t) => {
+            setErr(k, t);
+            if (ok) fields[k].focus();
+            ok = false;
+          };
+          if (!token) {
+            if (fields.login.value.length < LOGIN_MIN) bad('login', 'Введите логин.');
+            if (codeChars().length < CODE_LEN)
+              bad('code', 'В коде ' + CODE_LEN + ' знаков. Проверьте, что ввели его целиком.');
+          }
+          if (fields.password.value.length < PASSWORD_MIN) bad('password', PW_TEXT.too_short);
+          return ok;
+        }
+
+        f.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          clearAll();
+          if (!check()) return;
+          go.disabled = true;
+          go.textContent = 'Сохраняю…';
+          const password = fields.password.value;
+          const url = token ? '/api/reset' : '/api/recover';
+          const body = token
+            ? { token, password }
+            : { login: fields.login.value, code: fields.code.value, password };
+          try {
+            const r = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body),
+            });
+            const j = await r.json().catch(() => ({}));
+            if (r.ok) {
+              // Одноразовая ссылка сработала: убираем её из адресной строки.
+              if (token) history.replaceState(null, '', '/reset');
+              if (j.recoveryCode) {
+                $('code').textContent = j.recoveryCode;
+                show('done');
+                $('copy').focus();
+              } else location.replace('/');
+              return;
+            }
+            if (j.error === 'wrong_recovery')
+              err.textContent = 'Логин или код не подходят. Проверьте оба.';
+            else if (j.error === 'weak_password') {
+              setErr('password', PW_TEXT[j.details] || 'Придумайте пароль посложнее.');
+              fields.password.focus();
+            } else if (j.error === 'reset_invalid') show('dead');
+            else if (r.status === 429) {
+              const min = Math.max(1, Math.ceil(((Number(j.retryAfter) || 0) * 1000) / MS_IN_MIN));
+              err.textContent = 'Слишком много попыток. Повторите через ' + min + ' мин.';
+            } else if (j.error === 'validation') err.textContent = 'Проверьте поля формы.';
+            else err.textContent = 'Ошибка сервера, попробуйте ещё раз.';
+          } catch (_) {
+            err.textContent = 'Нет связи. Проверьте интернет.';
+          }
+          go.disabled = false;
+          go.textContent = 'Сохранить новый пароль';
+        });
+
+        $('copy').onclick = async () => {
+          const b = $('copy');
+          try {
+            await navigator.clipboard.writeText($('code').textContent);
+            b.textContent = 'Скопировано';
+          } catch (_) {
+            const r = document.createRange();
+            r.selectNodeContents($('code'));
+            const s = getSelection();
+            s.removeAllRanges();
+            s.addRange(r);
+            b.textContent = 'Выделено: скопируйте вручную';
+          }
+        };
+        $('kept').onchange = () => {
+          $('enter').disabled = !$('kept').checked;
+        };
+        $('enter').onclick = () => location.replace('/');
+
+        (async () => {
+          if (!token) {
+            show('f');
+            fields.login.focus();
+            return;
+          }
+          show('wait');
+          const fail = (h, t) => {
+            show('dead');
+            document.querySelector('#dead h1').textContent = h;
+            document.querySelector('#dead .msg').textContent = t;
+          };
+          try {
+            const r = await fetch('/api/reset/' + encodeURIComponent(token), {
+              headers: { Accept: 'application/json' },
+            });
+            if (r.status === 404) {
+              show('dead');
+              return;
+            }
+            if (!r.ok) {
+              fail('Не получилось проверить ссылку', 'Обновите страницу через минуту.');
+              return;
+            }
+            const login = (await r.json()).login || '';
+            // Владелец открыл ссылку сам, не выходя из CRM: чужой пароль случайно не меняем.
+            const me = await fetch('/api/me', { headers: { Accept: 'application/json' } });
+            if (me.ok) {
+              const who = ((await me.json()).user || {}).login || '';
+              if (who && who !== login) {
+                $('who').textContent = who;
+                $('whom').textContent = login;
+                show('inside');
+                return;
+              }
+            }
+            $('bycode').hidden = true;
+            $('tip').hidden = true;
+            $('title').textContent = 'Новый пароль';
+            $('lead').textContent = 'Придумайте новый пароль для логина ';
+            const b = document.createElement('b');
+            b.textContent = login;
+            $('lead').append(b, '.');
+            show('f');
+            fields.password.focus();
+          } catch (_) {
+            fail('Нет связи', 'Проверьте интернет и обновите страницу.');
+          }
+        })();
+      }
+    </script>
+  </body>
+</html>
