@@ -9,6 +9,9 @@ test('нейросеть: подключение по шагам, работа �
   const errors = watchConsole(page);
   await page.goto('/app/ai');
   await page.getByRole('button', { name: /^Claude/ }).click();
+  // Claude по умолчанию подключается кнопкой «Разрешить»; ключ в ссылке остался запасным способом
+  await page.getByText(/Не получилось\? Запасной способ: ссылка с ключом/).click();
+  await page.getByRole('button', { name: 'Создать ссылку с ключом' }).click();
   await page.getByRole('button', { name: /^Помощник/ }).click();
   const name = `Тест Claude ${info.project.name}`;
   await page.getByLabel(/Как её назвать/).fill(name);

@@ -33,6 +33,9 @@ input.bad{border-color:var(--red)}
 button.go{width:100%;height:52px;border:0;border-radius:13px;background:var(--acc);color:#04222A;font:inherit;font-weight:600;font-size:16px;cursor:pointer;transition:transform .2s,background .2s}
 button.go:hover{background:#3FDDE8;transform:translateY(-1px)}
 button.go:disabled{opacity:.6;cursor:wait;transform:none}
+.note{margin:16px 0 0;font-size:13px}
+.lnk{color:var(--acc);text-decoration:none;font-size:14px;font-weight:500;transition:color .2s}
+.lnk:hover{color:#3FDDE8;text-decoration:underline}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -48,6 +51,8 @@ button.go:disabled{opacity:.6;cursor:wait;transform:none}
     <button class="eye" type="button" id="eye" aria-label="Показать пароль"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
   <div class="err" id="err"></div>
   <button class="go" id="go" type="submit">Войти</button>
+  <p class="note"><a class="lnk" href="/reset">Забыли пароль?</a></p>
+  <p class="note">Нет аккаунта? Попросите ссылку-приглашение у того, кто дал вам адрес CRM.</p>
 </form>
 <script>
 {
