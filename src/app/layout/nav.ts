@@ -5,14 +5,15 @@ export interface INavItem {
   label: string;
   icon: TIconName;
   /** Какой счётчик показывать рядом. */
-  badge?: 'todo' | 'active';
+  badge?: 'todo' | 'active' | 'tasks';
 }
 
-/** Разделы CRM. «Проекты» появятся на Этапе 6. */
+/** Разделы CRM. */
 export const NAV: INavItem[] = [
   { to: '/', label: 'Сегодня', icon: 'today', badge: 'todo' },
   { to: '/board', label: 'Воронка', icon: 'board', badge: 'active' },
   { to: '/leads', label: 'Все лиды', icon: 'list' },
+  { to: '/projects', label: 'Задачи и проекты', icon: 'tasks', badge: 'tasks' },
   { to: '/sites', label: 'Сайты и демо', icon: 'sites' },
 ];
 
@@ -23,10 +24,10 @@ export const EXTRA_NAV: INavItem[] = [
   { to: '/settings', label: 'Настройки', icon: 'sliders' },
 ];
 
-/** Нижняя панель телефона: 4 раздела и «+» посередине. «Жду ответа» живёт фильтром в «Все лиды». */
+/** Нижняя панель телефона: 4 раздела и «+» посередине. «Все лиды» и «Сайты» живут в «Ещё». */
 export const TABS: INavItem[] = [
   NAV[0]!,
   { ...NAV[1]!, badge: undefined },
-  { ...NAV[2]!, label: 'Лиды' },
+  { ...NAV[3]!, label: 'Задачи' },
   { to: '/more', label: 'Ещё', icon: 'more' },
 ];

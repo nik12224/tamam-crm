@@ -1,0 +1,44 @@
+@use 'scale' as *;
+
+.CheckBox {
+  // нажимается вся плитка 44 px, сам квадратик меньше
+  &__btn {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: $h-touch;
+    height: $h-touch;
+  }
+  &__btn span {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 2px solid color-mix(in srgb, var(--muted) 50%, var(--card));
+    border-radius: 7px; // скругление квадратика 24 px, по макету
+    background: var(--card);
+    color: transparent;
+    transition:
+      background-color 0.15s,
+      border-color 0.15s,
+      transform 0.15s;
+  }
+  &__btn:hover span {
+    border-color: var(--teal);
+  }
+  &__btn:active span {
+    transform: scale(0.9);
+  }
+  &__btn[aria-checked='true'] span {
+    border-color: var(--teal-strong);
+    background: var(--teal-strong);
+    color: #fff;
+    animation: tick 0.25s ease-out;
+  }
+}
+
+@keyframes tick {
+  50% {
+    transform: scale(1.15);
+  }
+}

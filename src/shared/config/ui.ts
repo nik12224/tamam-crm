@@ -69,6 +69,8 @@ export const ROW_SWIPE_MAX_PX = 96;
 export const ROW_SWIPE_RUBBER = 0.2;
 /** После свайпа нажатие на строку не считается: столько мс гасим клик. */
 export const ROW_SWIPE_CLICK_GUARD_MS = 400;
+/** Галочка дела сначала закрашивается, потом дело закрывается, мс. */
+export const CHECK_ANIM_MS = 320;
 /** Отступ окошка от кнопки на компьютере, px. */
 export const POPOVER_OFFSET_PX = 8;
 /** Живое обновление: раз в столько секунд страница спрашивает сервер, менялись ли данные. */
@@ -79,3 +81,5 @@ export const LIVE_OFFLINE_WARN_MS = MS_PER_MINUTE;
 /** Запасное полное обновление данных раз в столько минут на случай, если счётчик что-то пропустил. */
 const DATA_FALLBACK_MINUTES = 5;
 export const DATA_FALLBACK_REFETCH_MS = DATA_FALLBACK_MINUTES * MS_PER_MINUTE;
+/** «Этап готов»: дорога трогается через столько мс, чтобы движение успели заметить. */
+export const ROAD_MOVE_DELAY_MS = 450;

@@ -1,0 +1,49 @@
+@use 'scale' as *;
+
+.StageDoneDialog {
+  &__ring {
+    display: grid;
+    place-items: center;
+    justify-self: center;
+    width: 84px;
+    height: 84px;
+    border: 4px solid var(--green);
+    border-radius: 50%;
+    color: var(--green);
+    animation: ring 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+  &__ring svg {
+    animation: tick 0.3s 0.2s ease-out backwards;
+  }
+  &__text {
+    font-size: $fs-lg;
+    text-align: center;
+  }
+  &__next {
+    display: grid;
+    gap: $sp-2;
+    padding: $sp-3 $sp-4;
+    border: 1px solid var(--line);
+    border-radius: $r-3;
+    background: var(--card);
+  }
+  &__next small {
+    color: var(--muted);
+  }
+  &__next b {
+    overflow-wrap: anywhere;
+  }
+}
+
+@keyframes ring {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+@keyframes tick {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}

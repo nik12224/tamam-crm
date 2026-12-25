@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MS_PER_MINUTE } from '../../shared/config/time';
 import { useDemoOpens } from '../demo/queries';
+import { useProjects } from '../projects/queries';
+import { useDueTasks } from '../projects/ui/TodayTasks';
 import { useSites } from '../sites/queries';
 import { useLeads } from '../leads/queries';
 import { useSettingsState } from '../settings/queries';
@@ -16,12 +18,14 @@ export function useNotices() {
   const state = useNoticeState();
   const demo = useDemoOpens();
   const { data: sites } = useSites();
+  const { isPending: projectsPending } = useProjects();
+  const tasks = useDueTasks();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), TICK_MS);
     return () => clearInterval(t);
   }, []);
-  const ready = settingsReady && state.ready && demo.ready;
+  const ready = settingsReady && state.ready && demo.ready && !projectsPending;
   const notices = useMemo(() => {
     if (!ready) return [];
     const names = new Map((data ?? []).map((l) => [l.id, l.name]));
@@ -32,8 +36,9 @@ export function useNotices() {
       leadId: o.leadId && names.has(o.leadId) ? o.leadId : null,
       who: (o.leadId && names.get(o.leadId)) || titles.get(o.siteId) || 'Кто-то',
     }));
-    return buildNotices(data ?? [], now, settings, events);
-  }, [data, sites, now, settings, ready, demo.opens]);
+    const dues = tasks.map((r) => r.task.due);
+    return buildNotices(data ?? [], now, settings, events, dues);
+  }, [data, sites, now, settings, ready, demo.opens, tasks]);
   const unread = notices.filter((n) => !state.read.has(n.id));
   return {
     notices,

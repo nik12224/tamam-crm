@@ -6,6 +6,8 @@ const ROUTES = [
   '/app/board',
   '/app/leads',
   '/app/leads?owner=client',
+  '/app/projects',
+  '/app/projects?view=tasks',
   '/app/sites',
   '/app/data',
   '/app/more',

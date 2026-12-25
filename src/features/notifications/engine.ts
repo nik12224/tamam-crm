@@ -58,6 +58,8 @@ export function buildNotices(
   now: Date,
   s: IUserSettings,
   demo: readonly IDemoEvent[] = [],
+  /** Сроки моих задач из проектов (сегодня и раньше): они тоже входят в сводку. */
+  taskDues: readonly string[] = [],
 ): INotice[] {
   if (!s.notify) return [];
   const day = todayIso(now);
@@ -66,8 +68,10 @@ export function buildNotices(
 
   const digestAt = new Date(`${day}T${s.digestTime}`).getTime();
   if (now.getTime() >= digestAt) {
-    const today = mine.filter((l) => l.nextDate === day).length;
-    const overdue = mine.filter((l) => l.nextDate < day).length;
+    const today =
+      mine.filter((l) => l.nextDate === day).length + taskDues.filter((d) => d === day).length;
+    const overdue =
+      mine.filter((l) => l.nextDate < day).length + taskDues.filter((d) => d < day).length;
     out.push({
       id: `digest:${day}`,
       kind: 'digest',

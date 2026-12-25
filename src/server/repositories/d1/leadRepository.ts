@@ -119,6 +119,10 @@ export class D1LeadRepository implements ILeadRepository {
         this.db
           .prepare(`UPDATE sites SET lead_id = NULL WHERE owner_id = ? AND lead_id IN (${m})`)
           .bind(this.ownerId, ...part),
+        // проект живёт и без лида: отвязываем, а не удаляем
+        this.db
+          .prepare(`UPDATE projects SET lead_id = NULL WHERE owner_id = ? AND lead_id IN (${m})`)
+          .bind(this.ownerId, ...part),
         this.db
           .prepare(`DELETE FROM leads WHERE owner_id = ? AND id IN (${m})`)
           .bind(this.ownerId, ...part),

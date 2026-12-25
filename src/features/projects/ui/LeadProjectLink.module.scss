@@ -1,0 +1,41 @@
+@use 'scale' as *;
+
+.LeadProjectLink {
+  &__box {
+    display: grid;
+    gap: $sp-2;
+    margin-bottom: $sp-4;
+  }
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: $sp-3;
+    min-height: $h-lg;
+    padding: $sp-2 $sp-4;
+    border: 1px solid var(--line);
+    border-radius: $r-3;
+    background: var(--card);
+    color: var(--teal-strong);
+    text-align: left;
+    transition:
+      border-color 0.15s,
+      background-color 0.15s;
+  }
+  &__row:hover {
+    border-color: var(--teal);
+    background: var(--hover);
+  }
+  &__row > span {
+    flex: 1;
+    min-width: 0;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+  &__row b,
+  &__row small {
+    display: block;
+  }
+  &__row small {
+    color: var(--muted);
+  }
+}
