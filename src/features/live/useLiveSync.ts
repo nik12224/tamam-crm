@@ -6,6 +6,7 @@ import { toast } from '../../shared/ui/toast';
 import { adviceKeys } from '../advice/queries';
 import { demoKeys } from '../demo/queries';
 import { leadKeys } from '../leads/queries';
+import { projectKeys } from '../projects/queries';
 import { siteKeys } from '../sites/queries';
 import { touchKeys } from '../touches/queries';
 import { isLiveHeld, onLiveReleased } from './hold';
@@ -22,6 +23,7 @@ function refreshData(qc: QueryClient): void {
     adviceKeys.all,
     leadKeys.all,
     siteKeys.all,
+    projectKeys.all,
     touchKeys.all,
     demoKeys.opens,
     demoKeys.links,

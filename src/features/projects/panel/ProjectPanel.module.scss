@@ -1,0 +1,442 @@
+@use 'scale' as *;
+
+$circle: 32px;
+
+.ProjectPanel {
+  &__overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: var(--scrim);
+    animation: fade 0.18s;
+  }
+  &__panel {
+    position: fixed;
+    z-index: 41;
+    top: $sp-3;
+    right: $sp-3;
+    bottom: $sp-3;
+    display: flex;
+    flex-direction: column;
+    width: min(640px, calc(100vw - #{$sp-6}));
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: $r-5;
+    background: var(--bg);
+    box-shadow: -18px 0 50px var(--shadow);
+    animation: slide 0.22s ease-out;
+  }
+  // Стекло: плотная подложка, чтобы текст читался на любой странице
+  &__panel:global(.lg-host)::before {
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+  }
+  &__empty {
+    display: grid;
+    gap: $sp-3;
+    padding: $sp-6;
+  }
+  &__muted {
+    color: var(--muted);
+    font-size: $fs-sm;
+  }
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: $sp-2;
+    padding: $sp-5 $sp-5 $sp-3;
+  }
+  &__headText {
+    flex: 1;
+    min-width: 0;
+  }
+  &__headText h2,
+  &__headText p {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &__headText h2 {
+    font-size: $fs-2xl;
+  }
+  &__menu {
+    display: flex;
+    align-items: center;
+    gap: $sp-3;
+    width: 100%;
+    min-height: $h-touch;
+    padding: 0 $sp-3;
+    border-radius: $r-2;
+    font-weight: 500;
+    text-align: left;
+    transition: background-color 0.15s;
+  }
+  &__menu:hover {
+    background: var(--hover);
+  }
+  &__menu[data-danger] {
+    color: var(--red);
+  }
+  &__scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 $sp-5 $sp-6;
+  }
+  &__box,
+  &__wait {
+    margin-bottom: $sp-3;
+    padding: $sp-4;
+    border: 1px solid var(--line);
+    border-radius: $r-4;
+    background: var(--card);
+  }
+
+  // Ждём от клиента
+  &__wait {
+    padding: $sp-3 0;
+    border-color: color-mix(in srgb, var(--amber) 35%, var(--line));
+    background: color-mix(in srgb, var(--amber-bg) 60%, var(--card));
+  }
+  &__waitHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $sp-3;
+    padding: 0 $sp-4 $sp-2;
+  }
+  &__waitHead h3 {
+    min-width: 0;
+    font-size: $fs-lg;
+    overflow-wrap: anywhere;
+  }
+  &__waitHead > span {
+    flex: none;
+  }
+  &__waitRow {
+    display: flex;
+    align-items: center;
+    padding: $sp-1 $sp-4 $sp-1 $sp-1;
+  }
+  &__waitRow + &__waitRow {
+    border-top: 1px solid color-mix(in srgb, var(--amber) 22%, transparent);
+  }
+  &__waitRow > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  &__waitRow b {
+    display: block;
+    font-weight: 500;
+  }
+  &__waitRow small {
+    color: var(--muted);
+    font-size: $fs-xs;
+  }
+  &__waitRow[data-done='true'] b {
+    color: var(--muted);
+    text-decoration: line-through;
+  }
+  &__remind {
+    display: grid;
+    padding: $sp-2 $sp-4 $sp-1;
+  }
+  &__remind > * {
+    min-height: $h-touch;
+  }
+
+  // Деньги
+  &__bar {
+    height: 6px;
+    margin: $sp-2 0 $sp-3;
+    overflow: hidden;
+    border-radius: $r-1;
+    background: var(--chip);
+  }
+  &__bar i {
+    display: block;
+    height: 100%;
+    border-radius: $r-1;
+    background: var(--green);
+    transition: width 0.4s;
+  }
+  &__pays {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $sp-2;
+  }
+  &__pays button {
+    flex: 1 1 140px;
+    min-width: 0;
+    min-height: $h-lg;
+    padding: $sp-2 $sp-3;
+    border: 1px solid transparent;
+    border-radius: $r-3;
+    background: var(--chip);
+    text-align: left;
+    transition: border-color 0.15s;
+  }
+  &__pays button:hover {
+    border-color: var(--teal);
+  }
+  &__pays b,
+  &__pays small {
+    display: block;
+  }
+  &__pays small {
+    color: var(--muted);
+    font-size: $fs-xs;
+    overflow-wrap: anywhere;
+  }
+  &__pays [data-pay='paid'] {
+    background: color-mix(in srgb, var(--green) 12%, var(--card));
+  }
+  &__pays [data-pay='wait'] {
+    background: var(--amber-bg);
+  }
+  &__pays [data-pay='new'] {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: $sp-2;
+    border: 1px dashed color-mix(in srgb, var(--muted) 45%, transparent);
+    background: transparent;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  &__note {
+    margin-bottom: $sp-3;
+    padding: $sp-3 $sp-4;
+    border-radius: $r-4;
+    background: var(--hover);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  // Все этапы: путь сверху вниз
+  &__title {
+    margin: $sp-5 0 $sp-2 $sp-1;
+    color: var(--muted);
+    font-size: $fs-md;
+  }
+  &__path {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  &__path li {
+    position: relative;
+  }
+  &__path li:not(:last-child)::before {
+    position: absolute;
+    top: 38px; // сразу под кружком этапа
+    bottom: -6px;
+    left: calc(#{$circle * 0.5} - 1px);
+    width: 2px;
+    background: var(--line);
+    content: '';
+  }
+  &__path li[data-state='done']:not(:last-child)::before {
+    background: var(--teal-strong);
+  }
+  &__stage {
+    display: flex;
+    align-items: center;
+    gap: $sp-3;
+    width: 100%;
+    min-height: $h-touch;
+    border-radius: $r-2;
+    text-align: left;
+    transition: background-color 0.15s;
+  }
+  &__stage:hover {
+    background: var(--hover);
+  }
+  &__stage i {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: $circle;
+    height: $circle;
+    border: 2px solid color-mix(in srgb, var(--muted) 40%, var(--card));
+    border-radius: 50%;
+    background: var(--card);
+    color: var(--muted);
+    font-size: $fs-sm;
+    font-style: normal;
+    font-weight: 700;
+  }
+  &__stage b {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  &__stage small,
+  &__stage > span {
+    color: var(--muted);
+  }
+  &__stage > span {
+    display: grid;
+    padding-right: $sp-2;
+    transition: transform 0.2s;
+  }
+  &__stage > span[data-open='true'] {
+    transform: rotate(180deg) translateX($sp-2);
+  }
+  &__path li[data-state='done'] &__stage i {
+    border-color: var(--teal-strong);
+    background: var(--teal-strong);
+    color: #fff;
+  }
+  &__path li[data-state='now'] &__stage i {
+    border-color: var(--teal-strong);
+    color: var(--teal-strong);
+  }
+  &__path li[data-state='ahead'] &__stage b {
+    color: var(--muted);
+  }
+  &__stageBody {
+    display: grid;
+    gap: $sp-2;
+    padding: $sp-1 0 $sp-4 calc(#{$circle} + #{$sp-3});
+    animation: open 0.2s ease-out;
+  }
+  &__tasks {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: $r-3;
+    background: var(--card);
+  }
+  &__task {
+    display: flex;
+    align-items: center;
+    gap: $sp-1;
+    min-height: $h-touch;
+    padding-right: $sp-3;
+  }
+  &__task + &__task {
+    border-top: 1px solid var(--line);
+  }
+  &__task > span:not(:nth-child(2)) {
+    flex: none;
+    max-width: 35%;
+  }
+  &__taskText {
+    flex: 1;
+    min-width: 0;
+    padding: $sp-2 0;
+    line-height: 1.3;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  &__task[data-done='true'] &__taskText {
+    color: var(--muted);
+    text-decoration: line-through;
+  }
+  &__goal {
+    color: var(--muted);
+    font-size: $fs-sm;
+  }
+  &__stageBtns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $sp-2;
+  }
+
+  // История
+  &__more {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: $h-touch;
+    margin-top: $sp-4;
+    padding: 0 $sp-1;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-weight: 600;
+  }
+  &__more span {
+    display: grid;
+    transition: transform 0.2s;
+  }
+  &__more span[data-open='true'] {
+    transform: rotate(180deg);
+  }
+  &__history {
+    display: grid;
+    gap: $sp-3;
+    margin: 0;
+    padding: $sp-1;
+    list-style: none;
+    overflow-wrap: anywhere;
+  }
+  &__history small {
+    display: block;
+    color: var(--muted);
+  }
+
+  // Главные действия внизу, не уезжают при прокрутке
+  &__foot {
+    display: flex;
+    align-items: center;
+    gap: $sp-2;
+    padding: $sp-3 $sp-5;
+    border-top: 1px solid var(--line);
+  }
+  &__foot > * {
+    min-height: $h-touch;
+  }
+  &__foot > button:last-child {
+    flex: 1;
+    font-size: $fs-lg;
+  }
+
+  @media (max-width: 760px) {
+    &__panel {
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 100vw;
+      border: 0;
+      border-radius: 0;
+      animation: up 0.22s ease-out;
+    }
+    &__head {
+      padding: calc(#{$sp-3} + env(safe-area-inset-top)) $sp-4 $sp-2;
+    }
+    &__scroll {
+      padding: 0 $sp-4 $sp-6;
+      overscroll-behavior: contain;
+    }
+    &__foot {
+      padding: $sp-3 $sp-4 calc(#{$sp-3} + env(safe-area-inset-bottom));
+    }
+    &__foot > * {
+      min-height: $h-lg;
+      min-width: $h-lg;
+    }
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+@keyframes up {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+}
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}

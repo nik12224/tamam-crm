@@ -5,6 +5,7 @@ import { useMe } from '../../features/auth/queries';
 import { useLeads } from '../../features/leads/queries';
 import { useLiveSync } from '../../features/live/useLiveSync';
 import { useNewLead } from '../../features/leads/useNewLead';
+import { useDueTasks } from '../../features/projects/ui/TodayTasks';
 import { useSettings } from '../../features/settings/queries';
 import AssistantToast from '../../features/notifications/ui/AssistantToast';
 import OnboardingGate from '../../features/onboarding/OnboardingGate';
@@ -21,7 +22,7 @@ import Icon from '../../shared/ui/Icon';
 import ToastHost from '../../shared/ui/ToastHost';
 import { requestGlassSnapshot } from '../../shared/ui/glass';
 import s from './AppShell.module.scss';
-import { EXTRA_NAV, NAV, TABS } from './nav';
+import { EXTRA_NAV, NAV, TABS, type INavItem } from './nav';
 
 const THEMES: [TThemeMode, string, 'auto' | 'sun' | 'moon'][] = [
   ['auto', 'Как в системе', 'auto'],
@@ -56,6 +57,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const { mode, setMode } = useTheme();
   const { data: leads = [] } = useLeads();
   const counts = leadCounters(leads);
+  const dueCount = useDueTasks().length;
   const { pathname } = useLocation();
   const { openNew } = useNewLead();
   const settings = useSettings();
@@ -75,7 +77,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
     requestGlassSnapshot();
   }, [pathname, leads, narrow]);
 
-  const badge = (k?: 'todo' | 'active') => (k ? counts[k] : 0);
+  const badge = (k?: INavItem['badge']) => (k === 'tasks' ? dueCount : k ? counts[k] : 0);
 
   return (
     <div className={`${s.AppShell__app} ${narrow ? s.AppShell__narrow : ''}`}>
@@ -112,7 +114,9 @@ export default function AppShell({ children }: { children: ReactNode }) {
               <Icon name={n.icon} />
               <span className={s.AppShell__label}>{n.label}</span>
               {badge(n.badge) > 0 && (
-                <b className={n.badge === 'todo' ? s.AppShell__red : undefined}>{badge(n.badge)}</b>
+                <b className={n.badge !== 'active' ? s.AppShell__red : undefined}>
+                  {badge(n.badge)}
+                </b>
               )}
             </NavLink>
           ))}

@@ -7,6 +7,8 @@ import RouteErrorPage from '../pages/RouteErrorPage';
 import Loading from '../shared/ui/Loading';
 import LeadPanel from '../features/leads/panel/LeadPanel';
 import NewLeadDialog from '../features/leads/ui/NewLeadDialog';
+import ProjectPanel from '../features/projects/panel/ProjectPanel';
+import ProjectDialog from '../features/projects/ui/ProjectDialog';
 import AppShell from './layout/AppShell';
 
 // Редкие экраны грузим лениво.
@@ -14,6 +16,7 @@ const BoardPage = lazy(() => import('../pages/BoardPage'));
 const DataPage = lazy(() => import('../pages/DataPage'));
 const TodayPage = lazy(() => import('../pages/TodayPage'));
 const LeadsPage = lazy(() => import('../pages/LeadsPage'));
+const ProjectsPage = lazy(() => import('../pages/ProjectsPage'));
 const SitesPage = lazy(() => import('../pages/SitesPage'));
 const MorePage = lazy(() => import('../pages/MorePage'));
 const AiPage = lazy(() => import('../pages/AiPage'));
@@ -31,7 +34,9 @@ function Root() {
         <Outlet />
       </Suspense>
       <LeadPanel />
+      <ProjectPanel />
       <NewLeadDialog />
+      <ProjectDialog />
     </AppShell>
   );
 }
@@ -47,6 +52,7 @@ export const router = createBrowserRouter(
         { path: 'leads', element: <LeadsPage /> },
         // раздела «Жду ответа» больше нет: старые ссылки ведут в «Все лиды» с фильтром «Жду ответа»
         { path: 'waiting', element: <Navigate to="/leads?owner=client" replace /> },
+        { path: 'projects', element: <ProjectsPage /> },
         { path: 'sites', element: <SitesPage /> },
         { path: 'data', element: <DataPage /> },
         { path: 'ai', element: <AiPage /> },

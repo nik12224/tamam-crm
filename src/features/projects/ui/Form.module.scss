@@ -1,0 +1,96 @@
+@use 'scale' as *;
+
+// Общий вид окон раздела: поля, ряды, чипы, кнопки внизу
+.Form {
+  &__form {
+    display: grid;
+    gap: $sp-4;
+  }
+  &__field {
+    display: grid;
+    gap: $sp-1;
+    min-width: 0;
+  }
+  &__field > span:first-child {
+    color: var(--muted);
+    font-size: $fs-xs;
+    font-weight: 600;
+  }
+  &__row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: $sp-3;
+  }
+  &__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $sp-2;
+  }
+  &__check {
+    display: flex;
+    align-items: center;
+    gap: $sp-3;
+    min-height: $h-touch;
+    cursor: pointer;
+  }
+  &__check input {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--teal-strong);
+  }
+  &__hint {
+    color: var(--muted);
+    font-size: $fs-sm;
+  }
+  &__list {
+    display: grid;
+    gap: $sp-2;
+    margin: 0;
+    padding: $sp-3 $sp-3 $sp-3 $sp-8;
+    border-radius: $r-3;
+    background: var(--amber-bg);
+    overflow-wrap: anywhere;
+  }
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: $sp-2;
+    padding-top: $sp-2;
+  }
+  &__left {
+    margin-right: auto;
+  }
+  &__stage {
+    display: grid;
+    gap: $sp-2;
+    padding: $sp-3;
+    border: 1px solid var(--line);
+    border-radius: $r-3;
+    background: var(--card);
+  }
+  &__stage[data-now] {
+    border-color: var(--teal);
+  }
+  &__stageTop {
+    display: flex;
+    align-items: center;
+    gap: $sp-1;
+  }
+  &__stageTop b {
+    flex: 1;
+    color: var(--muted);
+    font-size: $fs-sm;
+  }
+  @media (max-width: 760px) {
+    &__row {
+      grid-template-columns: 1fr;
+    }
+    &__actions > * {
+      flex: 1 1 auto;
+      padding: 0 $sp-3;
+    }
+    &__left {
+      margin-right: 0;
+    }
+  }
+}

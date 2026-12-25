@@ -1,0 +1,23 @@
+-- Откат 202612251220_projects.sql: раздел «Задачи и проекты» пропадёт вместе с проектами, лиды не трогаются.
+DROP TRIGGER IF EXISTS trg_projects_ver_ins;
+DROP TRIGGER IF EXISTS trg_projects_ver_upd;
+DROP TRIGGER IF EXISTS trg_projects_ver_del;
+DROP TRIGGER IF EXISTS trg_project_stages_ver_ins;
+DROP TRIGGER IF EXISTS trg_project_stages_ver_upd;
+DROP TRIGGER IF EXISTS trg_project_stages_ver_del;
+DROP TRIGGER IF EXISTS trg_project_tasks_ver_ins;
+DROP TRIGGER IF EXISTS trg_project_tasks_ver_upd;
+DROP TRIGGER IF EXISTS trg_project_tasks_ver_del;
+DROP TRIGGER IF EXISTS trg_project_payments_ver_ins;
+DROP TRIGGER IF EXISTS trg_project_payments_ver_upd;
+DROP TRIGGER IF EXISTS trg_project_payments_ver_del;
+DROP INDEX IF EXISTS idx_projects_owner;
+DROP INDEX IF EXISTS idx_project_stages_owner;
+DROP INDEX IF EXISTS idx_project_tasks_owner;
+DROP INDEX IF EXISTS idx_project_payments_owner;
+DROP INDEX IF EXISTS idx_project_history_owner;
+DROP TABLE IF EXISTS project_history;
+DROP TABLE IF EXISTS project_payments;
+DROP TABLE IF EXISTS project_tasks;
+DROP TABLE IF EXISTS project_stages;
+DROP TABLE IF EXISTS projects;

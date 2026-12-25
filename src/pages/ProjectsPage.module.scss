@@ -1,0 +1,44 @@
+@use 'scale' as *;
+
+.ProjectsPage {
+  &__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: start;
+    gap: $sp-6;
+  }
+  &__bar {
+    display: flex;
+    gap: $sp-2;
+    margin-bottom: $sp-3;
+  }
+  &__bar > div {
+    flex: 1;
+  }
+  &__bar > button {
+    width: $h-lg;
+    min-height: $h-lg;
+    border-radius: $r-3;
+  }
+  &__done {
+    display: flex;
+    align-items: center;
+    gap: $sp-2;
+    min-height: $h-touch;
+    margin: $sp-2 $sp-1;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  &__done span {
+    display: grid;
+    transition: transform 0.2s;
+  }
+  &__done span[data-open='true'] {
+    transform: rotate(180deg);
+  }
+  @media (max-width: 1240px) {
+    &__layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

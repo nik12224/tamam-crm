@@ -113,6 +113,10 @@
   &__nav#{&}__on svg {
     color: var(--teal-2);
   }
+  // длинный раздел переносится на две строки, значок при этом не сжимается
+  &__nav svg {
+    flex: none;
+  }
   &__nav b {
     margin-left: auto;
     padding: 1px $sp-2;
@@ -356,6 +360,7 @@
       background: var(--red);
     }
     &__add {
+      flex: none; // на 320 px круг не сплющивается
       width: $tile-lg;
       height: $tile-lg;
       border-radius: 50%;

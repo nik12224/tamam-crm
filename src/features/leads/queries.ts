@@ -11,6 +11,7 @@ import type {
   TStage,
 } from '../../shared/api/types';
 import { toast } from '../../shared/ui/toast';
+import { askForProject } from '../projects/formStore';
 import { duplicateOf } from './duplicates';
 import { touchKeys } from '../touches/queries';
 
@@ -109,7 +110,12 @@ export function usePatchLead() {
         run: () => again.current({ ...v, patch: { ...v.patch, allowDuplicate: true } }),
       });
     },
-    onSuccess: (lead) => replaceLead(qc, lead),
+    onSuccess: (lead, _v, ctx) => {
+      replaceLead(qc, lead);
+      // лид дошёл до денег: предлагаем завести проект
+      const was = ctx?.prev?.find((l) => l.id === lead.id)?.stage;
+      if (lead.stage === 'paid' && was && was !== 'paid') askForProject(lead.id);
+    },
     onSettled: (_d, _e, { id }) => {
       void qc.invalidateQueries({ queryKey: leadKeys.history(id) });
       void qc.invalidateQueries({ queryKey: touchKeys.all });

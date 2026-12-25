@@ -19,6 +19,7 @@ import LeadEditDialog from '../ui/LeadEditDialog';
 import ChannelButton from '../ui/ChannelButton';
 import PopSheet from '../../../shared/ui/PopSheet';
 import WaButton from '../ui/WaButton';
+import LeadProjectLink from '../../projects/ui/LeadProjectLink';
 import DemoOpenedNote from '../../demo/DemoOpenedNote';
 import AdviceBlock from '../../advice/AdviceBlock';
 import AboutTab from './AboutTab';
@@ -227,6 +228,7 @@ export default function LeadPanel() {
               <div className={s.LeadPanel__scroll}>
                 <DemoOpenedNote leadId={lead.id} />
                 <NextStepBlock key={lead.id} lead={lead} />
+                <LeadProjectLink lead={lead} />
                 <AdviceBlock key={`advice-${lead.id}`} lead={lead} />
                 <Tabs.Root defaultValue="history" className={s.LeadPanel__tabs} key={lead.id}>
                   <Tabs.List className={s.LeadPanel__tabList} aria-label="Разделы карточки">

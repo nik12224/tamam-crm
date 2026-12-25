@@ -120,12 +120,87 @@ export const ADVICE_TRIGGERS: readonly string[] = [
   trigger('trg_advice_ver_upd', 'UPDATE ON advice_requests', '', bump('NEW.owner_id')),
 ];
 
+/** Проекты (202612251220_projects.sql): таблицы и индексы. */
+const PROJECT_TABLES: readonly string[] = [
+  `CREATE TABLE IF NOT EXISTS projects (
+    id TEXT PRIMARY KEY,
+    owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    lead_id TEXT REFERENCES leads(id) ON DELETE SET NULL,
+    name TEXT NOT NULL,
+    client TEXT NOT NULL DEFAULT '',
+    what TEXT NOT NULL DEFAULT '',
+    due TEXT NOT NULL DEFAULT '',
+    note TEXT NOT NULL DEFAULT '',
+    created INTEGER NOT NULL,
+    updated INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS project_stages (
+    id TEXT PRIMARY KEY,
+    owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    pos INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    phase TEXT NOT NULL CHECK (phase IN ('prep','work','launch','support')),
+    goal TEXT NOT NULL DEFAULT '',
+    started_at INTEGER,
+    done_at INTEGER
+  )`,
+  `CREATE TABLE IF NOT EXISTS project_tasks (
+    id TEXT PRIMARY KEY,
+    owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    project_id TEXT REFERENCES projects(id) ON DELETE CASCADE,
+    stage_id TEXT REFERENCES project_stages(id) ON DELETE SET NULL,
+    title TEXT NOT NULL,
+    who TEXT NOT NULL DEFAULT 'me' CHECK (who IN ('me','client')),
+    due TEXT NOT NULL DEFAULT '',
+    done_at INTEGER,
+    pos INTEGER NOT NULL DEFAULT 0,
+    created INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS project_payments (
+    id TEXT PRIMARY KEY,
+    owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    stage_id TEXT REFERENCES project_stages(id) ON DELETE SET NULL,
+    title TEXT NOT NULL,
+    amount INTEGER NOT NULL CHECK (amount >= 0),
+    paid_at INTEGER,
+    pos INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE TABLE IF NOT EXISTS project_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    at TEXT NOT NULL,
+    text TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_projects_owner ON projects(owner_id, updated)`,
+  `CREATE INDEX IF NOT EXISTS idx_project_stages_owner ON project_stages(owner_id, project_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_project_tasks_owner ON project_tasks(owner_id, project_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_project_payments_owner ON project_payments(owner_id, project_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_project_history_owner ON project_history(owner_id, project_id)`,
+];
+
+/** Правки проектов, этапов, задач и оплат приходят на другие устройства живым обновлением. */
+export const PROJECT_TRIGGERS: readonly string[] = [
+  'projects',
+  'project_stages',
+  'project_tasks',
+  'project_payments',
+].flatMap((t) => [
+  trigger(`trg_${t}_ver_ins`, `INSERT ON ${t}`, '', bump('NEW.owner_id')),
+  trigger(`trg_${t}_ver_upd`, `UPDATE ON ${t}`, '', bump('NEW.owner_id')),
+  trigger(`trg_${t}_ver_del`, `DELETE ON ${t}`, '', bump('OLD.owner_id')),
+]);
+
 /** Индексы и триггеры по колонкам, которые добавляются позже: создаём после addMissingColumns. */
 const LATE_INDEXES: readonly string[] = [
   `CREATE INDEX IF NOT EXISTS idx_leads_owner ON leads(owner_id)`,
   `CREATE INDEX IF NOT EXISTS idx_sites_owner ON sites(owner_id)`,
   ...DATA_VERSION_TRIGGERS,
   ...ADVICE_TRIGGERS,
+  ...PROJECT_TABLES,
+  ...PROJECT_TRIGGERS,
   // 202612231900_invites.sql: одна почта на одного человека (пустая не считается)
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email) WHERE email <> ''`,
 ];

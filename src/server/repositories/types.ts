@@ -3,6 +3,7 @@
  * Сейчас реализация на D1 (repositories/d1). Каждый экземпляр создаётся для одного владельца
  * (ownerId) и видит только его данные: роуты фильтр по владельцу не пишут.
  */
+import type { IPayment, IProject, IProjectHistoryItem, ITask } from '../domain/project';
 import type { IHistoryEntry, IHistoryItem, TLeadRecord } from '../domain/lead';
 import type { ISiteRecord } from '../domain/site';
 import type { TDbStage } from '../domain/stages';
@@ -134,7 +135,33 @@ export interface IAdviceRepository {
   fail(id: string, error: string, now: number): Promise<boolean>;
 }
 
+/** Проекты с этапами, задачами и оплатами. Задача без проекта: projectId null. */
+export interface IProjectRepository {
+  list(): Promise<IProject[]>;
+  get(id: string): Promise<IProject | null>;
+  /** Задачи без проекта: открытые и недавно сделанные. */
+  looseTasks(now: number): Promise<ITask[]>;
+  /** Проект целиком: карточка, этапы, задачи, оплаты и строки истории, одной пачкой. */
+  save(
+    p: IProject,
+    history: readonly string[],
+    stamp: string,
+    removedStages?: readonly string[],
+  ): Promise<void>;
+  /** Только поля карточки: название, клиент, срок, заметка. */
+  saveCard(p: IProject, history: readonly string[], stamp: string): Promise<void>;
+  delete(id: string): Promise<void>;
+  history(id: string): Promise<IProjectHistoryItem[]>;
+  getTask(id: string): Promise<ITask | null>;
+  saveTask(t: ITask, history: readonly string[], stamp: string, now: number): Promise<void>;
+  deleteTask(t: ITask, now: number): Promise<void>;
+  getPayment(id: string): Promise<IPayment | null>;
+  savePayment(x: IPayment, history: readonly string[], stamp: string, now: number): Promise<void>;
+  deletePayment(x: IPayment, history: readonly string[], stamp: string, now: number): Promise<void>;
+}
+
 export interface IRepositories {
+  projects: IProjectRepository;
   leads: ILeadRepository;
   history: IHistoryRepository;
   sites: ISiteRepository;

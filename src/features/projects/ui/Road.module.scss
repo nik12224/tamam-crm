@@ -1,0 +1,104 @@
+@use 'scale' as *;
+
+// Кольцо и метки ₽ не должны вылезать за край карточки: линия короче её на радиус кольца
+$ring: 24px;
+$dot: 12px;
+$pay: 18px;
+
+.Road {
+  &__box {
+    padding: $sp-6 ($ring * 0.5) 0;
+  }
+  &__line {
+    position: relative;
+    height: $ring;
+  }
+  &__rail,
+  &__done {
+    position: absolute;
+    top: 50%;
+    height: 5px;
+    margin-top: -2.5px;
+    border-radius: $r-pill;
+    background: color-mix(in srgb, var(--muted) 28%, var(--card));
+  }
+  &__done {
+    background: var(--teal-strong);
+    transition: width 0.7s cubic-bezier(0.3, 0.8, 0.3, 1);
+  }
+  &__stop {
+    position: absolute;
+    top: 50%;
+    width: $dot;
+    height: $dot;
+    margin: (-$dot * 0.5) 0 0 (-$dot * 0.5);
+    border: 2.5px solid color-mix(in srgb, var(--muted) 45%, var(--card));
+    border-radius: 50%;
+    background: var(--card);
+    transition:
+      background-color 0.3s 0.4s,
+      border-color 0.3s 0.4s,
+      box-shadow 0.3s 0.4s;
+  }
+  &__stop[data-state='done'] {
+    border-color: var(--teal-strong);
+    background: var(--teal-strong);
+  }
+  // текущий этап: большое кольцо с мягким свечением
+  &__stop[data-state='now'] {
+    z-index: 1;
+    width: 20px;
+    height: 20px;
+    margin: -10px 0 0 -10px;
+    border: 4px solid var(--teal-strong);
+    background: var(--card);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--teal) 24%, transparent);
+  }
+  &__stop b {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: $pay;
+    height: $pay;
+    margin: (-$pay * 0.5) 0 0 (-$pay * 0.5);
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--card);
+    background: color-mix(in srgb, var(--muted) 75%, var(--card));
+    color: #fff;
+    font-size: 11px; // мельче шкалы: знак рубля внутри кружка 18 px
+    font-weight: 700;
+    line-height: 1;
+    transition: background-color 0.3s;
+  }
+  &__stop[data-pay='paid'] b {
+    background: #15803d;
+  }
+  &__stop[data-pay='wait'] b {
+    background: #b45309;
+  }
+  // на текущем этапе метка стоит над кольцом, чтобы его не закрыть
+  &__stop[data-state='now'] b {
+    top: -14px;
+  }
+  &__label {
+    display: flex;
+    padding-top: $sp-1;
+    font-size: $fs-sm;
+    font-weight: 600;
+  }
+  // подпись стоит под кольцом, а у краёв дороги прижимается внутрь и не вылезает
+  &__label span {
+    position: relative;
+    left: var(--here);
+    max-width: 100%;
+    overflow: hidden;
+    transform: translateX(var(--shift));
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition:
+      left 0.7s cubic-bezier(0.3, 0.8, 0.3, 1),
+      transform 0.7s cubic-bezier(0.3, 0.8, 0.3, 1);
+  }
+}
