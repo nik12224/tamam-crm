@@ -12,6 +12,8 @@ import { stepLabel } from './stepMeta';
 import s from './CompleteForm.module.scss';
 
 const QUICK_RESULTS = ['Не дозвонился', 'Попросил КП', 'Думает'];
+/** Закрываем ожидание ответа: «не дозвонился» тут не к месту, нужен «не ответил». */
+const WAITING_RESULTS = ['Не ответил', 'Попросил КП', 'Думает'];
 /** Телефон: итог выбирают лентой, первым стоит обычный итог для этого типа шага. */
 const USUAL_RESULT: Record<TNextType, string> = {
   message: 'Написал',
@@ -20,10 +22,10 @@ const USUAL_RESULT: Record<TNextType, string> = {
   followup: 'Напомнил',
   meeting: 'Встретились',
 };
-const PHONE_RESULTS = ['Ответил', ...QUICK_RESULTS];
 
 /**
- * «✓ Готово»: короткий итог в историю, затем новый шаг, пауза или отказ.
+ * «✓ Готово»: короткий итог в историю, затем новый шаг, пауза или отказ. Два подписанных блока:
+ * «1. Что произошло» (итог) и «2. Что дальше» (шаг), чтобы поля не путались между собой.
  * Один и тот же вид в окошке у строки и внутри карточки лида.
  */
 export default function CompleteForm({
@@ -41,7 +43,11 @@ export default function CompleteForm({
   // на телефоне итог уже выбран, чтобы дело закрывалось без клавиатуры
   const [result, setResult] = useState(() => (phone ? usual : defaultResult));
   const [own, setOwn] = useState(false);
-  const picks = [usual, ...PHONE_RESULTS.filter((r) => r !== usual)];
+  const waited = lead.nextActionOwner === 'client';
+  const quick = waited ? WAITING_RESULTS : QUICK_RESULTS;
+  const picks = [usual, ...(waited ? [] : ['Ответил']), ...quick].filter(
+    (r, i, all) => all.indexOf(r) === i,
+  );
   // после моего шага обычно ждём клиента, после ответа клиента ход мой
   const [draft, setDraft] = useState<IStepDraft>(() =>
     lead.nextActionOwner === 'me'
@@ -87,12 +93,15 @@ export default function CompleteForm({
       <h3 className={s.CompleteForm__title}>
         <Icon name="check" size={18} />
         <span>
-          {stepLabel(lead)}: {lead.name}
+          Закрываем шаг «{stepLabel(lead)}»: {lead.name}
         </span>
       </h3>
+      <div className={s.CompleteForm__label}>
+        <b>1. Что произошло</b>
+        <span>запишется в историю лида</span>
+      </div>
       {phone ? (
         <>
-          <div className={s.CompleteForm__label}>Что в итоге</div>
           <div className={s.CompleteForm__chips} role="group" aria-label="Быстрый итог">
             {picks.map((q) => (
               <button
@@ -146,11 +155,12 @@ export default function CompleteForm({
             onChange={(e) => setResult(e.target.value)}
           />
           <div className={s.CompleteForm__chips}>
-            {QUICK_RESULTS.map((q) => (
+            {quick.map((q) => (
               <button
                 key={q}
                 type="button"
                 className={ui.Button__chip}
+                aria-pressed={result === q}
                 onClick={() => setResult(q)}
               >
                 {q}
@@ -160,7 +170,10 @@ export default function CompleteForm({
         </>
       )}
 
-      <div className={s.CompleteForm__label}>Следующий шаг</div>
+      <div className={s.CompleteForm__label}>
+        <b>2. Что дальше</b>
+        <span>следующий шаг по лиду</span>
+      </div>
       {noNext ? (
         <p className={s.CompleteForm__muted}>
           Шаг останется пустым: лид появится в «Сегодня» среди тех, у кого нет шага.

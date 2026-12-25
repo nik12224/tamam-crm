@@ -70,6 +70,9 @@ test('«Готово» пишет итог в историю и задаёт с�
     .getByRole('button', { name: /Готово/ })
     .first()
     .click();
+  // два подписанных блока: что уже случилось и что будет дальше
+  await expect(page.getByText('1. Что произошло')).toBeVisible();
+  await expect(page.getByText('2. Что дальше')).toBeVisible();
   // на телефоне итог выбирают лентой, поле для своего текста открывается отдельно
   if (isMobile) await page.getByRole('button', { name: 'Свой текст' }).click();
   await page.getByLabel('Итог шага').fill('Отправил первое сообщение');

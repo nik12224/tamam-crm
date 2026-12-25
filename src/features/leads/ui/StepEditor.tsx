@@ -68,6 +68,7 @@ export default function StepEditor({
 
       {waiting ? (
         <>
+          {!compact && <div className={s.StepEditor__hint}>Чего жду от клиента</div>}
           <div className={s.StepEditor__chips} role="group" aria-label="Чего ждём">
             {WAITING_REASONS.map((r) => (
               <button
@@ -85,13 +86,13 @@ export default function StepEditor({
             <input
               className={ui.Button__input}
               maxLength={TEXT_MAX}
-              placeholder="Чего ждём от клиента"
+              placeholder="Своими словами, чего ждём (по желанию)"
               aria-label="Чего ждём"
               value={value.text}
               onChange={(e) => set('text', e.target.value)}
             />
           )}
-          <div className={s.StepEditor__hint}>Напомнить мне, если не ответит</div>
+          <div className={s.StepEditor__hint}>Когда напомнить мне, если не ответит</div>
           <DateChips date={value.date} onChange={(d) => set('date', d)} skipToday />
           {!details && (
             <button type="button" className={s.StepEditor__more} onClick={() => setMore(true)}>
@@ -101,6 +102,7 @@ export default function StepEditor({
         </>
       ) : (
         <>
+          {!compact && <div className={s.StepEditor__hint}>Что делаю</div>}
           <div className={s.StepEditor__chips} role="group" aria-label="Тип действия">
             {NEXT_TYPES.map((t) => (
               <button
@@ -119,12 +121,13 @@ export default function StepEditor({
             <input
               className={ui.Button__input}
               maxLength={TEXT_MAX}
-              placeholder="Что нужно сделать"
+              placeholder="Подробности: что именно сделать (по желанию)"
               aria-label="Суть действия"
               value={value.text}
               onChange={(e) => set('text', e.target.value)}
             />
           )}
+          {!compact && <div className={s.StepEditor__hint}>Когда</div>}
           <DateChips date={value.date} onChange={(d) => set('date', d)} />
           {!details && (
             <button type="button" className={s.StepEditor__more} onClick={() => setMore(true)}>
