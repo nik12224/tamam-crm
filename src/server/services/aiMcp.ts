@@ -3,7 +3,7 @@
  * Тонкий слой над services/aiActions: права, проверки и журнал те же, что у REST.
  */
 import { z } from 'zod';
-import { AI, type TAiPermission } from '../config/ai';
+import { AI } from '../config/ai';
 import { MENTOR_INSTRUCTIONS, MENTOR_PROMPTS } from '../domain/mentor';
 import { SITE_KINDS } from '../domain/site';
 import { STAGES } from '../domain/stages';
@@ -31,7 +31,9 @@ import {
   updateFields,
   type IAiContext,
 } from './aiActions';
+import { PROJECT_TOOLS } from './aiMcpProjects';
 import { getProgress } from './aiProgress';
+import { str, type ITool } from './aiTool';
 
 const JSON_RPC = '2.0';
 
@@ -46,6 +48,7 @@ const INSTRUCTIONS = [
   '6. Пишите по-русски, коротко, без длинных тире.',
   ...MENTOR_INSTRUCTIONS,
   '9. Сайты и демо: готовый сайт, демо или разбор добавляйте через add_site, а не в ссылки лида. Если он сделан для лида, передайте leadId: сайт появится и в карточке лида. Сначала проверьте list_sites, чтобы не добавить повтор.',
+  '10. Задачи и проекты: проект это заказ в работе, дорога из этапов с задачами и оплатами. Перед созданием проверьте list_projects. Дела на сегодня смотрите в list_tasks вместе с шагами лидов. Чего ждём от клиента, заводите задачей с who client. Отмечать задачу сделанной, этап готовым, а деньги полученными можно только со слов человека. Удалять нельзя.',
 ].join('\n');
 const RPC_CODE = { PARSE: -32700, INVALID: -32600, METHOD: -32601, PARAMS: -32602 } as const;
 
@@ -59,15 +62,6 @@ interface IRpcRequest {
 const idArg = z.string().trim().min(1);
 const withId = <S extends z.ZodRawShape>(shape: S) => z.object({ id: idArg, ...shape });
 
-interface ITool {
-  name: string;
-  description: string;
-  permission: TAiPermission;
-  schema: object;
-  run: (ctx: IAiContext, args: Record<string, unknown>) => Promise<unknown>;
-}
-
-const str = (description: string) => ({ type: 'string', description });
 const idProp = { id: str('Номер лида (поле id из списка)') };
 const nextProps = {
   text: str('Что сделать'),
@@ -285,6 +279,7 @@ const TOOLS: ITool[] = [
       return updateFields(ctx, id, aiEditSchema.parse(rest));
     },
   },
+  ...PROJECT_TOOLS,
 ];
 
 /** Понятный текст ошибки для нейросети: что не так и что делать. */

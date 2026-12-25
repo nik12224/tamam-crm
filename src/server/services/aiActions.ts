@@ -34,7 +34,7 @@ export interface IAiContext {
   token: IAiToken;
 }
 
-const tag = (ctx: IAiContext): string => ` (ИИ: ${ctx.token.name})`;
+export const tag = (ctx: IAiContext): string => ` (ИИ: ${ctx.token.name})`;
 const changeCtx = (ctx: IAiContext): IChangeContext => ({
   now: Date.now(),
   stamp: historyStamp(ctx.tz),
@@ -54,7 +54,7 @@ export function need(ctx: IAiContext, permission: TAiPermission): void {
   });
 }
 
-const log = (ctx: IAiContext, action: string, leadId: string, summary: string) =>
+export const log = (ctx: IAiContext, action: string, leadId: string, summary: string) =>
   addAiLog(ctx.db, { token: ctx.token, at: Date.now(), action, leadId, summary });
 
 /** Лид для нейросети: только нужное, без служебных полей. */

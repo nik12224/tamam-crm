@@ -5,11 +5,11 @@ import { PROJECT_TEMPLATES } from '../domain/projectTemplates';
 import { LIMITS } from '../config/limits';
 import { idSchema, isoDate, text } from './common';
 
-const amount = z.number().int().min(0).max(PROJECT_LIMITS.AMOUNT);
+export const amount = z.number().int().min(0).max(PROJECT_LIMITS.AMOUNT);
 const notEmpty = 'Пустое изменение';
 const hasKeys = (v: object) => Object.keys(v).length > 0;
 
-const cardFields = {
+export const cardFields = {
   name: text(PROJECT_LIMITS.TITLE).min(1, 'Укажите название'),
   client: text(PROJECT_LIMITS.CLIENT),
   what: text(PROJECT_LIMITS.TITLE),

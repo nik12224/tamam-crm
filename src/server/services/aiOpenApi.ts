@@ -1,6 +1,7 @@
 import { SITE_KINDS } from '../domain/site';
 import { STAGES } from '../domain/stages';
 import { NEXT_TYPES } from '../domain/nextAction';
+import { PROJECT_TOOLS } from './aiMcpProjects';
 
 const idParam = {
   name: 'id',
@@ -12,6 +13,58 @@ const idParam = {
 
 const json = (schema: object) => ({ required: true, content: { 'application/json': { schema } } });
 const ok = (description: string) => ({ '200': { description } });
+
+/** Раздел «Задачи и проекты»: описания и поля берём из действий MCP, чтобы они не расходились. */
+const PROJECT_PATHS: [method: 'get' | 'post' | 'patch' | 'put', path: string, tool: string][] = [
+  ['get', '/projects', 'list_projects'],
+  ['post', '/projects', 'create_project'],
+  ['get', '/projects/{id}', 'get_project'],
+  ['patch', '/projects/{id}', 'update_project'],
+  ['post', '/projects/{id}/stage', 'move_project_stage'],
+  ['put', '/projects/{id}/stages', 'set_project_stages'],
+  ['post', '/projects/{id}/payments', 'add_payment'],
+  ['patch', '/payments/{id}', 'update_payment'],
+  ['get', '/tasks', 'list_tasks'],
+  ['post', '/tasks', 'add_task'],
+  ['patch', '/tasks/{id}', 'update_task'],
+];
+
+interface IToolSchema {
+  required?: string[];
+  properties: Record<string, { description?: string }>;
+}
+
+function projectPaths(): Record<string, Record<string, object>> {
+  const paths: Record<string, Record<string, object>> = {};
+  for (const [method, path, name] of PROJECT_PATHS) {
+    const tool = PROJECT_TOOLS.find((t) => t.name === name)!;
+    const { required = [], properties } = tool.schema as IToolSchema;
+    const { id, ...rest } = properties;
+    const inPath = path.includes('{id}');
+    const parameters = [
+      ...(inPath ? [{ ...idParam, description: id?.description ?? '' }] : []),
+      ...(method === 'get'
+        ? Object.entries(rest).map(([key, schema]) => ({ name: key, in: 'query', schema }))
+        : []),
+    ];
+    const body = {
+      type: 'object',
+      required: required.filter((key) => key !== 'id'),
+      properties: rest,
+    };
+    paths[`/api/ai${path}`] = {
+      ...paths[`/api/ai${path}`],
+      [method]: {
+        operationId: name.replace(/_(\w)/g, (_, c: string) => c.toUpperCase()),
+        summary: tool.description,
+        ...(parameters.length > 0 ? { parameters } : {}),
+        ...(method === 'get' ? {} : { requestBody: json(body) }),
+        responses: ok('Готово'),
+      },
+    };
+  }
+  return paths;
+}
 
 /** Описание API для нейросетей (OpenAPI 3.1): его можно вставить ссылкой в ChatGPT и другие. */
 export function buildOpenApi(origin: string): object {
@@ -31,12 +84,13 @@ export function buildOpenApi(origin: string): object {
       title: 'Tamam CRM для нейросетей',
       version: '1.0.0',
       description:
-        'Лиды в CRM Tamam. Можно смотреть лидов, добавлять заметки и новых лидов, менять стадию, смотреть и пополнять раздел «Сайты и демо». Удалять нельзя. Какие действия разрешены, зависит от ключа. Нейросеть ещё и наставник человека по продажам: стиль под уровень в /api/ai/profile (поле mentor), цифры для проверки в /api/ai/progress.',
+        'Лиды в CRM Tamam. Можно смотреть лидов, добавлять заметки и новых лидов, менять стадию, смотреть и пополнять раздел «Сайты и демо», вести проекты и задачи. Удалять нельзя. Какие действия разрешены, зависит от ключа. Нейросеть ещё и наставник человека по продажам: стиль под уровень в /api/ai/profile (поле mentor), цифры для проверки в /api/ai/progress.',
     },
     servers: [{ url: origin }],
     security: [{ bearer: [] }],
     components: { securitySchemes: { bearer: { type: 'http', scheme: 'bearer' } } },
     paths: {
+      ...projectPaths(),
       '/api/ai/profile': {
         get: {
           operationId: 'getProfile',

@@ -19,6 +19,19 @@ import {
   suggestNext,
   updateFields,
 } from '../services/aiActions';
+import {
+  addPayment,
+  addTask,
+  createProjectAi,
+  getProject,
+  listProjects,
+  listTasks,
+  moveProjectStage,
+  setProjectStages,
+  updatePayment,
+  updateProject,
+  updateTask,
+} from '../services/aiProjects';
 import { getProgress } from '../services/aiProgress';
 import { buildOpenApi } from '../services/aiOpenApi';
 import {
@@ -31,6 +44,20 @@ import {
   aiSiteListQuery,
   aiStageSchema,
 } from '../validation/ai';
+import {
+  aiProjectCreateSchema,
+  aiProjectListQuery,
+  aiStageMoveSchema,
+  aiTaskListQuery,
+} from '../validation/aiProject';
+import {
+  paymentCreateSchema,
+  paymentPatchSchema,
+  projectPatchSchema,
+  stagesSchema,
+  taskCreateSchema,
+  taskPatchSchema,
+} from '../validation/project';
 import { idSchema, parseBody, parseValue } from '../validation/common';
 import { aiGuard } from './aiAuth';
 
@@ -86,6 +113,66 @@ export const aiApi = new Hono<TAiEnv>()
 
   .post('/sites', async (c) =>
     c.json(await addSite(c.var.ai, await parseBody(c, aiSiteCreateSchema)), HTTP_STATUS.CREATED),
+  )
+
+  .get('/projects', async (c) =>
+    c.json(await listProjects(c.var.ai, parseValue(aiProjectListQuery, c.req.query()))),
+  )
+  .post('/projects', async (c) =>
+    c.json(
+      await createProjectAi(c.var.ai, await parseBody(c, aiProjectCreateSchema)),
+      HTTP_STATUS.CREATED,
+    ),
+  )
+  .get('/projects/:id', async (c) => c.json(await getProject(c.var.ai, idOf(c.req.param('id')))))
+  .patch('/projects/:id', async (c) =>
+    c.json(
+      await updateProject(
+        c.var.ai,
+        idOf(c.req.param('id')),
+        await parseBody(c, projectPatchSchema),
+      ),
+    ),
+  )
+  .post('/projects/:id/stage', async (c) =>
+    c.json(
+      await moveProjectStage(
+        c.var.ai,
+        idOf(c.req.param('id')),
+        await parseBody(c, aiStageMoveSchema),
+      ),
+    ),
+  )
+  .put('/projects/:id/stages', async (c) => {
+    const { stages } = await parseBody(c, stagesSchema);
+    return c.json(await setProjectStages(c.var.ai, idOf(c.req.param('id')), stages));
+  })
+  .post('/projects/:id/payments', async (c) =>
+    c.json(
+      await addPayment(c.var.ai, idOf(c.req.param('id')), await parseBody(c, paymentCreateSchema)),
+      HTTP_STATUS.CREATED,
+    ),
+  )
+  .patch('/payments/:id', async (c) =>
+    c.json(
+      await updatePayment(
+        c.var.ai,
+        idOf(c.req.param('id')),
+        await parseBody(c, paymentPatchSchema),
+      ),
+    ),
+  )
+
+  .get('/tasks', async (c) =>
+    c.json(await listTasks(c.var.ai, parseValue(aiTaskListQuery, c.req.query()))),
+  )
+  .post('/tasks', async (c) =>
+    c.json(await addTask(c.var.ai, await parseBody(c, taskCreateSchema)), HTTP_STATUS.CREATED),
+  )
+  .patch('/tasks/:id', async (c) =>
+    c.json(
+      await updateTask(c.var.ai, idOf(c.req.param('id')), await parseBody(c, taskPatchSchema)),
+    ),
   )
 
   .all('*', () => {
