@@ -6,7 +6,7 @@ describe('instructions', () => {
   it('название уровня доступа по набору прав', () => {
     expect(accessTitle(AI_PRESETS.helper)).toBe('Помощник');
     expect(accessTitle(['read'])).toBe('Только смотреть');
-    expect(accessTitle(['read', 'edit'])).toBe('смотрит лидов, правит данные');
+    expect(accessTitle(['read', 'edit'])).toBe('смотрит лидов и проекты, правит данные');
   });
   it('текст для нейросети содержит только разрешённое и не содержит длинных тире', () => {
     const t = agentPrompt({

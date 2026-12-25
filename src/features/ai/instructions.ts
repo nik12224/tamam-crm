@@ -14,12 +14,12 @@ export const PRESETS: { id: TPresetId; title: string; text: string }[] = [
   {
     id: 'viewer',
     title: 'Только смотреть',
-    text: 'Нейросеть читает лидов и ничего не меняет.',
+    text: 'Нейросеть читает лидов, проекты и задачи и ничего не меняет.',
   },
   {
     id: 'helper',
     title: 'Помощник (рекомендую)',
-    text: 'Читает лидов, добавляет новых лидов и сайты в «Сайты и демо», пишет заметки, меняет стадию, дополняет данные: номера, ссылки, боли. Следующий шаг только предлагает, решаете вы.',
+    text: 'Читает лидов, проекты и задачи. Добавляет новых лидов, сайты, проекты и задачи, пишет заметки, меняет стадию, дополняет данные, отмечает задачи, этапы и оплаты. Следующий шаг по лиду только предлагает, решаете вы.',
   },
   {
     id: 'full',
@@ -37,8 +37,8 @@ export const KINDS: { id: TAiKind; title: string; hint: string }[] = [
 export const kindTitle = (k: string): string => KINDS.find((x) => x.id === k)?.title ?? 'Нейросеть';
 
 export const PERMISSION_WORDS: Record<TAiPermission, string> = {
-  read: 'смотрит лидов',
-  create: 'добавляет лидов и сайты',
+  read: 'смотрит лидов и проекты',
+  create: 'добавляет лидов, сайты, проекты и задачи',
   note: 'пишет заметки',
   stage: 'меняет стадию',
   next: 'ставит шаг сама',
@@ -64,14 +64,14 @@ export const mcpAddress = (origin: string): string => `${origin}/mcp`;
 export const specLink = (origin: string): string => `${origin}/api/ai/openapi.json`;
 
 const LINES: Record<TAiPermission, string> = {
-  read: 'Смотреть лидов: GET /api/ai/leads?q=текст (поиск по имени, телефону, городу, нише) и GET /api/ai/leads/{id}. Смотреть раздел «Сайты и демо»: GET /api/ai/sites.',
+  read: 'Смотреть лидов: GET /api/ai/leads?q=текст (поиск по имени, телефону, городу, нише) и GET /api/ai/leads/{id}. Смотреть раздел «Сайты и демо»: GET /api/ai/sites. Смотреть проекты: GET /api/ai/projects и GET /api/ai/projects/{id}. Незакрытые задачи: GET /api/ai/tasks.',
   create:
-    'Добавлять лида: POST /api/ai/leads с полями name, phone, city, niche. Сначала ищи по телефону: если лид уже есть, новый не создавай. Добавлять сайт или демо: POST /api/ai/sites с полями title, kind (demo, razbor, client, mine), url, city, niche, leadId.',
+    'Добавлять лида: POST /api/ai/leads с полями name, phone, city, niche. Сначала ищи по телефону: если лид уже есть, новый не создавай. Добавлять сайт или демо: POST /api/ai/sites с полями title, kind (demo, razbor, client, mine), url, city, niche, leadId. Создавать проект: POST /api/ai/projects с полями name, client, what, leadId, template (bot, site, custom), total, currentStage. Сначала проверь, нет ли его уже. Добавлять задачу: POST /api/ai/tasks с полями title, projectId, who (me или client), due (ГГГГ-ММ-ДД).',
   note: 'Писать заметку: POST /api/ai/leads/{id}/notes с полем text. Предлагать шаг: POST /api/ai/leads/{id}/suggest-next-step с полями text и date (ГГГГ-ММ-ДД).',
   stage:
     'Менять стадию: POST /api/ai/leads/{id}/stage с полем stage (new, wrote, replied, diag, offer, paid, pause, lost).',
   next: 'Ставить следующий шаг: POST /api/ai/leads/{id}/next-step с полями text, date, time.',
-  edit: 'Править данные: PATCH /api/ai/leads/{id} с полями name, phone, city, niche, pains, offer, amount.',
+  edit: 'Править данные: PATCH /api/ai/leads/{id} с полями name, phone, city, niche, pains, offer, amount. Менять задачу или отмечать сделанной: PATCH /api/ai/tasks/{id} с полями title, due, who, done. Этап готов: POST /api/ai/projects/{id}/stage с полями stageId и done. Отметить оплату: PATCH /api/ai/payments/{id} с полем paid. Отмечай сделанное и полученное только с моих слов.',
 };
 
 /** Готовый текст для вставки в чат любой нейросети, которая умеет ходить в интернет. */

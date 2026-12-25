@@ -220,6 +220,9 @@ describe('MCP', () => {
       'get_profile',
       'get_progress',
       'list_sites',
+      'list_projects',
+      'get_project',
+      'list_tasks',
     ]);
     const call = (await handleRpc(ctx, {
       jsonrpc: '2.0',

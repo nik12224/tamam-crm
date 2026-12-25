@@ -4,6 +4,8 @@ import {
   type IProject,
   type IProjectStage,
   type ITask,
+  type TPhase,
+  type TTaskSide,
 } from '../domain/project';
 import { TEMPLATE_STAGES } from '../domain/projectTemplates';
 import type {
@@ -27,59 +29,72 @@ export interface IProjectChange {
 
 export const rub = (n: number): string => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ₽`;
 
-/** Новый проект: своя копия этапов из заготовки, задачи и оплаты по этапам. */
-export function createProject(
-  input: TProjectCreateInput,
+/** Этап будущего проекта вместе с его задачами и оплатами. */
+export interface IStagePlan {
+  title: string;
+  phase: TPhase;
+  goal?: string | undefined;
+  tasks?:
+    | readonly {
+        title: string;
+        who?: TTaskSide | undefined;
+        due?: string | undefined;
+        /** Не указано: на пройденном этапе сделано, на остальных нет. */
+        done?: boolean | undefined;
+      }[]
+    | undefined;
+  payments?: readonly { title: string; amount: number; paid?: boolean | undefined }[] | undefined;
+}
+
+type TCardInput = Pick<TProjectCreateInput, 'name' | 'client' | 'what' | 'due' | 'note'>;
+
+/** Проект по готовому плану этапов. startAt: место текущего этапа, предыдущие пройдены. */
+export function buildProject(
+  card: TCardInput,
+  plan: readonly IStagePlan[],
+  startAt: number,
   leadId: string | null,
   now: number,
   newId: TNewId,
 ): IProjectChange {
   const id = newId();
-  const template = TEMPLATE_STAGES[input.template];
-  const startAt = Math.min(input.startAt ?? 0, template.length - 1);
-  const total = input.total ?? 0;
-  const half = input.payPlan !== 'full';
-  // нечётная сумма: лишний рубль берём сразу
-  const first = half ? Math.ceil(total / 2) : total;
-  const parts = { first, rest: total - first };
-
+  const at = Math.min(startAt, plan.length - 1);
   const stages: IProjectStage[] = [];
   const tasks: ITask[] = [];
   const payments: IPayment[] = [];
-  template.forEach((t, pos) => {
+  plan.forEach((s, pos) => {
     const stageId = newId();
-    const passed = pos < startAt;
+    const passed = pos < at;
     stages.push({
       id: stageId,
       pos,
-      title: t.title,
-      phase: t.phase,
-      goal: t.goal,
-      startedAt: pos <= startAt ? now : null,
+      title: s.title,
+      phase: s.phase,
+      goal: s.goal ?? '',
+      startedAt: pos <= at ? now : null,
       doneAt: passed ? now : null,
     });
-    for (const [who, title] of t.tasks) {
+    for (const t of s.tasks ?? []) {
       tasks.push({
         id: newId(),
         projectId: id,
         stageId,
-        title,
-        who,
-        due: '',
-        doneAt: passed ? now : null,
+        title: t.title,
+        who: t.who ?? 'me',
+        due: t.due ?? '',
+        doneAt: (t.done ?? passed) ? now : null,
         pos: tasks.length,
         created: now,
       });
     }
-    const amount = t.pay ? parts[t.pay] : 0;
-    if (t.pay && amount > 0) {
+    for (const x of s.payments ?? []) {
       payments.push({
         id: newId(),
         projectId: id,
         stageId,
-        title: t.pay === 'rest' ? 'Остаток' : half ? 'Предоплата' : 'Оплата',
-        amount,
-        paidAt: t.pay === 'first' && input.firstPaid ? now : null,
+        title: x.title,
+        amount: x.amount,
+        paidAt: x.paid ? now : null,
         pos: payments.length,
       });
     }
@@ -87,20 +102,47 @@ export function createProject(
   const project: IProject = {
     id,
     leadId,
-    name: input.name,
-    client: input.client ?? '',
-    what: input.what ?? '',
-    due: input.due ?? '',
-    note: input.note ?? '',
+    name: card.name,
+    client: card.client ?? '',
+    what: card.what ?? '',
+    due: card.due ?? '',
+    note: card.note ?? '',
     created: now,
     updated: now,
     stages,
     tasks,
     payments,
   };
+  const total = payments.reduce((s, x) => s + x.amount, 0);
+  const got = payments.reduce((s, x) => s + (x.paidAt === null ? 0 : x.amount), 0);
   const history = [`Проект создан${total > 0 ? `: ${rub(total)}` : ''}`];
-  if (input.firstPaid && first > 0) history.push(`Получено: ${rub(first)}`);
+  if (got > 0) history.push(`Получено: ${rub(got)}`);
   return { project, history };
+}
+
+/** Новый проект: своя копия этапов из заготовки, задачи и оплаты по этапам. */
+export function createProject(
+  input: TProjectCreateInput,
+  leadId: string | null,
+  now: number,
+  newId: TNewId,
+): IProjectChange {
+  const total = input.total ?? 0;
+  const half = input.payPlan !== 'full';
+  // нечётная сумма: лишний рубль берём сразу
+  const first = half ? Math.ceil(total / 2) : total;
+  const parts = {
+    first: { title: half ? 'Предоплата' : 'Оплата', amount: first, paid: input.firstPaid },
+    rest: { title: 'Остаток', amount: total - first },
+  };
+  const plan = TEMPLATE_STAGES[input.template].map((t): IStagePlan => ({
+    title: t.title,
+    phase: t.phase,
+    goal: t.goal,
+    tasks: t.tasks.map(([who, title]) => ({ who, title })),
+    payments: t.pay && parts[t.pay].amount > 0 ? [parts[t.pay]] : [],
+  }));
+  return buildProject(input, plan, input.startAt ?? 0, leadId, now, newId);
 }
 
 /** «Этап готов»: закрывает текущий этап и открывает следующий. Незакрытые задачи остаются видны. */
