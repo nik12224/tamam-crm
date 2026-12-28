@@ -248,6 +248,37 @@ export const EXTRAS_TRIGGERS: readonly string[] = [
   'project_files',
 ].flatMap(versionTriggers);
 
+/** Бот Telegram (202612281400_telegram.sql): чей Telegram, одноразовые коды, черновики, обработанные сообщения. */
+const TELEGRAM_TABLES: readonly string[] = [
+  `CREATE TABLE IF NOT EXISTS tg_links (
+    owner_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    tg_user_id INTEGER NOT NULL UNIQUE,
+    name TEXT NOT NULL DEFAULT '',
+    username TEXT NOT NULL DEFAULT '',
+    waiting TEXT NOT NULL DEFAULT '',
+    waiting_at INTEGER NOT NULL DEFAULT 0,
+    created INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS tg_codes (
+    code_hash TEXT PRIMARY KEY,
+    owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS tg_drafts (
+    id TEXT PRIMARY KEY,
+    owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('lead','list','step')),
+    data TEXT NOT NULL,
+    created INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS tg_updates (
+    update_id INTEGER PRIMARY KEY,
+    at INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_tg_codes_owner ON tg_codes(owner_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_tg_drafts_owner ON tg_drafts(owner_id)`,
+];
+
 /** Индексы и триггеры по колонкам, которые добавляются позже: создаём после addMissingColumns. */
 const LATE_INDEXES: readonly string[] = [
   `CREATE INDEX IF NOT EXISTS idx_leads_owner ON leads(owner_id)`,
@@ -258,6 +289,7 @@ const LATE_INDEXES: readonly string[] = [
   ...PROJECT_TRIGGERS,
   ...EXTRAS_TABLES,
   ...EXTRAS_TRIGGERS,
+  ...TELEGRAM_TABLES,
   // 202612231900_invites.sql: одна почта на одного человека (пустая не считается)
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email) WHERE email <> ''`,
 ];

@@ -1,6 +1,9 @@
 import type { TLeadRecord } from '../domain/lead';
 import { normalizeStage } from '../domain/stages';
 import type { TNextType } from '../domain/nextAction';
+import type { ILeadChange, IRepositories } from '../repositories/types';
+import type { TCompleteStepInput } from '../validation/lead';
+import { completeStep, type IChangeContext } from './leadService';
 
 /** Какие шаги при выполнении считаются касанием: написал, позвонил, дожал. Демо и встреча нет. */
 export const TOUCH_STEP_TYPES: readonly TNextType[] = ['message', 'call', 'followup'];
@@ -25,4 +28,22 @@ export function touchedLeadIds(
     if (stepDone || movedToWrote(c.before, c.after)) ids.add(c.after.id);
   }
   return [...ids];
+}
+
+/** «Готово» целиком: итог и новый шаг в базу, касание в счётчик. Одинаково из CRM и из бота. */
+export async function finishStep(
+  repos: Pick<IRepositories, 'leads' | 'touches'>,
+  current: TLeadRecord,
+  input: TCompleteStepInput,
+  ctx: IChangeContext,
+): Promise<ILeadChange> {
+  const change = completeStep(current, input, ctx);
+  await repos.leads.save([change]);
+  await repos.touches.add(
+    touchedLeadIds([
+      { before: current, after: change.record, doneStepType: current.nextActionType },
+    ]),
+    ctx.now,
+  );
+  return change;
 }

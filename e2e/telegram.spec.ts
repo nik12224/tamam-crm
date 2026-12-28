@@ -1,0 +1,48 @@
+import { expect, test } from '@playwright/test';
+import { login } from './helpers';
+
+/** Настоящий Telegram в проверках не нужен: ответы сервера подменяем, смотрим экран. */
+test('настройки: подключить Telegram, открыть бота, отключить', async ({ page }) => {
+  await login(page);
+  let link: object | null = null;
+  await page.route('**/api/v2/telegram', async (route) => {
+    if (route.request().method() === 'DELETE') link = null;
+    await route.fulfill({ json: { ready: true, link } });
+  });
+  await page.route('**/api/v2/telegram/link', (route) =>
+    route.fulfill({ json: { url: 'https://t.me/tamam_test_bot?start=abc' } }),
+  );
+  await page.goto('/app/settings');
+  const card = page.getByRole('region', { name: 'Бот в Telegram' });
+  await card.getByRole('button', { name: 'Подключить Telegram' }).click();
+  await expect(card.getByRole('link', { name: 'Открыть бота' })).toHaveAttribute(
+    'href',
+    'https://t.me/tamam_test_bot?start=abc',
+  );
+  await card.scrollIntoViewIfNeeded();
+  await card.screenshot({ path: test.info().outputPath('link.png') });
+
+  // человек нажал «Да» в боте: карточка сама узнаёт об этом
+  link = { name: 'Тест', username: 'test', created: 1 };
+  await expect(card.getByText('Подключён: Тест (@test)')).toBeVisible();
+  await card.getByRole('button', { name: 'Отключить' }).click();
+  await card.screenshot({ path: test.info().outputPath('linked.png') });
+  await card.getByRole('button', { name: 'Да, отключить' }).click();
+  await expect(card.getByRole('button', { name: 'Подключить Telegram' })).toBeVisible();
+  const wide = await page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  );
+  expect(wide).toBe(false);
+});
+
+test('без ключа бота: вебхук закрыт, карточка объясняет, что сделать', async ({ page }) => {
+  await login(page);
+  const res = await page.request.post('/tg/webhook', { data: { update_id: 1 } });
+  expect(res.status()).toBe(404);
+  await page.route('**/api/me', async (route) => {
+    const real = await route.fetch();
+    await route.fulfill({ json: { ...(await real.json()), owner: true } });
+  });
+  await page.goto('/app/settings');
+  await expect(page.getByText('TELEGRAM_BOT_TOKEN')).toBeVisible();
+});

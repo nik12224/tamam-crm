@@ -1,3 +1,5 @@
+import { DAYS_PER_WEEK, MS_PER_DAY } from '../config/time';
+
 export const DEFAULT_TZ = 'Asia/Baku';
 
 function parts(tz: string, now: Date, opts: Intl.DateTimeFormatOptions): Record<string, string> {
@@ -38,3 +40,27 @@ export function isoDay(tz: string, at: number): string {
   const p = parts(tz, new Date(at), { year: 'numeric', month: '2-digit', day: '2-digit' });
   return `${p.year}-${p.month}-${p.day}`;
 }
+
+/** «23:15» в часовом поясе человека. */
+export function clockTime(tz: string, at: number): string {
+  const p = parts(tz, new Date(at), { hour: '2-digit', minute: '2-digit' });
+  return `${p.hour}:${p.minute}`;
+}
+
+/** Дата плюс столько-то дней, без часовых поясов: «2026-12-31» и 1 дают «2027-01-01». */
+export function addDays(iso: string, days: number): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 'ГГГГ-ММ-ДД'.length);
+}
+
+/** Сколько дней от a до b. */
+export const dayDiff = (a: string, b: string): number =>
+  Math.round((Date.parse(b) - Date.parse(a)) / MS_PER_DAY);
+
+/** День недели даты: 0 воскресенье. */
+export const weekdayOf = (iso: string): number => new Date(`${iso}T00:00:00Z`).getUTCDay();
+
+/** Ближайший такой день недели после сегодняшнего. */
+export const nextWeekday = (today: string, day: number): string =>
+  addDays(today, ((day - weekdayOf(today) + DAYS_PER_WEEK - 1) % DAYS_PER_WEEK) + 1);
