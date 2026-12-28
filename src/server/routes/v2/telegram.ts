@@ -8,6 +8,7 @@ import type { ITelegramState } from '../../domain/telegram';
 import type { TAppEnv } from '../../env';
 import { HttpError } from '../../lib/http';
 import { callTelegram, TelegramError } from '../../telegram/api';
+import { setMenu } from '../../telegram/menu';
 import { webhookSecret } from '../telegram';
 
 const COMMANDS = [
@@ -63,6 +64,9 @@ export const telegramV2 = new Hono<TAppEnv>()
   })
 
   .delete('/', async (c) => {
+    const link = await linkOfOwner(c.env.DB, c.var.user.id, Date.now());
     await unlinkTelegram(c.env.DB, c.var.user.id);
+    if (link && c.env.TELEGRAM_BOT_TOKEN)
+      await setMenu(c.env.TELEGRAM_BOT_TOKEN, link.tgUserId, null);
     return c.json({ ok: true });
   });

@@ -29,7 +29,7 @@
     max-height: 86dvh;
     overflow: auto;
     overscroll-behavior: contain;
-    padding: $sp-6 $sp-4 calc(#{$sp-4} + env(safe-area-inset-bottom));
+    padding: $sp-6 $sp-4 calc(#{$sp-4} + var(--safe-bottom));
     border-radius: $r-4 $r-4 0 0;
     border: 1px solid var(--line);
     border-bottom: 0;

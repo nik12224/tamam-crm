@@ -23,7 +23,12 @@ let ZAUR = 500;
 let IVAN = 0;
 
 interface IMarkup {
-  inline_keyboard?: { text: string; callback_data?: string; url?: string }[][];
+  inline_keyboard?: {
+    text: string;
+    callback_data?: string;
+    url?: string;
+    web_app?: { url: string };
+  }[][];
   keyboard?: { text: string }[][];
 }
 interface ICall {
@@ -206,6 +211,38 @@ describe('подключение', () => {
     expect(screen().text).toContain('не подключён к CRM');
   });
 
+  it('кнопка «CRM» ставится один раз, лид открывается внутри Telegram, отключение её убирает', async () => {
+    const menu = () => calls.filter((c) => c.method === 'setChatMenuButton');
+    await connect('zaur', ZAUR);
+    await say('Сегодня');
+    await say('Сегодня');
+    expect(menu().map((c) => c.body)).toEqual([
+      {
+        chat_id: ZAUR,
+        menu_button: { type: 'web_app', text: 'CRM', web_app: { url: `${BASE}/tg/app` } },
+      },
+    ]);
+    expect(screen().buttons.find((x) => x.text === 'Открыть CRM')?.web_app?.url).toBe(
+      `${BASE}/tg/app`,
+    );
+    await addLead('a', { name: 'Анна', nextDate: '2026-12-28' });
+    await say('Сегодня');
+    await press('1');
+    expect(screen().buttons.find((x) => x.text === 'Открыть в CRM')?.web_app?.url).toBe(
+      `${BASE}/tg/app?lead=a`,
+    );
+    await api('DELETE', '/api/v2/telegram', people.zaur.cookie);
+    expect(menu().at(-1)!.body).toEqual({ chat_id: ZAUR, menu_button: { type: 'default' } });
+  });
+
+  it('кнопку «CRM» поставить не вышло: бот отвечает, при следующем сообщении пробует снова', async () => {
+    failNext.setChatMenuButton = { error_code: 400, description: 'Bad Request' };
+    await connect('zaur', ZAUR);
+    await say('Сегодня');
+    expect(screen().text).toContain('дел нет');
+    expect(calls.filter((c) => c.method === 'setChatMenuButton')).toHaveLength(2);
+  });
+
   it('код живёт 10 минут', async () => {
     const code = await startLink('zaur');
     vi.setSystemTime(NOW + TELEGRAM.CODE_MS);
@@ -382,7 +419,7 @@ describe('«Сегодня»', () => {
     expect(screen().text).not.toContain('11.');
     await press('Дальше');
     expect(screen().text).toContain('12.');
-    expect(screen().buttons.map((x) => x.text)).toEqual(['11', '12', 'Назад']);
+    expect(screen().buttons.map((x) => x.text)).toEqual(['11', '12', 'Назад', 'Открыть CRM']);
   });
 
   it('«На завтра» переносит шаг и остаётся в истории', async () => {
@@ -520,6 +557,9 @@ describe('надёжность', () => {
     const { readFileSync } = (await import(/* @vite-ignore */ moduleName)) as {
       readFileSync: (path: string, enc: 'utf8') => string;
     };
+    // колонка кнопки «CRM» добавлена второй миграцией: SQLite дописывает её в конец таблицы
+    const added = "menu_url TEXT NOT NULL DEFAULT ''";
+    expect(readFileSync('migrations/202612281700_telegram_menu.sql', 'utf8')).toContain(added);
     const up = readFileSync('migrations/202612281400_telegram.sql', 'utf8');
     const down = readFileSync('migrations/down/202612281400_telegram.down.sql', 'utf8');
     const { results } = await db
@@ -528,7 +568,7 @@ describe('надёжность', () => {
     expect(results).toHaveLength(6);
     const flat = (x: string) => x.replace(/IF NOT EXISTS /g, '').replace(/\s+/g, ' ');
     for (const r of results) {
-      expect(flat(up)).toContain(flat(r.sql));
+      expect(flat(up)).toContain(flat(r.sql).replace(`, ${added}`, ''));
       if (r.name.startsWith('tg_')) expect(down).toContain(`DROP TABLE IF EXISTS ${r.name};`);
     }
   });

@@ -351,7 +351,7 @@ $foot-btn-h: 52px;
       animation: sheet 0.22s ease-out;
     }
     &__head {
-      padding-top: calc(#{$sp-3} + env(safe-area-inset-top));
+      padding-top: calc(#{$sp-3} + var(--safe-top));
     }
     &__body {
       padding: $sp-4;
@@ -363,7 +363,7 @@ $foot-btn-h: 52px;
     &__foot {
       flex-direction: column-reverse;
       align-items: stretch;
-      padding: $sp-3 $sp-4 calc(#{$sp-4} + env(safe-area-inset-bottom));
+      padding: $sp-3 $sp-4 calc(#{$sp-4} + var(--safe-bottom));
     }
     &__next {
       min-height: $foot-btn-h;

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { onTelegramChange, paintTelegram, telegramApp } from '../../shared/lib/telegram';
 import { resetGlassSnapshot } from '../../shared/ui/glass';
 
 export type TThemeMode = 'auto' | 'light' | 'dark';
@@ -12,8 +13,11 @@ const read = (): TThemeMode => {
 
 function apply(mode: TThemeMode) {
   const root = document.documentElement;
-  if (mode === 'auto') delete root.dataset.theme;
-  else root.dataset.theme = mode;
+  // «авто» внутри Telegram: тема Telegram, а не телефона
+  const theme = mode === 'auto' ? telegramApp()?.colorScheme : mode;
+  if (theme) root.dataset.theme = theme;
+  else delete root.dataset.theme;
+  paintTelegram();
 }
 
 /** Тема: авто по системе или выбранная вручную. Хранится на устройстве (это настройка, не секрет). */
@@ -23,6 +27,14 @@ export function useTheme() {
     return () => listeners.delete(cb);
   }, read);
   useEffect(() => apply(mode), [mode]);
+  useEffect(
+    () =>
+      onTelegramChange(() => {
+        apply(read());
+        resetGlassSnapshot();
+      }),
+    [],
+  );
   // в авто-режиме стекло пересобирает снимок, когда система переключает тему
   useEffect(() => {
     const mq = matchMedia('(prefers-color-scheme: dark)');

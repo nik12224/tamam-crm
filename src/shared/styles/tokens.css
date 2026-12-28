@@ -6,6 +6,9 @@
   --teal-2: #3fdde8;
   --teal-strong: #0b8590; /* бирюза под белым текстом: контраст 4.5:1 */
   --radius: 12px;
+  /* вырез и полоса жестов телефона */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
 
   --bg: #f1f6fc;
   --card: #fff;
@@ -39,6 +42,11 @@
   --lg-rim: rgba(255, 255, 255, 0.75);
   --lg-drop: 0 10px 30px rgba(11, 30, 58, 0.12), 0 1px 2px rgba(11, 30, 58, 0.08);
   color-scheme: light;
+}
+
+/* внутри Telegram нижний отступ сообщает он сам: браузер окна про полосу жестов может не знать */
+:root[data-telegram] {
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px));
 }
 
 :root[data-theme='dark'] {

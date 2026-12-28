@@ -47,7 +47,8 @@ export default function ProfilePage() {
             Выход
           </h2>
           <p className={s.AuthForms__text}>
-            «Выйти на всех устройствах» закроет вход везде, в том числе на потерянном телефоне.
+            «Выйти на всех устройствах» закроет вход везде, в том числе на потерянном телефоне, и
+            отключит ваш Telegram.
           </p>
           <div className={s.AuthForms__actions}>
             <Button onClick={() => logout.mutate()} loading={logout.isPending}>

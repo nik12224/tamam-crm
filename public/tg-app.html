@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>CRM</title>
+    <link rel="preload" as="script" href="https://telegram.org/js/telegram-web-app.js" />
+    <style>
+      :root {
+        --bg: #f1f6fc;
+        --text: #0b1e3a;
+        --muted: #64748b;
+        --line: #d5dfec;
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        --bg: #071326;
+        --text: #e7eef8;
+        --muted: #8da2bf;
+        --line: #1c3354;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        min-height: 100dvh;
+        margin: 0;
+        padding: 24px;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        text-align: center;
+      }
+      main {
+        width: min(360px, 100%);
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 20px;
+        line-height: 1.3;
+      }
+      p {
+        margin: 0 0 20px;
+        color: var(--muted);
+      }
+      .btn {
+        display: block;
+        width: 100%;
+        min-height: 48px;
+        margin-top: 8px;
+        padding: 11px 16px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: none;
+        color: inherit;
+        font:
+          600 16px/1.5 system-ui,
+          sans-serif;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      .btn.main {
+        border-color: transparent;
+        background: #0b8590;
+        color: #fff;
+      }
+      .btn:focus-visible {
+        outline: 2px solid #14b8c4;
+        outline-offset: 2px;
+      }
+      .spin {
+        width: 28px;
+        height: 28px;
+        margin: 0 auto 16px;
+        border: 3px solid var(--line);
+        border-top-color: #14b8c4;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(1turn);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .spin {
+          animation-duration: 4s;
+        }
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <main role="status">
+      <div class="spin" id="spin"></div>
+      <h1 id="title">Открываю CRM</h1>
+      <p id="text" hidden></p>
+      <div id="actions"></div>
+    </main>
+    <script>
+      {
+        // Данные Telegram приходят в адресе после решётки: читаем их сами, чтобы вход не ждал чужой скрипт.
+        const hash = new URLSearchParams(location.hash.slice(1));
+        const initData = hash.get('tgWebAppData') || '';
+        const $ = (id) => document.getElementById(id);
+
+        const isDark = () => {
+          try {
+            const bg = JSON.parse(hash.get('tgWebAppThemeParams') || '{}').bg_color || '';
+            const n = parseInt(bg.slice(1), 16);
+            if (/^#[0-9a-f]{6}$/i.test(bg))
+              return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 < 128;
+          } catch (_) {}
+          return matchMedia('(prefers-color-scheme: dark)').matches;
+        };
+        if (isDark()) document.documentElement.dataset.theme = 'dark';
+
+        /** Экран с объяснением. actions: [подпись, ссылка или функция, в новой вкладке]. */
+        const say = (title, text, actions = []) => {
+          $('spin').hidden = true;
+          $('title').textContent = title;
+          $('text').textContent = text;
+          $('text').hidden = !text;
+          $('actions').replaceChildren(
+            ...actions.map(([label, to, blank], i) => {
+              const el = document.createElement(typeof to === 'string' ? 'a' : 'button');
+              el.className = i ? 'btn' : 'btn main';
+              el.textContent = label;
+              if (typeof to === 'string') {
+                el.href = to;
+                if (blank) {
+                  el.target = '_blank';
+                  el.rel = 'noopener noreferrer';
+                }
+              } else {
+                el.type = 'button';
+                el.onclick = to;
+              }
+              return el;
+            }),
+          );
+        };
+
+        const busy = () => {
+          $('spin').hidden = false;
+          $('title').textContent = 'Открываю CRM';
+          $('text').hidden = true;
+          $('actions').replaceChildren();
+        };
+
+        // Данные Telegram отдаём дальше: по ним CRM узнаёт тему и версию приложения.
+        const enter = () => {
+          const lead = new URLSearchParams(location.search).get('lead');
+          const to = lead ? '/app/leads?lead=' + encodeURIComponent(lead) : '/app/';
+          location.replace(to + location.hash);
+        };
+
+        const login = async (switchUser) => {
+          busy();
+          let res;
+          let data = {};
+          try {
+            res = await fetch('/api/tg/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ initData, switchUser }),
+            });
+            data = await res.json().catch(() => ({}));
+          } catch (_) {
+            return say('Нет связи', 'Проверьте интернет и попробуйте ещё раз.', [
+              ['Повторить', () => login(switchUser)],
+            ]);
+          }
+          if (res.ok) return enter();
+          if (data.error === 'tg_other_user')
+            return say(
+              'Сменить человека?',
+              'Здесь открыта CRM «' +
+                data.details.current +
+                '», а этот Telegram подключён к «' +
+                data.details.next +
+                '».',
+              [
+                ['Открыть «' + data.details.next + '»', () => login(true)],
+                ['Остаться в «' + data.details.current + '»', enter],
+              ],
+            );
+          if (data.error === 'tg_not_linked')
+            return say(
+              'Telegram не подключён',
+              'Откройте CRM в браузере, зайдите в «Настройки» и нажмите «Подключить Telegram».',
+              [['Войти с паролем', '/login.html']],
+            );
+          if (data.error === 'tg_expired' || data.error === 'tg_invalid')
+            return say(
+              'Откройте CRM заново',
+              'Закройте это окно и нажмите в боте кнопку «CRM» ещё раз.',
+            );
+          say('Не получилось открыть', 'Попробуйте ещё раз через минуту.', [
+            ['Повторить', () => login(switchUser)],
+          ]);
+        };
+
+        if (window.top !== window.self)
+          say(
+            'Откройте в отдельной вкладке',
+            'В браузерной версии Telegram CRM внутри чата не открывается. В приложении Telegram откроется.',
+            [['Открыть CRM', '/', true]],
+          );
+        else if (initData) login(false);
+        else
+          say('Откройте CRM из бота', 'Нажмите в боте кнопку «CRM» рядом с полем ввода.', [
+            ['Войти с паролем', '/login.html'],
+          ]);
+      }
+    </script>
+  </body>
+</html>

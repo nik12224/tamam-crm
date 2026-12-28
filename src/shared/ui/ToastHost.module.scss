@@ -5,7 +5,7 @@
     position: fixed;
     z-index: 60;
     left: 50%;
-    bottom: calc(#{$sp-6} + env(safe-area-inset-bottom));
+    bottom: calc(#{$sp-6} + var(--safe-bottom));
     transform: translateX(-50%);
     display: grid;
     gap: $sp-2;
@@ -38,7 +38,7 @@
   @media (max-width: 760px) {
     // На телефоне уведомления сверху, как в iPhone
     &__host {
-      top: calc(#{$sp-3} + env(safe-area-inset-top));
+      top: calc(#{$sp-3} + var(--safe-top));
       bottom: auto;
     }
     &__toast {

@@ -41,7 +41,9 @@ test('без ключа бота: вебхук закрыт, карточка о
   expect(res.status()).toBe(404);
   await page.route('**/api/me', async (route) => {
     const real = await route.fetch();
-    await route.fulfill({ json: { ...(await real.json()), owner: true } });
+    const { user } = (await real.json()) as { user: object };
+    // порядок сценариев бывает разный: тестовый человек не всегда первый в базе
+    await route.fulfill({ json: { user: { ...user, owner: true } } });
   });
   await page.goto('/app/settings');
   await expect(page.getByText('TELEGRAM_BOT_TOKEN')).toBeVisible();
