@@ -3,6 +3,7 @@ import type { IProject, IProjectHistoryItem, ITask } from '../../server/domain/p
 import type {
   TPaymentCreateInput,
   TPaymentPatchInput,
+  TProjectCardInput,
   TProjectCreateInput,
   TProjectPatchInput,
   TStageInput,
@@ -10,6 +11,7 @@ import type {
   TTaskPatchInput,
 } from '../../server/validation/project';
 import { api } from '../../shared/api/client';
+import { ApiError } from '../../shared/api/errors';
 import { toast } from '../../shared/ui/toast';
 import { leadKeys } from '../leads/queries';
 
@@ -106,6 +108,30 @@ export const usePatchProject = () =>
   useSend(({ id, patch }: { id: string; patch: TProjectPatchInput }) =>
     api<IAnswer>(`${URL}/${id}`, { method: 'PATCH', body: patch }),
   );
+
+/** Заметка на сервере, если её изменили, пока человек писал свою. Другая ошибка: null. */
+export const changedNote = (err: unknown): string | null =>
+  err instanceof ApiError && err.code === 'note_changed'
+    ? (err.details as { note: string }).note
+    : null;
+
+/** Заметка правится на месте, поэтому ошибку показывает сам блок, а не всплывающее уведомление. */
+export function useSaveNote(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Required<Pick<TProjectCardInput, 'note' | 'noteWas'>>) =>
+      api<{ project: IProject }>(`${URL}/${id}`, { method: 'PATCH', body }),
+    onSuccess: (a) => putProject(qc, a.project),
+    onError: (err) => {
+      const note = changedNote(err);
+      if (note !== null)
+        edit(qc, (d) => ({
+          ...d,
+          items: d.items.map((p) => (p.id === id ? { ...p, note } : p)),
+        }));
+    },
+  });
+}
 
 export const useDeleteProject = () =>
   useSend(

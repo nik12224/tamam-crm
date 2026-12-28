@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react';
-import { LIMITS } from '../../../server/config/limits';
 import { PROJECT_LIMITS } from '../../../server/config/project';
 import type { IProject } from '../../../server/domain/project';
 import Button, { ui } from '../../../shared/ui/Button';
@@ -14,7 +13,7 @@ interface IProjectEditDialogProps {
   onClose: () => void;
 }
 
-/** Окно «Изменить проект»: название, клиент, срок, лид, заметка. Этапы и деньги правятся отдельно. */
+/** Окно «Изменить проект»: название, клиент, срок, лид. Этапы, деньги и заметка правятся в карточке. */
 export default function ProjectEditDialog({ project, open, onClose }: IProjectEditDialogProps) {
   return (
     <Modal open={open} onOpenChange={(o) => !o && onClose()} title="Изменить проект">
@@ -31,7 +30,6 @@ function EditForm({ project, onClose }: { project: IProject; onClose: () => void
     client: project.client,
     what: project.what,
     due: project.due,
-    note: project.note,
     leadId: project.leadId ?? '',
   });
   const put = (key: keyof typeof v) => (e: { target: { value: string } }) =>
@@ -97,15 +95,6 @@ function EditForm({ project, onClose }: { project: IProject; onClose: () => void
           </select>
         </label>
       </div>
-      <label className={s.Form__field}>
-        <span>Заметка (пароли сюда не пишите)</span>
-        <textarea
-          className={ui.Button__input}
-          maxLength={LIMITS.LONG}
-          value={v.note}
-          onChange={put('note')}
-        />
-      </label>
       <div className={s.Form__actions}>
         <Button variant="soft" onClick={onClose}>
           Отмена

@@ -19,10 +19,13 @@ import StageDoneDialog from '../ui/StageDoneDialog';
 import StagesDialog from '../ui/StagesDialog';
 import TaskDialog, { type ITaskDraft } from '../ui/TaskDialog';
 import { useOpenProject, type TProjectTab } from '../useOpenProject';
+import { useNoteEdit } from '../useNoteEdit';
 import { useDueRenewals } from '../useRenewals';
 import AccessTab from './AccessTab';
 import FileTab from './FileTab';
 import MoneyBlock from './MoneyBlock';
+import NoteBlock from './NoteBlock';
+import NoteLeaveDialog from './NoteLeaveDialog';
 import ProjectHistory from './ProjectHistory';
 import s from './ProjectPanel.module.scss';
 import RenewalTab from './RenewalTab';
@@ -81,6 +84,9 @@ function ProjectBody({ project, onClose }: { project: IProject; onClose: () => v
   const [draft, setDraft] = useState<ITaskDraft | null>(null);
   const [before, setBefore] = useState<IProject | null>(null);
   const [history, setHistory] = useState(false);
+  const note = useNoteEdit(project);
+  // пока правят заметку, свайп вниз не тянет карточку
+  const noSwipe = note.draft ? true : undefined;
   const lead = leads.data?.find((l) => l.id === project.leadId);
   const wa = lead?.phones.wa ?? '';
   const cur = currentStage(project);
@@ -93,7 +99,7 @@ function ProjectBody({ project, onClose }: { project: IProject; onClose: () => v
 
   return (
     <>
-      <div className={s.ProjectPanel__head}>
+      <div className={s.ProjectPanel__head} data-no-swipe={noSwipe}>
         <div className={s.ProjectPanel__headText}>
           <Dialog.Title>{project.name}</Dialog.Title>
           <p className={s.ProjectPanel__muted}>
@@ -149,8 +155,12 @@ function ProjectBody({ project, onClose }: { project: IProject; onClose: () => v
 
       <Tabs.Root
         className={s.ProjectPanel__tabs}
+        data-no-swipe={noSwipe}
         value={tab}
-        onValueChange={(v) => setTab(v as TProjectTab)}
+        onValueChange={(v) => {
+          note.stopIfSame();
+          setTab(v as TProjectTab);
+        }}
       >
         <Tabs.List className={s.ProjectPanel__tabList} aria-label="Разделы проекта">
           {TAB_LABELS.map(([key, label]) => (
@@ -169,14 +179,14 @@ function ProjectBody({ project, onClose }: { project: IProject; onClose: () => v
         <Tabs.Content value="files" className={s.ProjectPanel__scroll}>
           <FileTab project={project} />
         </Tabs.Content>
-        <Tabs.Content value="road" className={s.ProjectPanel__scroll}>
+        <Tabs.Content value="road" className={s.ProjectPanel__scroll} {...note.guard}>
           <section className={s.ProjectPanel__box} aria-label="Дорога проекта">
             <Pill tone={turn.tone}>{turn.text}</Pill>
             <Road project={project} />
           </section>
           <WaitBlock project={project} wa={wa} />
           <MoneyBlock project={project} />
-          {project.note && <p className={s.ProjectPanel__note}>{project.note}</p>}
+          <NoteBlock note={project.note} edit={note} />
           <h3 className={s.ProjectPanel__title}>Все этапы</h3>
           <StagePath project={project} onTask={setDraft} />
           <button
@@ -195,7 +205,7 @@ function ProjectBody({ project, onClose }: { project: IProject; onClose: () => v
       </Tabs.Root>
 
       {tab === 'road' && (
-        <div className={s.ProjectPanel__foot}>
+        <div className={s.ProjectPanel__foot} data-no-swipe={noSwipe} {...note.guard}>
           {lead && <WaButton wa={wa} size="md" label={cur ? undefined : 'WhatsApp'} />}
           {cur ? (
             <Button variant="primary" onClick={() => setBefore(project)}>
@@ -208,6 +218,7 @@ function ProjectBody({ project, onClose }: { project: IProject; onClose: () => v
         </div>
       )}
 
+      <NoteLeaveDialog edit={note} />
       <StageDoneDialog project={project} before={before} onClose={() => setBefore(null)} />
       <TaskDialog draft={draft} onClose={() => setDraft(null)} />
       <ProjectEditDialog project={project} open={win === 'edit'} onClose={() => setWin(null)} />

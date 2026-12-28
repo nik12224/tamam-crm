@@ -66,6 +66,29 @@ describe('проекты', () => {
     expect((await list(mine)).items).toEqual([p]);
   });
 
+  it('заметка: чужую правку не затирает, повтор той же проходит, старый вид запроса работает', async () => {
+    const p = await create({ note: 'Начало' });
+    const patch = (body: object) => req('PATCH', `/api/v2/projects/${p.id}`, mine, body);
+    const note = async () => (await list(mine)).items[0]!.note;
+
+    await ok(patch({ note: 'Начало\nМоё', noteWas: 'Начало' }));
+    // ответ потерялся, человек нажал «Повторить»: спорить не о чем
+    await ok(patch({ note: 'Начало\nМоё', noteWas: 'Начало' }));
+
+    const res = await patch({ note: 'Другое', noteWas: 'Начало' });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({
+      error: 'note_changed',
+      details: { note: 'Начало\nМоё' },
+    });
+    expect(await note()).toBe('Начало\nМоё');
+
+    await ok(patch({ note: '', noteWas: 'Начало\nМоё' }));
+    expect(await note()).toBe('');
+    await ok(patch({ name: 'Зерно 2' }));
+    expect((await patch({ note: 'x'.repeat(5001), noteWas: '' })).status).toBe(422);
+  });
+
   it('этап готов, правка этапов и возврат сохраняются', async () => {
     const p = await create();
     const path = `/api/v2/projects/${p.id}`;

@@ -37,6 +37,14 @@ export type TProjectCreateInput = z.infer<typeof projectCreateSchema>;
 export const projectPatchSchema = z.object(cardFields).partial().strict().refine(hasKeys, notEmpty);
 export type TProjectPatchInput = z.infer<typeof projectPatchSchema>;
 
+/** Правка из интерфейса: noteWas это заметка, с которой человек начал. На сервере уже другая: 409. */
+export const projectCardSchema = z
+  .object({ ...cardFields, noteWas: text(LIMITS.LONG) })
+  .partial()
+  .strict()
+  .refine(hasKeys, notEmpty);
+export type TProjectCardInput = z.infer<typeof projectCardSchema>;
+
 export const stagesSchema = z
   .object({
     stages: z
