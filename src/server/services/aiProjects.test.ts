@@ -7,7 +7,7 @@ import app from '../index';
 import { createD1Repositories } from '../repositories/d1';
 import { createTestDb } from '../testing/d1Shim';
 import { aiProjectCreateSchema } from '../validation/aiProject';
-import type { IAiContext } from './aiActions';
+import { getLead, type IAiContext } from './aiActions';
 import { handleRpc } from './aiMcp';
 import { buildOpenApi } from './aiOpenApi';
 import {
@@ -135,6 +135,10 @@ describe('нейросеть и проекты', () => {
     await updateTask(ctx, project.myTasks[0]!.id, { done: true });
     const paid = await updatePayment(ctx, second!.payments[0]!.id, { paid: true });
     expect(paid.project.money.left).toBe(12_500);
+    // первые деньги: лид стал клиентом, в истории видно, кто отметил
+    const { lead, history: said } = await getLead(ctx, 'l1');
+    expect(lead).toMatchObject({ stage: 'paid', stageLabel: 'Клиент', client: true });
+    expect(said.at(-1)?.text).toBe('Первая оплата получена: теперь это клиент (ИИ: Claude)');
     await expect(
       moveProjectStage(ctx, project.id, { stageId: third!.id, done: true }),
     ).rejects.toEqual(code('wrong_stage'));

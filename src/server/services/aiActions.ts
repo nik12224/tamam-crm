@@ -18,7 +18,13 @@ import { HTTP_STATUS } from '../config/http';
 import { splitLinks, toLeadDto, type TLeadDto } from '../domain/leadDto';
 import { LIMITS } from '../config/limits';
 import { SITE_KIND_LABELS, type ISiteRecord, type TSiteKind } from '../domain/site';
-import { DB_STAGES, normalizeStage, STAGE_LABELS, type TStage } from '../domain/stages';
+import {
+  CLIENT_LABEL,
+  DB_STAGES,
+  normalizeStage,
+  STAGE_LABELS,
+  type TStage,
+} from '../domain/stages';
 import { touchedLeadIds } from './touches';
 import { HttpError, notFound } from '../lib/http';
 import { historyStamp, shortDate } from '../lib/time';
@@ -66,6 +72,8 @@ export interface IAiLead {
   niche: string;
   stage: TStage;
   stageLabel: string;
+  /** Уже заплатил: это клиент с проектом, а не лид в воронке. */
+  client: boolean;
   next: string;
   nextDate: string;
   nextTime: string;
@@ -92,7 +100,8 @@ export function toAiLead(l: TLeadDto): IAiLead {
     city: l.city,
     niche: l.niche,
     stage: l.stage,
-    stageLabel: STAGE_LABELS[l.stage],
+    stageLabel: l.client ? CLIENT_LABEL : STAGE_LABELS[l.stage],
+    client: l.client,
     next: l.next,
     nextDate: l.nextDate,
     nextTime: l.nextTime,

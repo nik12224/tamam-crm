@@ -35,8 +35,11 @@ import {
   replaceStages,
   rub,
 } from './projectService';
+import { syncClient } from './clients';
 
 const newId = () => crypto.randomUUID();
+const sync = (ctx: IAiContext, before: IProject | null, after: IProject | null, now: number) =>
+  syncClient(ctx.repos, before, after, { now, stamp: historyStamp(ctx.tz) }, tag(ctx));
 const signed = (ctx: IAiContext, lines: readonly string[]) => lines.map((t) => `${t}${tag(ctx)}`);
 
 const fail = (status: HttpError['status'], code: string, message: string, extra: object = {}) =>
@@ -218,6 +221,7 @@ export async function createProjectAi(ctx: IAiContext, input: TAiProjectCreateIn
     ? buildProject(rest, stages, startAt, leadId, now, newId)
     : createProject({ ...rest, template: template ?? 'custom', startAt }, leadId, now, newId);
   await ctx.repos.projects.save(change.project, signed(ctx, change.history), historyStamp(ctx.tz));
+  await sync(ctx, null, change.project, now);
   await log(ctx, 'project', leadId ?? '', `Создан проект «${change.project.name}»`);
   return { project: fullProject(change.project, ctx.tz) };
 }
@@ -226,12 +230,14 @@ export async function updateProject(ctx: IAiContext, id: string, patch: TProject
   need(ctx, 'edit');
   const p = await must(ctx, id);
   await checkLead(ctx, patch.leadId);
-  const project: IProject = { ...p, ...patch, updated: Date.now() };
+  const now = Date.now();
+  const project: IProject = { ...p, ...patch, updated: now };
   await ctx.repos.projects.saveCard(
     project,
     signed(ctx, ['Данные проекта изменены']),
     historyStamp(ctx.tz),
   );
+  if (project.leadId !== p.leadId) await sync(ctx, null, project, now);
   await log(ctx, 'project', project.leadId ?? '', `Изменён проект «${project.name}»`);
   return { project: briefProject(project) };
 }
@@ -321,8 +327,10 @@ export async function addPayment(ctx: IAiContext, id: string, input: TPaymentCre
   const now = Date.now();
   const { payment, history } = createPayment(input, p, now, newId);
   await ctx.repos.projects.savePayment(payment, signed(ctx, history), historyStamp(ctx.tz), now);
+  const project = await must(ctx, id);
+  await sync(ctx, p, project, now);
   await log(ctx, 'payment', p.leadId ?? '', `${history.join('; ')} («${p.name}»)`);
-  return { payment: toAiPayment(payment), project: briefProject(await must(ctx, id)) };
+  return { payment: toAiPayment(payment), project: briefProject(project) };
 }
 
 export async function updatePayment(ctx: IAiContext, id: string, patch: TPaymentPatchInput) {
@@ -340,6 +348,8 @@ export async function updatePayment(ctx: IAiContext, id: string, patch: TPayment
   const { payment, history } = patchPayment(current, patch, p, now);
   const lines = history.length > 0 ? history : [`Оплата изменена: ${payment.title}`];
   await ctx.repos.projects.savePayment(payment, signed(ctx, lines), historyStamp(ctx.tz), now);
+  const project = await must(ctx, p.id);
+  await sync(ctx, p, project, now);
   await log(ctx, 'payment', p.leadId ?? '', `${lines.join('; ')} («${p.name}»)`);
-  return { payment: toAiPayment(payment), project: briefProject(await must(ctx, p.id)) };
+  return { payment: toAiPayment(payment), project: briefProject(project) };
 }

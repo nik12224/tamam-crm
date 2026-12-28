@@ -18,6 +18,25 @@ export class D1LeadRepository implements ILeadRepository {
     private readonly ownerId: string,
   ) {}
 
+  /** Проекты с оплатами, от старых к новым: про лида говорит последний из них. */
+  private paidStmt(): D1PreparedStatement {
+    return this.db
+      .prepare(
+        `SELECT p.lead_id, MAX(y.paid_at IS NOT NULL) AS got
+         FROM projects p JOIN project_payments y ON y.project_id = p.id AND y.owner_id = p.owner_id
+         WHERE p.owner_id = ? AND p.lead_id IS NOT NULL
+         GROUP BY p.id ORDER BY p.created, p.id`,
+      )
+      .bind(this.ownerId);
+  }
+
+  /** Читает лидов и сразу отмечает, по чьим проектам уже пришли деньги. */
+  private async read(...stmts: D1PreparedStatement[]): Promise<TLeadRecord[]> {
+    const [paid, ...parts] = await this.db.batch<TLeadRow>([this.paidStmt(), ...stmts]);
+    const got = new Map(paid!.results.map((r) => [String(r.lead_id), r.got === 1]));
+    return parts.flatMap((p) => p.results.map((r) => rowToLead(r, got.get(String(r.id)))));
+  }
+
   async list(filter: ILeadFilter = {}): Promise<TLeadRecord[]> {
     const where: string[] = ['owner_id = ?'];
     const params: unknown[] = [this.ownerId];
@@ -32,31 +51,22 @@ export class D1LeadRepository implements ILeadRepository {
       params.push(like, like, like, like);
     }
     const sql = `SELECT * FROM leads WHERE ${where.join(' AND ')} ORDER BY updated DESC`;
-    const { results } = await this.db
-      .prepare(sql)
-      .bind(...params)
-      .all<TLeadRow>();
-    return results.map(rowToLead);
+    return this.read(this.db.prepare(sql).bind(...params));
   }
 
   async get(id: string): Promise<TLeadRecord | null> {
-    const row = await this.db
-      .prepare('SELECT * FROM leads WHERE id = ? AND owner_id = ?')
-      .bind(id, this.ownerId)
-      .first<TLeadRow>();
-    return row ? rowToLead(row) : null;
+    return (await this.getMany([id]))[0] ?? null;
   }
 
   async getMany(ids: readonly string[]): Promise<TLeadRecord[]> {
-    const out: TLeadRecord[] = [];
-    for (const part of chunks(ids)) {
-      const { results } = await this.db
-        .prepare(`SELECT * FROM leads WHERE owner_id = ? AND id IN (${marks(part.length)})`)
-        .bind(this.ownerId, ...part)
-        .all<TLeadRow>();
-      out.push(...results.map(rowToLead));
-    }
-    return out;
+    if (!ids.length) return [];
+    return this.read(
+      ...chunks(ids).map((part) =>
+        this.db
+          .prepare(`SELECT * FROM leads WHERE owner_id = ? AND id IN (${marks(part.length)})`)
+          .bind(this.ownerId, ...part),
+      ),
+    );
   }
 
   async exists(id: string): Promise<boolean> {

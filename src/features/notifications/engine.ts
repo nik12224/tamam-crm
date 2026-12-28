@@ -4,7 +4,7 @@ import { hhmmOf, plural, todayIso } from '../../shared/lib/date';
 import { NEXT_TYPE_LABELS } from '../../server/domain/nextAction';
 import type { IUserSettings } from '../../server/domain/userSettings';
 import { DEMO_FRESH_MS } from '../demo/queries';
-import { isOpen } from '../leads/step';
+import { isTracked } from '../leads/step';
 
 /** За сколько минут до шага со временем приходит напоминание. */
 export const REMIND_BEFORE_MIN = 10;
@@ -63,7 +63,7 @@ export function buildNotices(
 ): INotice[] {
   if (!s.notify) return [];
   const day = todayIso(now);
-  const mine = leads.filter((l) => isOpen(l) && l.nextActionOwner === 'me' && l.nextDate);
+  const mine = leads.filter((l) => isTracked(l) && l.nextActionOwner === 'me' && l.nextDate);
   const out: INotice[] = [];
 
   const digestAt = new Date(`${day}T${s.digestTime}`).getTime();

@@ -1,4 +1,4 @@
-import type { TLeadRecord, TLeadTextField } from './lead';
+import { isClient, type TLeadRecord, type TLeadTextField } from './lead';
 import type { TNextOwner, TNextType } from './nextAction';
 import { splitPhone, type IPhoneParts } from './phone';
 import { normalizeStage, type TDbStage, type TStage } from './stages';
@@ -9,6 +9,8 @@ export type TLeadDto = Omit<Record<TLeadTextField, string>, 'links'> & {
   stage: TStage;
   /** Исходный ключ в базе, если он старый (sms4, warm, razbor), иначе null. */
   legacyStage: TDbStage | null;
+  /** Уже заплатил: в воронке и активных лидах его нет, работа идёт в проекте. */
+  client: boolean;
   links: string[];
   phones: IPhoneParts;
   textOnly: boolean;
@@ -28,10 +30,12 @@ export const splitLinks = (raw: string): string[] =>
 
 export function toLeadDto(r: TLeadRecord): TLeadDto {
   const stage = normalizeStage(r.stage);
+  const { projectPaid: _paid, ...rest } = r;
   return {
-    ...r,
+    ...rest,
     stage,
     legacyStage: stage === r.stage ? null : r.stage,
+    client: isClient(r),
     links: splitLinks(r.links),
     phones: splitPhone(r.phone),
   };

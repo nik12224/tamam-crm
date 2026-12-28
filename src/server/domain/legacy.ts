@@ -54,6 +54,7 @@ export function legacyDocToLead(
     nextActionType: isNextType(d.nextActionType)
       ? d.nextActionType
       : (current?.nextActionType ?? DEFAULT_NEXT_TYPE),
+    projectPaid: current?.projectPaid ?? false,
     extra,
     created: Number(d.created) || Number(d.updated) || now,
     updated: Number(d.updated) || now,

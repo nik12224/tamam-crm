@@ -1,9 +1,9 @@
 /** Экраны бота: текст и кнопки. Только сборка, без базы. Всё, что пришло от людей, экранируется. */
 import { TELEGRAM } from '../config/telegram';
 import { resultPicks, USUAL_RESULT } from '../domain/nextAction';
-import type { TLeadRecord } from '../domain/lead';
+import { leadStageLabel, type TLeadRecord } from '../domain/lead';
 import { splitPhone } from '../domain/phone';
-import { normalizeStage, STAGE_LABELS } from '../domain/stages';
+import { STAGE_LABELS } from '../domain/stages';
 import type { TCompleteStepInput } from '../validation/lead';
 import { esc, type IButton, type IScreen } from './api';
 import type { ILeadDraft, IStepDraft } from './leadText';
@@ -232,7 +232,7 @@ export function leadCard(ref: string, l: TLeadRecord, clock: IClock, origin: str
       b(l.name || 'Без имени'),
       place !== '' && esc(place),
       l.phone !== '' && esc(l.phone),
-      `Стадия: ${STAGE_LABELS[normalizeStage(l.stage)]}`,
+      `Стадия: ${leadStageLabel(l)}`,
       '',
       `${b(stepWords({ ...l, waits: waitsClient(l) }))}\n${dueWords(l.nextDate, l.nextTime, clock)}`,
     ),
