@@ -10,12 +10,14 @@ import {
   putDraft,
   saveDraft,
   saveMenuUrl,
+  setBlocked,
   setWaiting,
   takeDraft,
   unlinkTelegram,
   redeemLinkCode,
   type ITelegramLink,
 } from '../auth/telegramStore';
+import { getUserSettings, saveUserSettings } from '../auth/store';
 import { HTTP_STATUS } from '../config/http';
 import { LIMITS } from '../config/limits';
 import { TELEGRAM } from '../config/telegram';
@@ -79,13 +81,18 @@ const stepKey = (l: TLeadRecord): string =>
 
 class Bot {
   private readonly now = Date.now();
-  private readonly clock: IClock;
 
   constructor(
     private readonly o: IBotOptions,
     private readonly user: TTelegramUser,
-  ) {
-    this.clock = { today: isoDay(o.tz, this.now), time: clockTime(o.tz, this.now) };
+  ) {}
+
+  /** «Сегодня» и время считаем по часам человека. Раз он пишет, бот у него снова включён. */
+  private async session(link: ITelegramLink): Promise<Session> {
+    if (link.blocked) await setBlocked(this.o.db, link.ownerId, false);
+    const tz = link.settings.tz || this.o.tz;
+    const clock = { today: isoDay(tz, this.now), time: clockTime(tz, this.now) };
+    return new Session(this.o, link, clock, this.now);
   }
 
   // ---- Отправка ----
@@ -137,12 +144,13 @@ class Bot {
     await this.menu(link);
     const { waiting } = link;
     if (waiting) await setWaiting(this.o.db, link.ownerId, '', this.now);
-    const me = new Session(this.o, link, this.clock, this.now);
+    const me = await this.session(link);
 
     const command = /^\/(\w+)/.exec(text)?.[1];
     if (command === 'today' || text === ui.MENU.today)
       return void (await this.send(await me.today()));
     if (command === 'new' || text === ui.MENU.add) return void (await this.send(ui.howToAdd()));
+    if (command === 'notify') return void (await this.send(ui.notifySettings(link.settings)));
     if (command === 'stop') return void (await this.send(ui.ASK_UNLINK));
     if (command) return void (await this.send(ui.welcome(link.login), true));
     if (!text)
@@ -195,10 +203,11 @@ class Bot {
     const link = await findLink(this.o.db, this.user.id, this.now);
     if (!link) return { screen: ui.STRANGER };
     if (link.waiting) await setWaiting(this.o.db, link.ownerId, '', this.now);
-    const me = new Session(this.o, link, this.clock, this.now);
+    const me = await this.session(link);
     if (area === 'l') return me.lead(action, id, arg);
     if (area === 't') return me.todayAction(action, id, Number(arg));
     if (area === 's') return me.step(action, id, Number(arg));
+    if (area === 'n') return me.notify(action);
     if (area === 'u') {
       if (action !== 'y') return { screen: { text: 'Хорошо, всё остаётся подключённым.' } };
       await unlinkTelegram(this.o.db, link.ownerId);
@@ -403,6 +412,18 @@ class Session {
       },
       toast: 'Записано',
     };
+  }
+
+  // ---- Что присылать ----
+
+  async notify(key: string): Promise<IReply> {
+    const settings = await getUserSettings(this.o.db, this.who.ownerId);
+    if (key === 'show') return { screen: ui.notifySettings(settings) };
+    if (!Object.hasOwn(ui.NOTIFY_FLAGS, key)) return STALE;
+    const { field } = ui.NOTIFY_FLAGS[key as keyof typeof ui.NOTIFY_FLAGS];
+    const next = { ...settings, [field]: !settings[field] };
+    await saveUserSettings(this.o.db, this.who.ownerId, next);
+    return { screen: ui.notifySettings(next), toast: next[field] ? 'Включил' : 'Выключил' };
   }
 
   // ---- «Сегодня» ----

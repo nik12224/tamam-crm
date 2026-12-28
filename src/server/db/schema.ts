@@ -275,6 +275,15 @@ const TELEGRAM_TABLES: readonly string[] = [
     update_id INTEGER PRIMARY KEY,
     at INTEGER NOT NULL
   )`,
+  // 202612281930_telegram_notify.sql: что бот уже прислал сам
+  `CREATE TABLE IF NOT EXISTS tg_sent (
+    owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    notice_id TEXT NOT NULL,
+    at INTEGER NOT NULL,
+    tries INTEGER NOT NULL DEFAULT 1,
+    done INTEGER NOT NULL DEFAULT 0 CHECK (done IN (0,1)),
+    PRIMARY KEY (owner_id, notice_id)
+  )`,
   `CREATE INDEX IF NOT EXISTS idx_tg_codes_owner ON tg_codes(owner_id)`,
   `CREATE INDEX IF NOT EXISTS idx_tg_drafts_owner ON tg_drafts(owner_id)`,
 ];
@@ -355,6 +364,12 @@ const ADDED_COLUMNS: readonly { table: string; column: string; ddl: string }[] =
     table: 'tg_links',
     column: 'menu_url',
     ddl: `ALTER TABLE tg_links ADD COLUMN menu_url TEXT NOT NULL DEFAULT ''`,
+  },
+  // 202612281930_telegram_notify.sql: человек остановил бота в Telegram
+  {
+    table: 'tg_links',
+    column: 'blocked',
+    ddl: `ALTER TABLE tg_links ADD COLUMN blocked INTEGER NOT NULL DEFAULT 0`,
   },
 ];
 

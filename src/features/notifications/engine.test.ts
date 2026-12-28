@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../../server/domain/userSettings';
 import type { TLeadDto } from '../../shared/api/types';
-import { buildNotices, digestText } from './engine';
+import { digestText } from '../../server/domain/notices';
+import { buildNotices } from './engine';
 
 const S = { ...DEFAULT_SETTINGS, digestTime: '09:00' };
 const at = (hm: string) => new Date(`2026-12-16T${hm}:00`);

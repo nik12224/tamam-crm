@@ -1,5 +1,6 @@
 import type { TLeadRecord } from '../domain/lead';
 import { NEXT_TYPE_LABELS } from '../domain/nextAction';
+import { plural } from '../domain/notices';
 import type { ITask } from '../domain/project';
 import type { IRenewal } from '../domain/projectExtras';
 import { addDays, dayDiff, shortDate, weekdayOf } from '../lib/time';
@@ -16,15 +17,14 @@ export interface ITodayItem {
   about: string;
   /** Срок продления, который видел человек: повторное «Продлил» его не сдвинет ещё раз. */
   due: string;
+  /** Время шага, если назначено. */
+  time?: string;
 }
 
-const WEEKDAYS = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+/** Группа шагов, у которых срок прошёл. */
+export const LATE_GROUP = 'Просрочено';
 
-const plural = (n: number, one: string, few: string, many: string): string =>
-  new Map([
-    ['one', one],
-    ['few', few],
-  ]).get(new Intl.PluralRules('ru').select(n)) ?? many;
+const WEEKDAYS = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
 
 /** «сегодня 12:00», «завтра», «пт 02.01, 15:00», «просрочено 3 дня». */
 export function dueWords(date: string, time: string, clock: IClock): string {
@@ -49,6 +49,16 @@ const dueKey = (l: TLeadRecord): string => `${l.nextDate}T${l.nextTime || '00:00
 const isLate = (l: TLeadRecord, c: IClock): boolean =>
   l.nextDate < c.today || (l.nextTime !== '' && l.nextTime < c.time);
 
+export const leadItem = (l: TLeadRecord, group: string, clock: IClock): ITodayItem => ({
+  kind: 'lead',
+  id: l.id,
+  group,
+  title: l.name || 'Без имени',
+  about: `${stepWords({ ...l, waits: waitsClient(l) })}, ${dueWords(l.nextDate, l.nextTime, clock)}`,
+  due: '',
+  time: l.nextTime,
+});
+
 function leadItems(leads: readonly TLeadRecord[], clock: IClock): ITodayItem[] {
   const due = leads
     .filter((l) => l.stage !== 'pause' && l.stage !== 'lost')
@@ -56,20 +66,11 @@ function leadItems(leads: readonly TLeadRecord[], clock: IClock): ITodayItem[] {
     .sort((a, b) => dueKey(a).localeCompare(dueKey(b)));
   const mine = due.filter((l) => !waitsClient(l));
   const groups: [string, TLeadRecord[]][] = [
-    ['Просрочено', mine.filter((l) => isLate(l, clock))],
+    [LATE_GROUP, mine.filter((l) => isLate(l, clock))],
     ['На сегодня', mine.filter((l) => !isLate(l, clock))],
     ['Пора напомнить клиенту', due.filter(waitsClient)],
   ];
-  return groups.flatMap(([group, list]) =>
-    list.map((l) => ({
-      kind: 'lead' as const,
-      id: l.id,
-      group,
-      title: l.name || 'Без имени',
-      about: `${stepWords({ ...l, waits: waitsClient(l) })}, ${dueWords(l.nextDate, l.nextTime, clock)}`,
-      due: '',
-    })),
-  );
+  return groups.flatMap(([group, list]) => list.map((l) => leadItem(l, group, clock)));
 }
 
 export const renewalWords = (r: IRenewal, clock: IClock): string => {

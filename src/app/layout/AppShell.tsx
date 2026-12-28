@@ -8,6 +8,7 @@ import { useNewLead } from '../../features/leads/useNewLead';
 import { useDueTasks } from '../../features/projects/ui/TodayTasks';
 import { useDueRenewals } from '../../features/projects/useRenewals';
 import { useSettings } from '../../features/settings/queries';
+import { useTimeZoneSync } from '../../features/settings/useTimeZoneSync';
 import AssistantToast from '../../features/notifications/ui/AssistantToast';
 import OnboardingGate from '../../features/onboarding/OnboardingGate';
 import { useWizardOpen } from '../../features/onboarding/store';
@@ -55,6 +56,7 @@ function useNarrowMenu() {
 export default function AppShell({ children }: { children: ReactNode }) {
   const { narrow, toggle } = useNarrowMenu();
   useLiveSync();
+  useTimeZoneSync();
   const me = useMe();
   const { mode, setMode } = useTheme();
   const { data: leads = [] } = useLeads();

@@ -23,8 +23,19 @@ test('настройки: подключить Telegram, открыть бота
   await card.screenshot({ path: test.info().outputPath('link.png') });
 
   // человек нажал «Да» в боте: карточка сама узнаёт об этом
-  link = { name: 'Тест', username: 'test', created: 1 };
+  link = { name: 'Тест', username: 'test', created: 1, blocked: true };
   await expect(card.getByText('Подключён: Тест (@test)')).toBeVisible();
+  await expect(card.getByText('Бот остановлен в Telegram')).toBeVisible();
+  // выключили утреннюю сводку: выбор сохранился на сервере
+  const digest = card.getByRole('checkbox', { name: 'Утренняя сводка' });
+  const was = await digest.isChecked();
+  await digest.click();
+  await expect
+    .poll(async () => {
+      const res = await page.request.get('/api/me/settings');
+      return ((await res.json()) as { settings: { tgDigest: boolean } }).settings.tgDigest;
+    })
+    .toBe(!was);
   await card.getByRole('button', { name: 'Отключить' }).click();
   await card.screenshot({ path: test.info().outputPath('linked.png') });
   await card.getByRole('button', { name: 'Да, отключить' }).click();

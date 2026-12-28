@@ -1,3 +1,5 @@
+import { isTimeZone } from '../lib/time';
+
 /** Настройки человека. Живут на сервере, чтобы имя помощника и время сводки были одинаковы на всех устройствах. */
 export const SETTINGS = {
   NAME_MAX: 24,
@@ -20,6 +22,7 @@ export const SETTINGS = {
   ABOUT_MAX: 500,
   /** Уровни опыта: 0 (начинаю), 1 (немного), 2 (уверенно). */
   LEVEL_MAX: 2,
+  TZ_MAX: 64,
 } as const;
 
 /** Ниши мастера настройки. */
@@ -93,6 +96,12 @@ export interface IUserSettings {
   digestTime: string;
   /** Напоминать о шагах со временем. */
   reminders: boolean;
+  /** Что присылает бот в Telegram, даже когда CRM закрыта. Пока не выбрано, как у уведомлений в CRM. */
+  tgDigest: boolean;
+  tgSteps: boolean;
+  tgDemo: boolean;
+  /** Часовой пояс человека, его присылает браузер. Пусто: общий пояс CRM. */
+  tz: string;
   /** Звук при появлении уведомления. */
   sound: boolean;
   /** Какой из звуков уведомления выбран. */
@@ -115,6 +124,10 @@ export const DEFAULT_SETTINGS: IUserSettings = {
   notify: true,
   digestTime: SETTINGS.DEFAULT_DIGEST_TIME,
   reminders: true,
+  tgDigest: true,
+  tgSteps: true,
+  tgDemo: true,
+  tz: '',
   sound: true,
   soundKind: 'epiano',
   brandName: SETTINGS.DEFAULT_BRAND,
@@ -130,18 +143,25 @@ export function normalizeSettings(raw: unknown): IUserSettings {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const name = typeof r.assistantName === 'string' ? r.assistantName.trim() : '';
   const brand = typeof r.brandName === 'string' ? r.brandName.trim() : '';
+  const flag = (v: unknown, byDefault: boolean) => (typeof v === 'boolean' ? v : byDefault);
+  const notify = flag(r.notify, DEFAULT_SETTINGS.notify);
+  const reminders = flag(r.reminders, DEFAULT_SETTINGS.reminders);
   return {
     assistantName: name ? name.slice(0, SETTINGS.NAME_MAX) : DEFAULT_SETTINGS.assistantName,
-    notify: typeof r.notify === 'boolean' ? r.notify : DEFAULT_SETTINGS.notify,
+    notify,
     digestTime:
       typeof r.digestTime === 'string' && TIME_RE.test(r.digestTime)
         ? r.digestTime
         : DEFAULT_SETTINGS.digestTime,
-    reminders: typeof r.reminders === 'boolean' ? r.reminders : DEFAULT_SETTINGS.reminders,
+    reminders,
+    tgDigest: flag(r.tgDigest, notify),
+    tgSteps: flag(r.tgSteps, notify && reminders),
+    tgDemo: flag(r.tgDemo, notify),
+    tz: typeof r.tz === 'string' && r.tz !== '' && isTimeZone(r.tz) ? r.tz : '',
     soundKind: SOUND_KINDS.includes(r.soundKind as TSoundKind)
       ? (r.soundKind as TSoundKind)
       : DEFAULT_SETTINGS.soundKind,
-    sound: typeof r.sound === 'boolean' ? r.sound : DEFAULT_SETTINGS.sound,
+    sound: flag(r.sound, DEFAULT_SETTINGS.sound),
     touchGoal:
       Number.isInteger(r.touchGoal) &&
       (r.touchGoal as number) >= 1 &&

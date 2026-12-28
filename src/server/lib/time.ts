@@ -47,6 +47,15 @@ export function clockTime(tz: string, at: number): string {
   return `${p.hour}:${p.minute}`;
 }
 
+/** Есть ли такой часовой пояс: «Europe/Moscow». */
+export function isTimeZone(tz: string): boolean {
+  try {
+    return Boolean(new Intl.DateTimeFormat('en-GB', { timeZone: tz }));
+  } catch {
+    return false;
+  }
+}
+
 /** Дата плюс столько-то дней, без часовых поясов: «2026-12-31» и 1 дают «2027-01-01». */
 export function addDays(iso: string, days: number): string {
   const d = new Date(`${iso}T00:00:00Z`);

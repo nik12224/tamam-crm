@@ -182,7 +182,7 @@ export default function AssistantSettings() {
           checked={cur.notify}
           onChange={(e) => save.mutate({ notify: e.target.checked })}
         />
-        Показывать уведомления
+        Показывать уведомления в CRM
       </label>
       <label className={s.AuthForms__field}>
         <span>Утренняя сводка приходит в</span>
@@ -190,7 +190,7 @@ export default function AssistantSettings() {
           type="time"
           className={ui.Button__input}
           value={cur.digestTime}
-          disabled={!cur.notify}
+          disabled={!cur.notify && !cur.tgDigest}
           onChange={(e) => e.target.value && save.mutate({ digestTime: e.target.value })}
         />
       </label>
