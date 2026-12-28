@@ -13,7 +13,7 @@
     margin-bottom: $sp-3;
   }
   &__bar > div {
-    flex: 1;
+    flex: 0 1 320px;
   }
   &__bar > button {
     width: $h-lg;
@@ -35,6 +35,28 @@
   }
   &__done span[data-open='true'] {
     transform: rotate(180deg);
+  }
+  @media (max-width: 760px) {
+    &__bar > div {
+      flex: 1;
+      grid-auto-columns: auto;
+      min-width: 0;
+      overflow-x: auto;
+    }
+    &__bar > button {
+      flex: none;
+    }
+    &__bar > div button {
+      min-height: $h-touch;
+      padding: 0 $sp-2;
+    }
+  }
+  // самый узкий телефон: три вида и «+» в одну строку
+  @media (max-width: 374px) {
+    &__bar > div button {
+      padding: 0 $sp-0;
+      font-size: $fs-sm;
+    }
   }
   @media (max-width: 1240px) {
     &__layout {

@@ -6,6 +6,7 @@ import { useLeads } from '../../features/leads/queries';
 import { useLiveSync } from '../../features/live/useLiveSync';
 import { useNewLead } from '../../features/leads/useNewLead';
 import { useDueTasks } from '../../features/projects/ui/TodayTasks';
+import { useDueRenewals } from '../../features/projects/useRenewals';
 import { useSettings } from '../../features/settings/queries';
 import AssistantToast from '../../features/notifications/ui/AssistantToast';
 import OnboardingGate from '../../features/onboarding/OnboardingGate';
@@ -57,7 +58,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const { mode, setMode } = useTheme();
   const { data: leads = [] } = useLeads();
   const counts = leadCounters(leads);
-  const dueCount = useDueTasks().length;
+  const dueCount = useDueTasks().length + useDueRenewals().length;
   const { pathname } = useLocation();
   const { openNew } = useNewLead();
   const settings = useSettings();

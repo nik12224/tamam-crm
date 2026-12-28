@@ -181,17 +181,72 @@ const PROJECT_TABLES: readonly string[] = [
   `CREATE INDEX IF NOT EXISTS idx_project_history_owner ON project_history(owner_id, project_id)`,
 ];
 
+/** Доступы, продления и файлы проектов (202612281030_project_extras.sql). */
+const EXTRAS_TABLES: readonly string[] = [
+  `CREATE TABLE IF NOT EXISTS project_accesses (
+    id TEXT PRIMARY KEY,
+    owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    url TEXT NOT NULL DEFAULT '',
+    login TEXT NOT NULL DEFAULT '',
+    secret TEXT NOT NULL DEFAULT '',
+    created INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS project_renewals (
+    id TEXT PRIMARY KEY,
+    owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    project_id TEXT REFERENCES projects(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    due TEXT NOT NULL,
+    amount INTEGER NOT NULL DEFAULT 0 CHECK (amount >= 0),
+    payer TEXT NOT NULL DEFAULT 'client' CHECK (payer IN ('me','client')),
+    period TEXT NOT NULL DEFAULT 'year' CHECK (period IN ('month','year')),
+    remind_days INTEGER NOT NULL DEFAULT 7,
+    created INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS project_files (
+    id TEXT PRIMARY KEY,
+    owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    url TEXT NOT NULL DEFAULT '',
+    mime TEXT NOT NULL DEFAULT '',
+    size INTEGER NOT NULL DEFAULT 0,
+    ready INTEGER NOT NULL DEFAULT 0 CHECK (ready IN (0,1)),
+    created INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS project_file_parts (
+    file_id TEXT NOT NULL REFERENCES project_files(id) ON DELETE CASCADE,
+    pos INTEGER NOT NULL,
+    data TEXT NOT NULL,
+    PRIMARY KEY (file_id, pos)
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_project_accesses_owner ON project_accesses(owner_id, project_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_project_renewals_owner ON project_renewals(owner_id, due)`,
+  `CREATE INDEX IF NOT EXISTS idx_project_files_owner ON project_files(owner_id, project_id)`,
+];
+
+const versionTriggers = (table: string): string[] => [
+  trigger(`trg_${table}_ver_ins`, `INSERT ON ${table}`, '', bump('NEW.owner_id')),
+  trigger(`trg_${table}_ver_upd`, `UPDATE ON ${table}`, '', bump('NEW.owner_id')),
+  trigger(`trg_${table}_ver_del`, `DELETE ON ${table}`, '', bump('OLD.owner_id')),
+];
+
 /** Правки проектов, этапов, задач и оплат приходят на другие устройства живым обновлением. */
 export const PROJECT_TRIGGERS: readonly string[] = [
   'projects',
   'project_stages',
   'project_tasks',
   'project_payments',
-].flatMap((t) => [
-  trigger(`trg_${t}_ver_ins`, `INSERT ON ${t}`, '', bump('NEW.owner_id')),
-  trigger(`trg_${t}_ver_upd`, `UPDATE ON ${t}`, '', bump('NEW.owner_id')),
-  trigger(`trg_${t}_ver_del`, `DELETE ON ${t}`, '', bump('OLD.owner_id')),
-]);
+].flatMap(versionTriggers);
+
+/** То же для доступов, продлений и файлов. */
+export const EXTRAS_TRIGGERS: readonly string[] = [
+  'project_accesses',
+  'project_renewals',
+  'project_files',
+].flatMap(versionTriggers);
 
 /** Индексы и триггеры по колонкам, которые добавляются позже: создаём после addMissingColumns. */
 const LATE_INDEXES: readonly string[] = [
@@ -201,6 +256,8 @@ const LATE_INDEXES: readonly string[] = [
   ...ADVICE_TRIGGERS,
   ...PROJECT_TABLES,
   ...PROJECT_TRIGGERS,
+  ...EXTRAS_TABLES,
+  ...EXTRAS_TRIGGERS,
   // 202612231900_invites.sql: одна почта на одного человека (пустая не считается)
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email) WHERE email <> ''`,
 ];

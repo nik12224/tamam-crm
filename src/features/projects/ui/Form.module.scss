@@ -11,7 +11,8 @@
     gap: $sp-1;
     min-width: 0;
   }
-  &__field > span:first-child {
+  &__field > span:first-child,
+  &__field > label:first-child {
     color: var(--muted);
     font-size: $fs-xs;
     font-weight: 600;

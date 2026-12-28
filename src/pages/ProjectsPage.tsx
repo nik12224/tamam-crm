@@ -13,9 +13,12 @@ import {
 import { useProjects } from '../features/projects/queries';
 import ProjectCard from '../features/projects/ui/ProjectCard';
 import ProjectsMap from '../features/projects/ui/ProjectsMap';
+import RenewalDialog, { type IRenewalDraft } from '../features/projects/ui/RenewalDialog';
+import RenewalsView from '../features/projects/ui/RenewalsView';
 import TaskDialog, { type ITaskDraft } from '../features/projects/ui/TaskDialog';
 import TaskGroup from '../features/projects/ui/TaskGroup';
 import { useOpenProject } from '../features/projects/useOpenProject';
+import { useDueRenewals } from '../features/projects/useRenewals';
 import { MOBILE_MAX_WIDTH } from '../shared/config/ui';
 import { plural } from '../shared/lib/date';
 import { useMediaQuery } from '../shared/lib/useMediaQuery';
@@ -26,9 +29,16 @@ import Message from '../shared/ui/Message';
 import PageHeader from '../shared/ui/PageHeader';
 import s from './ProjectsPage.module.scss';
 
+type TView = 'projects' | 'tasks' | 'renewals';
+const ADD_LABELS: Record<TView, string> = {
+  projects: 'Новый проект',
+  tasks: 'Новая задача',
+  renewals: 'Новое продление',
+};
+
 /**
- * «Задачи и проекты». Компьютер: карта всех проектов и справа дела.
- * Телефон: одно из двух, «Проекты» или «Задачи», переключатель сверху.
+ * «Задачи и проекты». Компьютер: карта всех проектов и справа дела, рядом «Продления».
+ * Телефон: одно из трёх, «Проекты», «Задачи» или «Продления», переключатель сверху.
  */
 export default function ProjectsPage() {
   const { data, isPending, isError, error, refetch } = useProjects();
@@ -36,15 +46,20 @@ export default function ProjectsPage() {
   const { open } = useOpenProject();
   const phone = useMediaQuery(`(max-width: ${MOBILE_MAX_WIDTH}px)`);
   const [draft, setDraft] = useState<ITaskDraft | null>(null);
+  const [renewal, setRenewal] = useState<IRenewalDraft | null>(null);
+  const dueRenewals = useDueRenewals().length;
   const [showDone, setShowDone] = useState(false);
   const q = params.get('q') ?? '';
-  const view = params.get('view') === 'tasks' ? 'tasks' : 'projects';
-  const setView = (v: 'tasks' | 'projects') =>
+  const asked = params.get('view');
+  // на компьютере задачи стоят рядом с проектами, отдельного вида у них нет
+  const view: TView =
+    asked === 'renewals' ? asked : asked === 'tasks' && phone ? asked : 'projects';
+  const setView = (v: TView) =>
     setParams(
       (p) => {
         const n = new URLSearchParams(p);
-        if (v === 'tasks') n.set('view', v);
-        else n.delete('view');
+        if (v === 'projects') n.delete('view');
+        else n.set('view', v);
         return n;
       },
       { replace: true },
@@ -64,6 +79,14 @@ export default function ProjectsPage() {
   ]
     .filter(Boolean)
     .join(' · ');
+
+  const views: [TView, string, number][] = [
+    ['projects', 'Проекты', 0],
+    ...(phone ? ([['tasks', 'Задачи', n]] as [TView, string, number][]) : []),
+    ['renewals', 'Продления', dueRenewals],
+  ];
+  const add = () =>
+    view === 'tasks' ? setDraft({}) : view === 'renewals' ? setRenewal({}) : openProjectForm();
 
   const list = (items: typeof found) =>
     phone ? (
@@ -147,43 +170,44 @@ export default function ProjectsPage() {
         >
           {error.message}
         </Message>
-      ) : phone ? (
+      ) : (
         <>
           <div className={s.ProjectsPage__bar}>
             <div className={ui.Button__seg} role="group" aria-label="Что показать">
-              <button
-                type="button"
-                aria-pressed={view === 'projects'}
-                onClick={() => setView('projects')}
-              >
-                Проекты
-              </button>
-              <button
-                type="button"
-                aria-pressed={view === 'tasks'}
-                onClick={() => setView('tasks')}
-              >
-                Задачи{n > 0 && ` · ${n}`}
-              </button>
+              {views.map(([key, label, count]) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={view === key}
+                  onClick={() => setView(key)}
+                >
+                  {label}
+                  {count > 0 && ` · ${count}`}
+                </button>
+              ))}
             </div>
-            <Button
-              icon
-              variant="primary"
-              aria-label={view === 'tasks' ? 'Новая задача' : 'Новый проект'}
-              onClick={() => (view === 'tasks' ? setDraft({}) : openProjectForm())}
-            >
-              <Icon name="plus" size={20} />
-            </Button>
+            {(phone || view === 'renewals') && (
+              <Button icon variant="primary" aria-label={ADD_LABELS[view]} onClick={add}>
+                <Icon name="plus" size={20} />
+              </Button>
+            )}
           </div>
-          {view === 'tasks' ? tasks : projects}
+          {view === 'renewals' ? (
+            <RenewalsView q={q} />
+          ) : view === 'tasks' ? (
+            tasks
+          ) : phone ? (
+            projects
+          ) : (
+            <div className={s.ProjectsPage__layout}>
+              {projects}
+              <aside aria-label="Мои задачи">{tasks}</aside>
+            </div>
+          )}
         </>
-      ) : (
-        <div className={s.ProjectsPage__layout}>
-          {projects}
-          <aside aria-label="Мои задачи">{tasks}</aside>
-        </div>
       )}
       <TaskDialog draft={draft} onClose={() => setDraft(null)} />
+      <RenewalDialog draft={renewal} onClose={() => setRenewal(null)} />
     </>
   );
 }

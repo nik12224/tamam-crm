@@ -12,21 +12,25 @@ function toLogin(): never {
   throw new ApiError(HTTP_STATUS.UNAUTHORIZED, 'unauthorized');
 }
 
-/** Запрос к своему API: только same-origin, JSON, отмена через AbortSignal. */
-export async function api<T>(
-  path: string,
-  init: { method?: string; body?: unknown; signal?: AbortSignal } = {},
-): Promise<T> {
+interface IInit {
+  method?: string;
+  body?: unknown;
+  /** Тело готовым текстом, без JSON: части файлов. */
+  text?: string;
+  signal?: AbortSignal;
+}
+
+/** Запрос к своему API: только same-origin, отмена через AbortSignal, ошибки в ApiError. */
+async function send(path: string, init: IInit): Promise<Response> {
+  const body = init.text ?? (init.body === undefined ? null : JSON.stringify(init.body));
+  const type = init.text === undefined ? 'application/json' : 'text/plain';
   let res: Response;
   try {
     res = await fetch(path, {
       method: init.method ?? 'GET',
       credentials: 'same-origin',
-      headers:
-        init.body === undefined
-          ? { Accept: 'application/json' }
-          : { Accept: 'application/json', 'Content-Type': 'application/json' },
-      body: init.body === undefined ? null : JSON.stringify(init.body),
+      headers: { Accept: 'application/json', ...(body === null ? {} : { 'Content-Type': type }) },
+      body,
       signal: init.signal ?? null,
     });
   } catch (err) {
@@ -34,8 +38,8 @@ export async function api<T>(
     throw new ApiError(0, 'network');
   }
   if (res.status === HTTP_STATUS.UNAUTHORIZED) toLogin();
-  const data: unknown = await res.json().catch(() => null);
   if (!res.ok) {
+    const data: unknown = await res.json().catch(() => null);
     const e = (data ?? {}) as { error?: string; details?: unknown; retryAfter?: number };
     // Временный пароль ещё не заменён: страницу перезагружаем, откроется экран «Задайте свой пароль».
     if (res.status === HTTP_STATUS.FORBIDDEN && e.error === 'password_change_required') {
@@ -43,5 +47,13 @@ export async function api<T>(
     }
     throw new ApiError(res.status, e.error ?? '', e.details ?? e.retryAfter);
   }
-  return data as T;
+  return res;
 }
+
+/** Ответ JSON. */
+export const api = async <T>(path: string, init: IInit = {}): Promise<T> =>
+  (await (await send(path, init)).json().catch(() => null)) as T;
+
+/** Ответ текстом: часть файла в base64. */
+export const apiText = async (path: string, init: IInit = {}): Promise<string> =>
+  (await send(path, init)).text();

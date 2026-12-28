@@ -1,4 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog';
+import * as Tabs from '@radix-ui/react-tabs';
 import { useState } from 'react';
 import type { IProject } from '../../../server/domain/project';
 import Button from '../../../shared/ui/Button';
@@ -17,10 +18,14 @@ import Road from '../ui/Road';
 import StageDoneDialog from '../ui/StageDoneDialog';
 import StagesDialog from '../ui/StagesDialog';
 import TaskDialog, { type ITaskDraft } from '../ui/TaskDialog';
-import { useOpenProject } from '../useOpenProject';
+import { useOpenProject, type TProjectTab } from '../useOpenProject';
+import { useDueRenewals } from '../useRenewals';
+import AccessTab from './AccessTab';
+import FileTab from './FileTab';
 import MoneyBlock from './MoneyBlock';
 import ProjectHistory from './ProjectHistory';
 import s from './ProjectPanel.module.scss';
+import RenewalTab from './RenewalTab';
 import StagePath from './StagePath';
 import WaitBlock from './WaitBlock';
 
@@ -57,10 +62,18 @@ export default function ProjectPanel() {
   );
 }
 
+const TAB_LABELS: [TProjectTab, string][] = [
+  ['road', 'Дорога'],
+  ['accesses', 'Доступы'],
+  ['renewals', 'Продления'],
+  ['files', 'Файлы'],
+];
+
 type TWindow = 'edit' | 'stages' | 'delete' | null;
 
 function ProjectBody({ project, onClose }: { project: IProject; onClose: () => void }) {
-  const { toLead } = useOpenProject();
+  const { tab, setTab, toLead } = useOpenProject();
+  const renewSoon = useDueRenewals().some((r) => r.renewal.projectId === project.id);
   const leads = useLeads();
   const remove = useDeleteProject();
   const [menu, setMenu] = useState(false);
@@ -134,41 +147,66 @@ function ProjectBody({ project, onClose }: { project: IProject; onClose: () => v
         </Dialog.Close>
       </div>
 
-      <div className={s.ProjectPanel__scroll}>
-        <section className={s.ProjectPanel__box} aria-label="Дорога проекта">
-          <Pill tone={turn.tone}>{turn.text}</Pill>
-          <Road project={project} />
-        </section>
-        <WaitBlock project={project} wa={wa} />
-        <MoneyBlock project={project} />
-        {project.note && <p className={s.ProjectPanel__note}>{project.note}</p>}
-        <h3 className={s.ProjectPanel__title}>Все этапы</h3>
-        <StagePath project={project} onTask={setDraft} />
-        <button
-          type="button"
-          className={s.ProjectPanel__more}
-          aria-expanded={history}
-          onClick={() => setHistory((v) => !v)}
-        >
-          История проекта
-          <span data-open={history}>
-            <Icon name="down" size={16} />
-          </span>
-        </button>
-        {history && <ProjectHistory projectId={project.id} />}
-      </div>
+      <Tabs.Root
+        className={s.ProjectPanel__tabs}
+        value={tab}
+        onValueChange={(v) => setTab(v as TProjectTab)}
+      >
+        <Tabs.List className={s.ProjectPanel__tabList} aria-label="Разделы проекта">
+          {TAB_LABELS.map(([key, label]) => (
+            <Tabs.Trigger key={key} value={key}>
+              {label}
+              {key === 'renewals' && renewSoon && <i role="img" aria-label="скоро срок" />}
+            </Tabs.Trigger>
+          ))}
+        </Tabs.List>
+        <Tabs.Content value="accesses" className={s.ProjectPanel__scroll}>
+          <AccessTab project={project} />
+        </Tabs.Content>
+        <Tabs.Content value="renewals" className={s.ProjectPanel__scroll}>
+          <RenewalTab project={project} />
+        </Tabs.Content>
+        <Tabs.Content value="files" className={s.ProjectPanel__scroll}>
+          <FileTab project={project} />
+        </Tabs.Content>
+        <Tabs.Content value="road" className={s.ProjectPanel__scroll}>
+          <section className={s.ProjectPanel__box} aria-label="Дорога проекта">
+            <Pill tone={turn.tone}>{turn.text}</Pill>
+            <Road project={project} />
+          </section>
+          <WaitBlock project={project} wa={wa} />
+          <MoneyBlock project={project} />
+          {project.note && <p className={s.ProjectPanel__note}>{project.note}</p>}
+          <h3 className={s.ProjectPanel__title}>Все этапы</h3>
+          <StagePath project={project} onTask={setDraft} />
+          <button
+            type="button"
+            className={s.ProjectPanel__more}
+            aria-expanded={history}
+            onClick={() => setHistory((v) => !v)}
+          >
+            История проекта
+            <span data-open={history}>
+              <Icon name="down" size={16} />
+            </span>
+          </button>
+          {history && <ProjectHistory projectId={project.id} />}
+        </Tabs.Content>
+      </Tabs.Root>
 
-      <div className={s.ProjectPanel__foot}>
-        {lead && <WaButton wa={wa} size="md" label={cur ? undefined : 'WhatsApp'} />}
-        {cur ? (
-          <Button variant="primary" onClick={() => setBefore(project)}>
-            <Icon name="check" size={18} />
-            Этап готов
-          </Button>
-        ) : (
-          <span className={s.ProjectPanel__muted}>Проект закончен</span>
-        )}
-      </div>
+      {tab === 'road' && (
+        <div className={s.ProjectPanel__foot}>
+          {lead && <WaButton wa={wa} size="md" label={cur ? undefined : 'WhatsApp'} />}
+          {cur ? (
+            <Button variant="primary" onClick={() => setBefore(project)}>
+              <Icon name="check" size={18} />
+              Этап готов
+            </Button>
+          ) : (
+            <span className={s.ProjectPanel__muted}>Проект закончен</span>
+          )}
+        </div>
+      )}
 
       <StageDoneDialog project={project} before={before} onClose={() => setBefore(null)} />
       <TaskDialog draft={draft} onClose={() => setDraft(null)} />
@@ -182,8 +220,8 @@ function ProjectBody({ project, onClose }: { project: IProject; onClose: () => v
       >
         <div className={form.Form__form}>
           <p>
-            «{project.name}» пропадёт вместе с этапами, задачами, оплатами и историей. Вернуть
-            нельзя. Лид останется.
+            «{project.name}» пропадёт вместе с этапами, задачами, оплатами, доступами, продлениями,
+            файлами и историей. Вернуть нельзя. Лид останется.
           </p>
           <div className={form.Form__actions}>
             <Button variant="soft" onClick={() => setWin(null)}>
