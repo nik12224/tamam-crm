@@ -6,6 +6,8 @@ export const CUSTOM_FIELD_KEY_MAX = 40;
 export const CUSTOM_FIELD_VALUE_MAX = 200;
 /** Длина текста в поле, которое правится на месте. */
 export const INLINE_FIELD_MAX = 500;
+/** Заметка проекта: сколько знаков осталось, показываем, когда их меньше этого. */
+export const NOTE_LEFT_FROM = 500;
 /** Подпись ссылки без названия обрезаем до этой длины. */
 export const LINK_LABEL_MAX = 40;
 /** Поиск по цифрам телефона включается с этого числа цифр. */

@@ -21,8 +21,8 @@ import { idSchema, parseBody, parseValue } from '../../validation/common';
 import {
   paymentCreateSchema,
   paymentPatchSchema,
+  projectCardSchema,
   projectCreateSchema,
-  projectPatchSchema,
   stageRefSchema,
   stagesSchema,
   taskCreateSchema,
@@ -69,9 +69,14 @@ export const projectsV2 = new Hono<TAppEnv>()
   })
 
   .patch('/:id', async (c) => {
-    const patch = await parseBody(c, projectPatchSchema);
+    const { noteWas, ...patch } = await parseBody(c, projectCardSchema);
     const { repos } = c.var;
     const p = await must(repos, c.req.param('id'));
+    // пока человек писал, заметку поменяла нейросеть или другое устройство: молча не затираем.
+    // Тот же текст пришёл второй раз (первый ответ потерялся): спорить не о чем
+    const note = p.note.trim();
+    if (noteWas !== undefined && note !== noteWas && note !== patch.note)
+      throw new HttpError(HTTP_STATUS.CONFLICT, 'note_changed', { note });
     await checkLead(repos, patch.leadId);
     const now = Date.now();
     const project: IProject = { ...p, ...patch, updated: now };

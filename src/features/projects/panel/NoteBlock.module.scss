@@ -1,0 +1,120 @@
+@use 'scale' as *;
+
+.NoteBlock {
+  &__box {
+    margin-bottom: $sp-3;
+    padding: $sp-3 $sp-4 $sp-4;
+    border: 1px solid var(--line);
+    border-radius: $r-4;
+    background: var(--card);
+  }
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: $h-sm;
+  }
+  &__head h3 {
+    font-size: $fs-lg;
+  }
+  // Подсветка при наведении шире текста, а сам текст стоит ровно под заголовком
+  &__text,
+  &__empty {
+    display: block;
+    width: calc(100% + #{$sp-4});
+    margin: 0 (-$sp-2) (-$sp-2);
+    padding: $sp-2;
+    border-radius: $r-2;
+    text-align: left;
+    transition: background-color 0.15s;
+  }
+  &__text:hover,
+  &__empty:hover {
+    background: var(--hover);
+  }
+  &__text {
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    cursor: text;
+  }
+  &__empty {
+    min-height: $h-touch;
+    color: var(--muted);
+  }
+  &__text a,
+  &__theirs a {
+    color: var(--teal-strong);
+    text-decoration: underline;
+  }
+
+  // Поле растёт вместе с текстом: невидимая копия задаёт высоту, поле лежит поверх неё
+  &__grow {
+    display: grid;
+  }
+  &__grow::after {
+    visibility: hidden;
+    padding: $sp-3 $sp-4;
+    border: 1px solid transparent;
+    font-size: $fs-lg;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    content: attr(data-value);
+  }
+  &__grow > textarea,
+  &__grow::after {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+  &__grow > textarea {
+    resize: none;
+    overflow-wrap: anywhere;
+  }
+  &__hint {
+    display: flex;
+    justify-content: space-between;
+    gap: $sp-3;
+    margin-top: $sp-1;
+    color: var(--muted);
+    font-size: $fs-xs;
+  }
+  &__hint > span + span {
+    flex: none;
+  }
+  &__error {
+    margin-top: $sp-2;
+    color: var(--red);
+    font-size: $fs-sm;
+  }
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $sp-2;
+    margin-top: $sp-3;
+  }
+  &__conflict {
+    margin-top: $sp-3;
+    padding: $sp-3;
+    border-radius: $r-3;
+    background: var(--amber-bg);
+  }
+  &__theirs {
+    margin-top: $sp-2;
+    padding: $sp-2 $sp-3;
+    border-radius: $r-2;
+    background: var(--card);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  &__theirs small {
+    display: block;
+    color: var(--muted);
+  }
+
+  @media (max-width: 760px) {
+    &__actions > * {
+      min-height: $h-touch;
+    }
+  }
+}

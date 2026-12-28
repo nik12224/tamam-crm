@@ -249,14 +249,6 @@ $circle: 32px;
     color: var(--muted);
     font-weight: 600;
   }
-  &__note {
-    margin-bottom: $sp-3;
-    padding: $sp-3 $sp-4;
-    border-radius: $r-4;
-    background: var(--hover);
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
 
   // Все этапы: путь сверху вниз
   &__title {
@@ -457,7 +449,9 @@ $circle: 32px;
       min-height: $h-touch;
     }
     &__scroll {
-      padding: 0 $sp-4 $sp-6;
+      // --kb: сколько закрыла клавиатура, пока правят заметку (NoteBlock)
+      padding: 0 $sp-4 calc(#{$sp-6} + var(--kb, 0px));
+      scroll-padding-bottom: var(--kb, 0);
       overscroll-behavior: contain;
     }
     &__foot {
