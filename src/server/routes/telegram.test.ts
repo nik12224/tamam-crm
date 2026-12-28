@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_FUNNEL } from '../domain/funnel';
 import { createSession, createUser, getUserSettings, saveUserSettings } from '../auth/store';
 import { AUTH } from '../config/auth';
 import { TELEGRAM } from '../config/telegram';
@@ -116,7 +117,9 @@ const connect = async (who: 'zaur' | 'ivan', id: number) => {
   await press('Да, подключить', id);
 };
 const addLead = async (id: string, input: TLeadCreateInput, who: 'zaur' | 'ivan' = 'zaur') =>
-  people[who].repos.leads.create(createLead(id, input, { now: NOW, stamp: '28.12.2026 10:00' }));
+  people[who].repos.leads.create(
+    createLead(id, input, { now: NOW, stamp: '28.12.2026 10:00', stages: DEFAULT_FUNNEL }),
+  );
 const leads = (who: 'zaur' | 'ivan' = 'zaur') => people[who].repos.leads.list();
 const history = async (id: string) =>
   (await people.zaur.repos.history.listByLead(id)).map((h) => h.text);

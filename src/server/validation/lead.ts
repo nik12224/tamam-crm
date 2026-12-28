@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { NEXT_OWNERS, NEXT_TYPES } from '../domain/nextAction';
-import { STAGES } from '../domain/stages';
 import { hhmm, idSchema, isoDate, text } from './common';
 import { LIMITS } from '../config/limits';
+import { stageRef } from './funnel';
 
 /** Ссылки лида: опасные схемы (javascript:, data: и т.п.) не принимаем. Остальное оставляем как было в базе. */
 export const link = z
@@ -30,7 +30,7 @@ const leadFields = {
   offer: text(LIMITS.MEDIUM),
   amount: text(LIMITS.SHORT),
   links: z.array(link).max(LIMITS.LINKS_COUNT),
-  stage: z.enum(STAGES),
+  stage: stageRef,
   textOnly: z.boolean(),
   /** Ручная метка «жду ответа»: мс или null, чтобы снять. */
   waitingSince: z.number().int().positive().nullable(),
@@ -75,7 +75,7 @@ export type TLeadPatchInput = z.infer<typeof leadPatchSchema>;
 const ids = z.array(idSchema).min(1).max(LIMITS.BULK_IDS);
 
 export const bulkSchema = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('stage'), ids, stage: z.enum(STAGES) }).strict(),
+  z.object({ action: z.literal('stage'), ids, stage: stageRef }).strict(),
   /** «На сегодня»: дату присылает интерфейс, так как «сегодня» зависит от часового пояса Заура. */
   z
     .object({
@@ -116,7 +116,7 @@ export const completeStepSchema = z
 export type TCompleteStepInput = z.infer<typeof completeStepSchema>;
 
 export const leadListQuery = z.object({
-  stage: z.enum(STAGES).optional(),
+  stage: stageRef.optional(),
   q: z.string().trim().max(100).optional(),
 });
 

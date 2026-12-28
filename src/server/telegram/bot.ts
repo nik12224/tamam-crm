@@ -23,7 +23,7 @@ import { LIMITS } from '../config/limits';
 import { TELEGRAM } from '../config/telegram';
 import type { TLeadRecord } from '../domain/lead';
 import { nextDue } from '../domain/projectExtras';
-import { normalizeStage, STAGE_LABELS } from '../domain/stages';
+import { stageName, type TFunnel } from '../domain/funnel';
 import { HttpError } from '../lib/http';
 import { addDays, clockTime, historyStamp, isoDay, shortDate } from '../lib/time';
 import { createD1Repositories } from '../repositories/d1';
@@ -92,7 +92,8 @@ class Bot {
     if (link.blocked) await setBlocked(this.o.db, link.ownerId, false);
     const tz = link.settings.tz || this.o.tz;
     const clock = { today: isoDay(tz, this.now), time: clockTime(tz, this.now) };
-    return new Session(this.o, link, clock, this.now);
+    const { stages } = await createD1Repositories(this.o.db, link.ownerId).funnel.get();
+    return new Session(this.o, link, stages, clock, this.now);
   }
 
   // ---- Отправка ----
@@ -254,6 +255,7 @@ class Session {
   constructor(
     private readonly o: IBotOptions,
     private readonly who: ITelegramLink,
+    private readonly stages: TFunnel,
     private readonly clock: IClock,
     private readonly now: number,
   ) {
@@ -261,7 +263,8 @@ class Session {
   }
 
   private get change() {
-    return { now: this.now, stamp: historyStamp(this.o.tz, new Date(this.now)) };
+    const stamp = historyStamp(this.o.tz, new Date(this.now));
+    return { now: this.now, stamp, stages: this.stages };
   }
   private wait(w: TWaiting) {
     return setWaiting(this.o.db, this.who.ownerId, JSON.stringify(w), this.now);
@@ -391,7 +394,7 @@ class Session {
         return {
           screen: ui.duplicate(again, {
             ...found,
-            stage: STAGE_LABELS[normalizeStage(found.stage as TLeadRecord['stage'])],
+            stage: stageName(found.stage, this.stages),
           }),
         };
       if (!(err instanceof HttpError)) throw err;
@@ -449,7 +452,8 @@ class Session {
   private async leadAction(action: string, leadId: string, ref: string): Promise<IReply> {
     const lead = await this.repos.leads.get(leadId);
     if (!lead) return { toast: GONE };
-    if (action === 'i') return { screen: ui.leadCard(ref, lead, this.clock, this.o.origin) };
+    if (action === 'i')
+      return { screen: ui.leadCard(ref, lead, this.stages, this.clock, this.o.origin) };
     if (action === 'ok') {
       const data: IStepData = { leadId, key: stepKey(lead), result: '', next: null };
       return { screen: ui.askResult(await this.put('step', data), lead) };
@@ -570,7 +574,10 @@ class Session {
     // забираем черновик: два быстрых нажатия закроют шаг один раз
     if (!(await this.take('step', id))) return STALE;
     await finishStep(this.repos, lead, input, this.change);
-    return { screen: ui.stepSaved(lead, input, this.clock, this.o.origin), toast: 'Записано' };
+    return {
+      screen: ui.stepSaved(lead, input, this.stages, this.clock, this.o.origin),
+      toast: 'Записано',
+    };
   }
 }
 

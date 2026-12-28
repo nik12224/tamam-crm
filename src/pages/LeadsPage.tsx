@@ -12,27 +12,20 @@ import { useSelection } from '../features/leads/useSelection';
 import BulkBar from '../features/leads/ui/BulkBar';
 import StageBadge from '../features/leads/ui/StageBadge';
 import { stepIcon } from '../features/leads/ui/stepMeta';
-import type { TLeadDto, TStage } from '../shared/api/types';
-import { STAGES, stageMeta } from '../shared/config/stages';
+import type { TLeadDto } from '../shared/api/types';
+import { useFunnel } from '../features/stages/queries';
+import { stageMeta } from '../shared/config/stages';
 import Icon from '../shared/ui/Icon';
 import PageHeader from '../shared/ui/PageHeader';
 import Loading from '../shared/ui/Loading';
 import Message from '../shared/ui/Message';
 import s from './LeadsPage.module.scss';
 
-type TStageFilter = 'active' | 'client' | TStage;
 type TOwner = 'all' | 'me' | 'client';
 
-/** Кнопки фильтра по порядку: клиенты сразу после «Ждём оплату», потом Пауза и Отказ. */
-const FILTERS = STAGES.flatMap((st): Exclude<TStageFilter, 'active'>[] =>
-  st === 'paid' ? [st, 'client'] : [st],
-);
-
-const isStage = (v: string | null): v is TStage => !!v && (STAGES as readonly string[]).includes(v);
-
-function FilterLabel({ stage }: { stage: (typeof FILTERS)[number] }) {
+function FilterLabel({ stage }: { stage: string }) {
   const client = stage === 'client';
-  const { label, color } = stageMeta({ stage: client ? 'paid' : stage, client });
+  const { label, color } = stageMeta({ stage, client }, useFunnel());
   return (
     <>
       <i style={{ background: color }} />
@@ -48,8 +41,10 @@ export default function LeadsPage() {
   const { open } = useOpenLead();
   const q = params.get('q') ?? '';
   const stageParam = params.get('stage');
-  const stage: TStageFilter =
-    stageParam === 'client' || isStage(stageParam) ? stageParam : 'active';
+  const funnel = useFunnel();
+  /** Кнопки фильтра по порядку: клиенты сразу после «Ждём оплату», потом «Пауза» и «Отказ». */
+  const filters = funnel.flatMap((st) => (st.key === 'paid' ? [st.key, 'client'] : [st.key]));
+  const stage = stageParam && filters.includes(stageParam) ? stageParam : 'active';
   const owner: TOwner =
     params.get('owner') === 'me' ? 'me' : params.get('owner') === 'client' ? 'client' : 'all';
   const desc = params.get('sort') === 'due-desc';
@@ -81,13 +76,13 @@ export default function LeadsPage() {
       (l) =>
         (onlyFound ? !!aiFoundOf(l) : inStage(l)) &&
         (owner === 'all' || l.nextActionOwner === owner) &&
-        matchLead(l, q),
+        matchLead(l, q, funnel),
     );
     out.sort((a, b) =>
       desc ? dueKey(b).localeCompare(dueKey(a)) : dueKey(a).localeCompare(dueKey(b)),
     );
     return out;
-  }, [all, stage, owner, q, desc, onlyFound]);
+  }, [all, stage, owner, q, desc, onlyFound, funnel]);
 
   // выбор не должен пережить фильтр: убираем из выбранных тех, кого уже не видно
   const { ids, setMany, clear } = sel;
@@ -149,7 +144,7 @@ export default function LeadsPage() {
                 Проверить · {foundCount}
               </button>
             )}
-            {FILTERS.map((st) => (
+            {filters.map((st) => (
               <button
                 key={st}
                 type="button"

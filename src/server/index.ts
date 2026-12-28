@@ -39,6 +39,7 @@ import { telegramWebhook } from './routes/telegram';
 import { telegramApp } from './routes/telegramApp';
 import { telegramV2 } from './routes/v2/telegram';
 import { oauthApi, oauthWellKnown } from './routes/oauth';
+import { funnelV2 } from './routes/v2/funnel';
 import { invitesV2 } from './routes/v2/invites';
 import { paymentsV2, projectsV2, tasksV2 } from './routes/v2/projects';
 import { accessesV2, extrasV2, filesV2, renewalsV2 } from './routes/v2/extras';
@@ -172,6 +173,7 @@ app.use('/api/*', async (c, next) => {
 app.route('/api', meApi);
 
 app.route('/api/v2/leads', leadsV2);
+app.route('/api/v2/stages', funnelV2);
 app.route('/api/v2/sites', sitesV2);
 app.route('/api/v2/demo', demoV2);
 app.route('/api/v2/ai', aiTokensV2);

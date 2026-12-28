@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { AI } from '../config/ai';
 import { MENTOR_INSTRUCTIONS, MENTOR_PROMPTS } from '../domain/mentor';
 import { SITE_KINDS } from '../domain/site';
-import { STAGES } from '../domain/stages';
+import { DEFAULT_FUNNEL, type TFunnel } from '../domain/funnel';
 import { LIMITS } from '../config/limits';
 import { HttpError } from '../lib/http';
 import {
@@ -17,6 +17,7 @@ import {
   aiSiteListQuery,
 } from '../validation/ai';
 import { text } from '../validation/common';
+import { stageRef } from '../validation/funnel';
 import {
   addNote,
   addSite,
@@ -41,7 +42,7 @@ const JSON_RPC = '2.0';
 const INSTRUCTIONS = [
   'Это Tamam CRM: личная CRM человека, который продаёт свои услуги.',
   '1. Начните с get_profile: там ниша, опыт и норма касаний. Подстраивайте советы под уровень: новичку простые шаги и пояснения, почему так, опытному только нюансы. Если настройка не пройдена, спросите человека, чем он занимается.',
-  '2. Лида ищите через list_leads, дальше работайте по id. Удалять нельзя.',
+  '2. Лида ищите через list_leads, дальше работайте по id. Удалять нельзя. Стадии воронки человек настраивает сам: их ключи и названия в get_profile (stages), называйте их его словами.',
   '3. Следующий шаг лучше предлагать (suggest_next_step), а не ставить.',
   '4. Правьте точечно: ссылки и доп. номера добавляйте и убирайте через addLinks, removeLinks, addContacts, removeContacts. Не переписывайте то, что человек не просил менять.',
   '5. Поиск клиентов: ищите настоящие компании в открытых источниках (карты, 2ГИС, сайты, соцсети). Не выдумывайте телефоны и ссылки: нет данных, оставьте поле пустым. Перед созданием проверьте list_leads по названию или телефону, чтобы не плодить дубли. Каждого найденного создавайте через create_lead и обязательно заполняйте source (откуда взяли). Не больше, чем попросил человек. Он проверит их в CRM.',
@@ -69,27 +70,40 @@ const nextProps = {
   time: str('Время, ЧЧ:ММ'),
 };
 
+const stageProp = (funnel: TFunnel) => ({
+  type: 'string',
+  enum: funnel.map((s) => s.key),
+  description: `Стадия: ${funnel.map((s) => `${s.key} «${s.name}»`).join(', ')}`,
+});
+const listLeadsSchema = (funnel: TFunnel) => ({
+  type: 'object',
+  properties: {
+    q: str('Что искать'),
+    stage: stageProp(funnel),
+    limit: { type: 'integer', description: `Сколько показать, до ${AI.LIST_MAX}` },
+  },
+});
+const changeStageSchema = (funnel: TFunnel) => ({
+  type: 'object',
+  required: ['id', 'stage'],
+  properties: { ...idProp, stage: stageProp(funnel) },
+});
+
 const TOOLS: ITool[] = [
   {
     name: 'list_leads',
     description:
       'Показать лидов CRM. Параметр q ищет по имени, телефону, городу и нише. Параметр stage оставляет одну стадию. У кого client true, тот уже заплатил: это клиент, работа с ним в list_projects.',
     permission: 'read',
-    schema: {
-      type: 'object',
-      properties: {
-        q: str('Что искать'),
-        stage: { type: 'string', enum: [...STAGES] },
-        limit: { type: 'integer', description: `Сколько показать, до ${AI.LIST_MAX}` },
-      },
-    },
+    schema: listLeadsSchema(DEFAULT_FUNNEL),
+    schemaFor: listLeadsSchema,
     run: (ctx, a) =>
       listLeads(
         ctx,
         z
           .object({
             q: z.string().optional(),
-            stage: z.enum(STAGES).optional(),
+            stage: stageRef.optional(),
             limit: z.number().int().min(1).max(AI.LIST_MAX).optional(),
           })
           .parse(a),
@@ -197,15 +211,13 @@ const TOOLS: ITool[] = [
   },
   {
     name: 'change_stage',
-    description: 'Сменить стадию лида.',
+    description:
+      'Сменить стадию лида. Стадии у каждого человека свои: ключи и названия в get_profile.',
     permission: 'stage',
-    schema: {
-      type: 'object',
-      required: ['id', 'stage'],
-      properties: { ...idProp, stage: { type: 'string', enum: [...STAGES] } },
-    },
+    schema: changeStageSchema(DEFAULT_FUNNEL),
+    schemaFor: changeStageSchema,
     run: (ctx, a) => {
-      const v = withId({ stage: z.enum(STAGES) }).parse(a);
+      const v = withId({ stage: stageRef }).parse(a);
       return changeStage(ctx, v.id, v.stage);
     },
   },
@@ -332,14 +344,16 @@ export async function handleRpc(ctx: IAiContext, msg: IRpcRequest): Promise<obje
     }
     case 'ping':
       return reply(msg.id, {});
-    case 'tools/list':
+    case 'tools/list': {
+      const { stages } = await ctx.repos.funnel.get();
       return reply(msg.id, {
         tools: TOOLS.filter((t) => ctx.token.permissions.includes(t.permission)).map((t) => ({
           name: t.name,
           description: t.description,
-          inputSchema: t.schema,
+          inputSchema: t.schemaFor?.(stages) ?? t.schema,
         })),
       });
+    }
     case 'prompts/list':
       return reply(msg.id, {
         prompts: canRead(ctx)

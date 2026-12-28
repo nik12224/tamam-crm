@@ -13,6 +13,7 @@ import AppShell from './layout/AppShell';
 
 // Редкие экраны грузим лениво.
 const BoardPage = lazy(() => import('../pages/BoardPage'));
+const StagesPage = lazy(() => import('../pages/StagesPage'));
 const DataPage = lazy(() => import('../pages/DataPage'));
 const TodayPage = lazy(() => import('../pages/TodayPage'));
 const LeadsPage = lazy(() => import('../pages/LeadsPage'));
@@ -49,6 +50,7 @@ export const router = createBrowserRouter(
       children: [
         { index: true, element: <TodayPage /> },
         { path: 'board', element: <BoardPage /> },
+        { path: 'stages', element: <StagesPage /> },
         { path: 'leads', element: <LeadsPage /> },
         // раздела «Жду ответа» больше нет: старые ссылки ведут в «Все лиды» с фильтром «Жду ответа»
         { path: 'waiting', element: <Navigate to="/leads?owner=client" replace /> },

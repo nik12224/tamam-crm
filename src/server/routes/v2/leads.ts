@@ -1,6 +1,5 @@
 import { Hono } from 'hono';
 import { toLeadDto } from '../../domain/leadDto';
-import { DB_STAGES, normalizeStage } from '../../domain/stages';
 import { notFound } from '../../lib/http';
 import { historyStamp } from '../../lib/time';
 import {
@@ -10,6 +9,8 @@ import {
   type IChangeContext,
 } from '../../services/leadService';
 import type { TAppEnv } from '../../env';
+import type { IRepositories } from '../../repositories/types';
+import { offStage, onStage } from '../../services/funnel';
 import { idSchema, parseBody, parseValue } from '../../validation/common';
 import {
   bulkSchema,
@@ -24,24 +25,31 @@ import { HTTP_STATUS } from '../../config/http';
 import { assertNoDuplicate } from '../../services/duplicates';
 import { finishStep, touchedLeadIds } from '../../services/touches';
 
-const ctxOf = (tz: string): IChangeContext => ({ now: Date.now(), stamp: historyStamp(tz) });
+const ctxOf = async (v: { repos: IRepositories; tz: string }): Promise<IChangeContext> => ({
+  now: Date.now(),
+  stamp: historyStamp(v.tz),
+  stages: (await v.repos.funnel.get()).stages,
+});
 
 export const leadsV2 = new Hono<TAppEnv>()
   .get('/', async (c) => {
     const query = parseValue(leadListQuery, c.req.query());
-    const stages = query.stage
-      ? DB_STAGES.filter((s) => normalizeStage(s) === query.stage)
-      : undefined;
-    const items = await c.var.repos.leads.list({ stages, q: query.q || undefined });
-    return c.json({ items: items.map(toLeadDto) });
+    const [all, funnel] = await Promise.all([
+      c.var.repos.leads.list({ q: query.q || undefined }),
+      c.var.repos.funnel.get(),
+    ]);
+    const items = query.stage ? onStage(all, query.stage, funnel.stages) : all;
+    // стадии едут вместе с лидами: на экране они всегда подходят друг другу
+    return c.json({ items: items.map((l) => toLeadDto(l, funnel.stages)), funnel });
   })
 
   .post('/', async (c) => {
     const input = await parseBody(c, leadCreateSchema);
-    const change = createLead(crypto.randomUUID(), input, ctxOf(c.var.tz));
+    const ctx = await ctxOf(c.var);
+    const change = createLead(crypto.randomUUID(), input, ctx);
     await assertNoDuplicate(c.var.repos.leads, change.record, { allow: input.allowDuplicate });
     await c.var.repos.leads.create(change);
-    return c.json({ lead: toLeadDto(change.record) }, HTTP_STATUS.CREATED);
+    return c.json({ lead: toLeadDto(change.record, ctx.stages) }, HTTP_STATUS.CREATED);
   })
 
   .post('/bulk', async (c) => {
@@ -51,13 +59,13 @@ export const leadsV2 = new Hono<TAppEnv>()
       await leads.delete(input.ids);
       return c.json({ ok: true, affected: input.ids.length });
     }
-    const ctx = ctxOf(c.var.tz);
+    const ctx = await ctxOf(c.var);
     const found = await leads.getMany(input.ids);
     const changes =
       input.action === 'stage'
-        ? found
-            .filter((l) => l.stage !== input.stage)
-            .map((l) => patchLead(l, { stage: input.stage }, ctx))
+        ? offStage(found, input.stage, ctx.stages).map((l) =>
+            patchLead(l, { stage: input.stage }, ctx),
+          )
         : input.action === 'confirm'
           ? found
               .filter((l) => l.extra.aiFound)
@@ -93,10 +101,10 @@ export const leadsV2 = new Hono<TAppEnv>()
 
   .get('/:id', async (c) => {
     const id = parseValue(idSchema, c.req.param('id'));
-    const lead = await c.var.repos.leads.get(id);
+    const [lead, funnel] = await Promise.all([c.var.repos.leads.get(id), c.var.repos.funnel.get()]);
     if (!lead) throw notFound();
     const history = await c.var.repos.history.listByLead(id);
-    return c.json({ lead: toLeadDto(lead), history });
+    return c.json({ lead: toLeadDto(lead, funnel.stages), history });
   })
 
   .patch('/:id', async (c) => {
@@ -104,7 +112,8 @@ export const leadsV2 = new Hono<TAppEnv>()
     const patch = await parseBody(c, leadPatchSchema);
     const current = await c.var.repos.leads.get(id);
     if (!current) throw notFound();
-    const change = patchLead(current, patch, ctxOf(c.var.tz));
+    const ctx = await ctxOf(c.var);
+    const change = patchLead(current, patch, ctx);
     await assertNoDuplicate(c.var.repos.leads, change.record, {
       allow: patch.allowDuplicate,
       current,
@@ -114,7 +123,7 @@ export const leadsV2 = new Hono<TAppEnv>()
       touchedLeadIds([{ before: current, after: change.record }]),
       Date.now(),
     );
-    return c.json({ lead: toLeadDto(change.record) });
+    return c.json({ lead: toLeadDto(change.record, ctx.stages) });
   })
 
   .delete('/:id', async (c) => {
@@ -135,7 +144,7 @@ export const leadsV2 = new Hono<TAppEnv>()
     const { text } = await parseBody(c, noteSchema);
     const current = await c.var.repos.leads.get(id);
     if (!current) throw notFound();
-    const ctx = ctxOf(c.var.tz);
+    const ctx = await ctxOf(c.var);
     // Заметка не меняет полей, но обновляет время лида и, при старой стадии, переводит её в новую воронку.
     const change = patchLead(current, {}, ctx, [{ at: ctx.stamp, text }]);
     await c.var.repos.leads.save([change]);
@@ -148,10 +157,10 @@ export const leadsV2 = new Hono<TAppEnv>()
     const input = await parseBody(c, completeStepSchema);
     const current = await c.var.repos.leads.get(id);
     if (!current) throw notFound();
-    const ctx = ctxOf(c.var.tz);
+    const ctx = await ctxOf(c.var);
     const change = await finishStep(c.var.repos, current, input, ctx);
     return c.json({
-      lead: toLeadDto(change.record),
+      lead: toLeadDto(change.record, ctx.stages),
       history: await c.var.repos.history.listByLead(id),
     });
   });

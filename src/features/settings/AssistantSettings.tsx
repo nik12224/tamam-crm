@@ -7,6 +7,8 @@ import { playNotifySound } from '../notifications/sound';
 import { PRESETS } from '../notifications/soundConfig';
 import { toast } from '../../shared/ui/toast';
 import { fileToLogo } from './logo';
+import { useFunnel } from '../stages/queries';
+import { stageName } from '../../shared/config/stages';
 import { useSaveSettings, useSettings } from './queries';
 
 /** «Бренд»: своё название и логотип вместо Tamam CRM. */
@@ -89,6 +91,7 @@ export function BrandSettings() {
 
 /** «Норма касаний в день»: от неё считается кольцо на экране «Сегодня». */
 export function TouchGoalSettings() {
+  const wrote = stageName('wrote', useFunnel());
   const cur = useSettings();
   const save = useSaveSettings();
   const [custom, setCustom] = useState<string | null>(null);
@@ -109,7 +112,7 @@ export function TouchGoalSettings() {
       </h2>
       <p className={s.AuthForms__text}>
         Касание это написал, позвонил или дожал лида: выполненный шаг «Написать», «Созвон» или
-        «Дожим» через «Готово» либо перевод лида в «Написал». Один лид за день считается один раз.
+        «Дожим» через «Готово» либо перевод лида в «{wrote}». Один лид за день считается один раз.
         Демо и встречи не считаются.
       </p>
       <div className={a.Settings__goalRow}>

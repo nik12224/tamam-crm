@@ -78,11 +78,8 @@
     display: flex;
     gap: $sp-1;
     padding: $sp-2 $sp-5 $sp-3;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  &__stages::-webkit-scrollbar {
-    display: none;
+    // своих стадий бывает до десяти: лишние уходят на вторую строку, а не за край
+    flex-wrap: wrap;
   }
   &__stages button {
     flex: none;

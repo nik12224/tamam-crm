@@ -1,12 +1,14 @@
 import { isClient, type TLeadRecord, type TLeadTextField } from './lead';
 import type { TNextOwner, TNextType } from './nextAction';
 import { splitPhone, type IPhoneParts } from './phone';
-import { normalizeStage, type TDbStage, type TStage } from './stages';
+import { funnelStage, type TFunnel } from './funnel';
+import { isLegacyStage, type TDbStage } from './stages';
 
-/** Лид в API v2: стадия уже по новой воронке, ссылки списком, телефон разобран. */
+/** Лид в API v2: стадия по воронке этого человека, ссылки списком, телефон разобран. */
 export type TLeadDto = Omit<Record<TLeadTextField, string>, 'links'> & {
   id: string;
-  stage: TStage;
+  /** Ключ стадии: она всегда есть в воронке человека. */
+  stage: string;
   /** Исходный ключ в базе, если он старый (sms4, warm, razbor), иначе null. */
   legacyStage: TDbStage | null;
   /** Уже заплатил: в воронке и активных лидах его нет, работа идёт в проекте. */
@@ -28,13 +30,12 @@ export const splitLinks = (raw: string): string[] =>
     .map((s) => s.trim())
     .filter(Boolean);
 
-export function toLeadDto(r: TLeadRecord): TLeadDto {
-  const stage = normalizeStage(r.stage);
-  const { projectPaid: _paid, ...rest } = r;
+export function toLeadDto(r: TLeadRecord, funnel: TFunnel): TLeadDto {
+  const { projectPaid: _paid, ownStage: _own, ...rest } = r;
   return {
     ...rest,
-    stage,
-    legacyStage: stage === r.stage ? null : r.stage,
+    stage: funnelStage(r, funnel),
+    legacyStage: isLegacyStage(r.stage) ? r.stage : null,
     client: isClient(r),
     links: splitLinks(r.links),
     phones: splitPhone(r.phone),

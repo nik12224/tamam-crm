@@ -13,7 +13,8 @@ import SelectModeButton from '../features/leads/ui/SelectModeButton';
 import LeadRow, { type TRowMode } from '../features/leads/ui/LeadRow';
 import { stepLabel } from '../features/leads/ui/stepMeta';
 import type { TLeadDto } from '../shared/api/types';
-import { ACTIVE_STAGES, STAGE_COLORS, STAGE_SHORT } from '../shared/config/stages';
+import { useFunnel } from '../features/stages/queries';
+import { activeStages } from '../shared/config/stages';
 import { longToday } from '../shared/lib/date';
 import TouchCounter from '../features/touches/ui/TouchCounter';
 import TodayRenewals from '../features/projects/ui/TodayRenewals';
@@ -30,10 +31,11 @@ export default function TodayPage() {
   const { data, isPending, isError, error, refetch } = useLeads();
   const [params] = useSearchParams();
   const q = params.get('q') ?? '';
+  const stages = useFunnel();
   const { open } = useOpenLead();
   const sel = useSelectMode();
   const all = useMemo(() => data ?? [], [data]);
-  const leads = useMemo(() => all.filter((l) => matchLead(l, q)), [all, q]);
+  const leads = useMemo(() => all.filter((l) => matchLead(l, q, stages)), [all, q, stages]);
   // раз в минуту пересчитываем сроки: шаг на 15:00 после 15:00 становится «просрочено»
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -154,18 +156,18 @@ export default function TodayPage() {
             <TouchCounter />
             <section className={s.TodayPage__panel}>
               <h2>Воронка</h2>
-              {ACTIVE_STAGES.map((st) => (
-                <div key={st} className={s.TodayPage__funnel}>
-                  <span>{STAGE_SHORT[st]}</span>
+              {activeStages(stages).map((st) => (
+                <div key={st.key} className={s.TodayPage__funnel}>
+                  <span>{st.name}</span>
                   <span className={s.TodayPage__track}>
                     <i
                       style={{
-                        width: `${((funnel.get(st) ?? 0) / maxCount) * 100}%`,
-                        background: STAGE_COLORS[st],
+                        width: `${((funnel.get(st.key) ?? 0) / maxCount) * 100}%`,
+                        background: st.color,
                       }}
                     />
                   </span>
-                  <b>{funnel.get(st) ?? 0}</b>
+                  <b>{funnel.get(st.key) ?? 0}</b>
                 </div>
               ))}
               <p className={s.TodayPage__empty} hidden={c.active > 0}>

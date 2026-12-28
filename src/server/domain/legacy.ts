@@ -5,6 +5,7 @@
 import { LEAD_TEXT_FIELDS, type IHistoryEntry, type IHistoryItem, type TLeadRecord } from './lead';
 import { SITE_KINDS, type TSiteKind, type ISiteRecord } from './site';
 import { DEFAULT_NEXT_TYPE, isNextType, ownerFromWaiting } from './nextAction';
+import { isOwnStage, OWN_BASE } from './funnel';
 import { isDbStage } from './stages';
 import { LIMITS } from '../config/limits';
 
@@ -13,6 +14,7 @@ type TDoc = Record<string, unknown>;
 const KNOWN = new Set<string>([
   ...LEAD_TEXT_FIELDS,
   'stage',
+  'ownStage',
   'textOnly',
   'waitingSince',
   'nextActionOwner',
@@ -48,6 +50,8 @@ export function legacyDocToLead(
     ...text,
     id,
     stage: isDbStage(d.stage) ? d.stage : 'new',
+    // старый интерфейс своих стадий не знает: перенёс лида в другую колонку, своя стадия снимается
+    ownStage: d.stage === OWN_BASE && isOwnStage(d.ownStage) ? d.ownStage : null,
     textOnly: Boolean(d.textOnly),
     waitingSince,
     nextActionOwner: ownerFromWaiting(waitingSince),
@@ -70,6 +74,7 @@ export function legacyDocToLead(
 export function leadToLegacyDoc(r: TLeadRecord, history: IHistoryItem[]): TDoc {
   const d: TDoc = {
     stage: r.stage,
+    ...(r.ownStage ? { ownStage: r.ownStage } : {}),
     textOnly: r.textOnly,
     waitingSince: r.waitingSince ? String(r.waitingSince) : '',
     nextActionOwner: r.nextActionOwner,

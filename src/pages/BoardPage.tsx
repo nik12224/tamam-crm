@@ -10,7 +10,7 @@ import {
   type DragStartEvent,
 } from '@dnd-kit/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import BoardCardView from '../features/board/BoardCardView';
 import MousePointerSensor from '../features/board/MousePointerSensor';
 import BoardColumn from '../features/board/BoardColumn';
@@ -25,21 +25,19 @@ import { useOpenLead } from '../features/leads/useOpenLead';
 import { useSelectMode } from '../features/leads/useSelectMode';
 import SelectModeButton from '../features/leads/ui/SelectModeButton';
 import BulkBar from '../features/leads/ui/BulkBar';
-import type { TStage } from '../shared/api/types';
-import { ACTIVE_STAGES, STAGES } from '../shared/config/stages';
+import { useFunnel } from '../features/stages/queries';
+import { activeStages } from '../shared/config/stages';
 import {
   TOUCH_DRAG_DELAY_MS,
   TOUCH_DRAG_TOLERANCE_PX,
   MOUSE_DRAG_DISTANCE_PX,
 } from '../shared/config/ui';
 import { ui } from '../shared/ui/Button';
+import Icon from '../shared/ui/Icon';
 import Loading from '../shared/ui/Loading';
 import Message from '../shared/ui/Message';
 import PageHeader from '../shared/ui/PageHeader';
 import s from './BoardPage.module.scss';
-
-const isStage = (v: unknown): v is TStage =>
-  typeof v === 'string' && (STAGES as readonly string[]).includes(v);
 
 /** Воронка: доска по стадиям (перетаскивание) или по срокам, сверху воронка стрелками с суммами. */
 export default function BoardPage() {
@@ -52,6 +50,7 @@ export default function BoardPage() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const { open } = useOpenLead();
   const patch = usePatchLead();
+  const stageList = useFunnel();
 
   const sensors = useSensors(
     // Мышь и палец разделены: палец берёт карточку только долгим нажатием, иначе свайп листает колонки
@@ -65,16 +64,14 @@ export default function BoardPage() {
   );
 
   const all = useMemo(() => data ?? [], [data]);
-  const shown = useMemo(() => all.filter((l) => matchLead(l, q)), [all, q]);
-  const stages = useMemo(() => stageColumns(shown), [shown]);
+  const shown = useMemo(() => all.filter((l) => matchLead(l, q, stageList)), [all, q, stageList]);
+  const stages = useMemo(() => stageColumns(shown, stageList), [shown, stageList]);
   const columns = useMemo(
     () => (view === 'stages' ? stages : dueColumns(shown)),
     [view, stages, shown],
   );
-  const funnel = useMemo(
-    () => stages.filter((c) => (ACTIVE_STAGES as readonly string[]).includes(c.id)),
-    [stages],
-  );
+  // первые колонки доски: стадии в работе, без «Паузы» и «Отказа»
+  const funnel = stages.slice(0, activeStages(stageList).length);
   const openCount = shown.filter(isOpen).length;
   const openSum = funnel.reduce((n, c) => n + c.sum, 0);
   const active = activeId ? all.find((l) => l.id === activeId) : undefined;
@@ -108,9 +105,9 @@ export default function BoardPage() {
   const onEnd = (e: DragEndEvent) => {
     setActiveId(null);
     const id = String(e.active.id);
-    const to = e.over?.id;
+    const to = stageList.find((st) => st.key === e.over?.id)?.key;
     const lead = all.find((l) => l.id === id);
-    if (lead && isStage(to) && lead.stage !== to) patch.mutate({ id, patch: { stage: to } });
+    if (lead && to && lead.stage !== to) patch.mutate({ id, patch: { stage: to } });
     // пауза снимается после начала записи: отложенное обновление дождётся её конца
     stopHold();
   };
@@ -127,6 +124,14 @@ export default function BoardPage() {
             По срокам
           </button>
         </div>
+        <Link
+          to="/stages"
+          className={`${ui.Button__btn} ${ui.Button__icon}`}
+          aria-label="Настроить стадии"
+          title="Настроить стадии"
+        >
+          <Icon name="sliders" size={18} />
+        </Link>
         <SelectModeButton selecting={selecting} onToggle={sel.toggleSelecting} />
       </PageHeader>
       {isPending ? (

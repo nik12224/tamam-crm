@@ -40,10 +40,6 @@ export class D1LeadRepository implements ILeadRepository {
   async list(filter: ILeadFilter = {}): Promise<TLeadRecord[]> {
     const where: string[] = ['owner_id = ?'];
     const params: unknown[] = [this.ownerId];
-    if (filter.stages?.length) {
-      where.push(`stage IN (${marks(filter.stages.length)})`);
-      params.push(...filter.stages);
-    }
     if (filter.q) {
       const like = `%${filter.q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`;
       const cols = ['name', 'phone', 'city', 'niche'].map((c) => `${c} LIKE ? ESCAPE '\\'`);

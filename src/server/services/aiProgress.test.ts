@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { DEFAULT_FUNNEL } from '../domain/funnel';
 import { createAiToken } from '../auth/aiStore';
 import { createUser, getUserSettings, saveUserSettings } from '../auth/store';
 import { AI_PRESETS } from '../config/ai';
@@ -37,7 +38,7 @@ describe('уровень наставника', () => {
 });
 
 describe('мои успехи', () => {
-  const base = { demoOpens: [], goal: 3, now: NOW, tz: 'UTC' };
+  const base = { funnel: DEFAULT_FUNNEL, demoOpens: [], goal: 3, now: NOW, tz: 'UTC' };
 
   it('касания по дням, норма и серия', () => {
     const touches = [

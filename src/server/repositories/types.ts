@@ -5,13 +5,11 @@
  */
 import type { IPayment, IProject, IProjectHistoryItem, ITask } from '../domain/project';
 import type { IAccess, IProjectExtras, IProjectFile, IRenewal } from '../domain/projectExtras';
+import type { IFunnelStage, IFunnelState } from '../domain/funnel';
 import type { IHistoryEntry, IHistoryItem, TLeadRecord } from '../domain/lead';
 import type { ISiteRecord } from '../domain/site';
-import type { TDbStage } from '../domain/stages';
 
 export interface ILeadFilter {
-  /** Ключи стадий в базе (новая стадия может включать старые ключи). */
-  stages?: readonly TDbStage[];
   /** Поиск по имени, телефону, городу, нише. */
   q?: string;
 }
@@ -90,6 +88,25 @@ export interface IDemoRepository {
   remove(siteId: string): Promise<void>;
   stats(): Promise<IDemoLinkStat[]>;
   opensSince(from: number): Promise<IDemoOpen[]>;
+}
+
+/** Лиды убранной стадии переезжают на другую: ключи стадий и строка для истории. */
+export interface IStageMove {
+  from: string;
+  to: string;
+  text: string;
+}
+
+/** Стадии воронки человека. */
+export interface IFunnelRepository {
+  /** Не менял: стадии как были сначала, updated 0. */
+  get(): Promise<IFunnelState>;
+  /** Новые стадии и переезд лидов одной транзакцией. */
+  save(
+    stages: readonly IFunnelStage[],
+    moves: readonly IStageMove[],
+    at: { now: number; stamp: string },
+  ): Promise<void>;
 }
 
 /** Счётчик изменений: растёт при любой записи в лидов, историю, сайты, открытия демо и касания. */
@@ -202,5 +219,6 @@ export interface IRepositories {
   touches: ITouchRepository;
   demo: IDemoRepository;
   changes: IChangesRepository;
+  funnel: IFunnelRepository;
   advice: IAdviceRepository;
 }

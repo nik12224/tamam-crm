@@ -5,7 +5,7 @@
 import { getUserSettings } from '../auth/store';
 import { MS_PER_DAY } from '../config/time';
 import { isClient, type TLeadRecord } from '../domain/lead';
-import { normalizeStage, STAGE_LABELS, STAGES, type TStage } from '../domain/stages';
+import { funnelStage, isClosedStage, stageName, type TFunnel } from '../domain/funnel';
 import { isoDay } from '../lib/time';
 import type { IDemoOpen, ITouch } from '../repositories/types';
 import { need, type IAiContext } from './aiActions';
@@ -17,13 +17,12 @@ export const STALE_DAYS = 7;
 /** Сколько заброшенных лидов перечисляем по именам. */
 export const STALE_LIST = 5;
 
-const CLOSED: readonly TStage[] = ['pause', 'lost'];
-
 export interface IProgressInput {
   leads: readonly TLeadRecord[];
   touches: readonly ITouch[];
   demoOpens: readonly IDemoOpen[];
   goal: number;
+  funnel: TFunnel;
   now: number;
   tz: string;
 }
@@ -35,7 +34,15 @@ function lastDays(tz: string, now: number, days: number): string[] {
   return [...new Set(out)];
 }
 
-export function buildProgress({ leads, touches, demoOpens, goal, now, tz }: IProgressInput) {
+export function buildProgress({
+  leads,
+  touches,
+  demoOpens,
+  goal,
+  funnel,
+  now,
+  tz,
+}: IProgressInput) {
   const today = isoDay(tz, now);
   const days = lastDays(tz, now, PROGRESS_DAYS);
   const perDay = new Map(days.map((d) => [d, 0]));
@@ -57,8 +64,8 @@ export function buildProgress({ leads, touches, demoOpens, goal, now, tz }: IPro
     else if (day.date !== today) break;
   }
 
-  const stageOf = (l: TLeadRecord): TStage => normalizeStage(l.stage);
-  const open = leads.filter((l) => !CLOSED.includes(stageOf(l)));
+  const stageOf = (l: TLeadRecord): string => funnelStage(l, funnel);
+  const open = leads.filter((l) => !isClosedStage(stageOf(l)));
   // клиенты из воронки ушли, но их шаги со сроком остаются делами человека
   const active = open.filter((l) => !isClient(l));
   const staleBefore = now - STALE_DAYS * MS_PER_DAY;
@@ -86,10 +93,10 @@ export function buildProgress({ leads, touches, demoOpens, goal, now, tz }: IPro
       total: leads.length,
       active: active.length,
       clients: open.length - active.length,
-      byStage: STAGES.map((stage) => ({
-        stage,
-        label: STAGE_LABELS[stage],
-        count: leads.filter((l) => stageOf(l) === stage && !isClient(l)).length,
+      byStage: funnel.map(({ key, name }) => ({
+        stage: key,
+        label: name,
+        count: leads.filter((l) => stageOf(l) === key && !isClient(l)).length,
       })),
     },
     attention: {
@@ -101,11 +108,11 @@ export function buildProgress({ leads, touches, demoOpens, goal, now, tz }: IPro
       stale: stale.slice(0, STALE_LIST).map((l) => ({
         id: l.id,
         name: l.name,
-        stage: STAGE_LABELS[stageOf(l)],
+        stage: stageName(stageOf(l), funnel),
         daysSilent: Math.floor((now - l.updated) / MS_PER_DAY),
       })),
     },
-    note: `Касание: выполненный шаг «Написать», «Созвон» или «Дожим» либо перевод лида в «Связались». Заброшенный: лид в работе без изменений дольше ${STALE_DAYS} дней.`,
+    note: `Касание: выполненный шаг «Написать», «Созвон» или «Дожим» либо перевод лида в «${stageName('wrote', funnel)}». Заброшенный: лид в работе без изменений дольше ${STALE_DAYS} дней.`,
   };
 }
 
@@ -113,11 +120,20 @@ export async function getProgress(ctx: IAiContext) {
   need(ctx, 'read');
   const now = Date.now();
   const from = now - (PROGRESS_DAYS + 1) * MS_PER_DAY;
-  const [leads, touches, demoOpens, settings] = await Promise.all([
+  const [leads, touches, demoOpens, settings, { stages }] = await Promise.all([
     ctx.repos.leads.list(),
     ctx.repos.touches.since(from),
     ctx.repos.demo.opensSince(from),
     getUserSettings(ctx.db, ctx.token.ownerId),
+    ctx.repos.funnel.get(),
   ]);
-  return buildProgress({ leads, touches, demoOpens, goal: settings.touchGoal, now, tz: ctx.tz });
+  return buildProgress({
+    leads,
+    touches,
+    demoOpens,
+    goal: settings.touchGoal,
+    funnel: stages,
+    now,
+    tz: ctx.tz,
+  });
 }

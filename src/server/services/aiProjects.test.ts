@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { DEFAULT_FUNNEL } from '../domain/funnel';
 import { createAiToken, listAiLog } from '../auth/aiStore';
 import { createUser } from '../auth/store';
 import { AI_PRESETS, type TAiPermission } from '../config/ai';
@@ -83,7 +84,11 @@ beforeEach(async () => {
   me = await user('zaur');
   other = await user('ivan');
   await createD1Repositories(db, me).leads.create(
-    createLead('l1', { name: 'Школа' }, { now: NOW, stamp: '16.12.2026 10:00' }),
+    createLead(
+      'l1',
+      { name: 'Школа' },
+      { now: NOW, stamp: '16.12.2026 10:00', stages: DEFAULT_FUNNEL },
+    ),
   );
 });
 

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { DEFAULT_FUNNEL } from '../domain/funnel';
 import { createUser } from '../auth/store';
 import { DATA_VERSION_TRIGGERS, ensureSchema, resetSchemaCache } from '../db/schema';
 import { createD1Repositories } from '../repositories/d1';
@@ -7,7 +8,7 @@ import type { IRepositories } from '../repositories/types';
 import { completeStep, createLead, patchLead } from '../services/leadService';
 import { createTestDb } from './d1Shim';
 
-const CTX = { now: 1_800_000_000_000, stamp: '18.12.2026 22:00' };
+const CTX = { now: 1_800_000_000_000, stamp: '18.12.2026 22:00', stages: DEFAULT_FUNNEL };
 const PASS_HASH = 'pbkdf2$sha256$1$AAAA$AAAA';
 
 let db: D1Database;

@@ -15,10 +15,10 @@ const gotMoney = (p: IProject | null): boolean =>
  * создали или привязали к лиду). Остаток и повторное нажатие ничего не меняют: важны только первые деньги.
  */
 export async function syncClient(
-  repos: Pick<IRepositories, 'leads'>,
+  repos: Pick<IRepositories, 'leads' | 'funnel'>,
   before: IProject | null,
   after: IProject | null,
-  ctx: IChangeContext,
+  at: Omit<IChangeContext, 'stages'>,
   /** Пометка автора в истории, например « (ИИ: Claude)». */
   mark = '',
 ): Promise<void> {
@@ -31,6 +31,7 @@ export async function syncClient(
   const text = paid
     ? 'Первая оплата получена: теперь это клиент'
     : 'Отметка об оплате снята: снова ждём оплату';
-  const note = { at: ctx.stamp, text: `${text}${mark}` };
+  const note = { at: at.stamp, text: `${text}${mark}` };
+  const ctx = { ...at, stages: (await repos.funnel.get()).stages };
   await repos.leads.save([patchLead(lead, paid ? { stage: 'paid' } : {}, ctx, [note])]);
 }

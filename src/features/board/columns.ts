@@ -1,7 +1,7 @@
 import type { TLeadDto } from '../../shared/api/types';
 import { addDaysIso, todayIso } from '../../shared/lib/date';
 import { DAYS_PER_WEEK } from '../../shared/config/time';
-import { STAGES, STAGE_COLORS, STAGE_SHORT } from '../../shared/config/stages';
+import type { TFunnel } from '../../shared/config/stages';
 import { dueKey, isOpen, stepState } from '../leads/step';
 import { parseAmount } from './money';
 
@@ -26,14 +26,14 @@ const makeColumn = (id: string, title: string, color: string, leads: TLeadDto[])
   return { id, title, color, leads: sorted, sum: sorted.reduce((n, l) => n + leadAmount(l), 0) };
 };
 
-/** Колонки по стадиям: все 8 в порядке воронки, срочные шаги выше. Клиентов ведём в проектах. */
-export function stageColumns(leads: readonly TLeadDto[]): IBoardColumn[] {
-  return STAGES.map((st) =>
+/** Колонки по стадиям: все в порядке воронки, срочные шаги выше. Клиентов ведём в проектах. */
+export function stageColumns(leads: readonly TLeadDto[], funnel: TFunnel): IBoardColumn[] {
+  return funnel.map((st) =>
     makeColumn(
-      st,
-      STAGE_SHORT[st],
-      STAGE_COLORS[st],
-      leads.filter((l) => l.stage === st && !l.client),
+      st.key,
+      st.name,
+      st.color,
+      leads.filter((l) => l.stage === st.key && !l.client),
     ),
   );
 }

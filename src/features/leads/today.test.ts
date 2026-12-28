@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TLeadDto } from '../../shared/api/types';
-import { stageMeta } from '../../shared/config/stages';
+import { DEFAULT_FUNNEL, stageMeta } from '../../shared/config/stages';
 import { dueColumns, stageColumns } from '../board/columns';
 import { stepCell } from './stepCell';
 import { groupToday, leadCounters } from './today';
@@ -32,7 +32,7 @@ describe('клиент', () => {
   ];
 
   it('в воронке и активных его нет', () => {
-    const paid = stageColumns(leads).find((c) => c.id === 'paid')!;
+    const paid = stageColumns(leads, DEFAULT_FUNNEL).find((c) => c.id === 'paid')!;
     expect(ids(paid.leads)).toEqual(['ждём оплату']);
     expect(ids(dueColumns(leads, NOW).flatMap((c) => c.leads))).toEqual(['ждём оплату']);
     expect(leadCounters(leads, '2026-12-28')).toEqual({ todo: 2, waiting: 0, active: 1 });
@@ -47,8 +47,8 @@ describe('клиент', () => {
   });
 
   it('в списке подписан «Клиент» и без упрёка «Нет шага»', () => {
-    expect(stageMeta(leads[0]!).label).toBe('Ждём оплату');
-    expect(stageMeta(leads[1]!).label).toBe('Клиент');
+    expect(stageMeta(leads[0]!, DEFAULT_FUNNEL).label).toBe('Ждём оплату');
+    expect(stageMeta(leads[1]!, DEFAULT_FUNNEL).label).toBe('Клиент');
     expect(stepCell(leads[1]!).text).toBe('');
     expect(stepCell(leads[0]!).text).toBe('Нет шага');
   });

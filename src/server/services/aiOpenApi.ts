@@ -1,5 +1,4 @@
 import { SITE_KINDS } from '../domain/site';
-import { STAGES } from '../domain/stages';
 import { NEXT_TYPES } from '../domain/nextAction';
 import { PROJECT_TOOLS } from './aiMcpProjects';
 
@@ -78,6 +77,11 @@ export function buildOpenApi(origin: string): object {
       type: { type: 'string', enum: [...NEXT_TYPES] },
     },
   };
+  // у каждого человека стадии свои, а это описание одно на всех и открыто без ключа
+  const stage = {
+    type: 'string',
+    description: 'Ключ или название стадии. Список стадий человека: getProfile, поле stages',
+  };
   return {
     openapi: '3.1.0',
     info: {
@@ -116,7 +120,7 @@ export function buildOpenApi(origin: string): object {
           summary: 'Список лидов. Параметр q ищет по имени, телефону, городу и нише',
           parameters: [
             { name: 'q', in: 'query', schema: { type: 'string' } },
-            { name: 'stage', in: 'query', schema: { type: 'string', enum: [...STAGES] } },
+            { name: 'stage', in: 'query', schema: stage },
             { name: 'limit', in: 'query', schema: { type: 'integer' } },
           ],
           responses: ok('Лиды'),
@@ -192,7 +196,7 @@ export function buildOpenApi(origin: string): object {
           requestBody: json({
             type: 'object',
             required: ['stage'],
-            properties: { stage: { type: 'string', enum: [...STAGES] } },
+            properties: { stage },
           }),
           responses: ok('Стадия изменена'),
         },

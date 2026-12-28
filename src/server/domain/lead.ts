@@ -1,5 +1,6 @@
 import { DEFAULT_NEXT_TYPE, ownerFromWaiting, type TNextOwner, type TNextType } from './nextAction';
-import { CLIENT_LABEL, normalizeStage, STAGE_LABELS, type TDbStage } from './stages';
+import { funnelStage, stageName, type TFunnel } from './funnel';
+import { CLIENT_LABEL, normalizeStage, type TDbStage } from './stages';
 
 /** Текстовые поля лида (имя в коде, справа колонка в D1). */
 export const LEAD_TEXT_COLUMNS = {
@@ -27,7 +28,10 @@ export const LEAD_TEXT_FIELDS = Object.keys(LEAD_TEXT_COLUMNS) as TLeadTextField
 /** Лид так, как он хранится. Слой репозиториев работает только с этим типом. */
 export type TLeadRecord = Record<TLeadTextField, string> & {
   id: string;
+  /** У лида на своей стадии здесь лежит OWN_BASE, сама стадия в ownStage. */
   stage: TDbStage;
+  /** Ключ своей стадии человека (own_…) или null. Менять вместе со stage, см. moveStage. */
+  ownStage: string | null;
   textOnly: boolean;
   /** Время в мс, с которого ждём ответа, или null. */
   waitingSince: number | null;
@@ -51,8 +55,10 @@ export const isClient = (l: Pick<TLeadRecord, 'stage' | 'projectPaid'>): boolean
   l.projectPaid && normalizeStage(l.stage) === 'paid';
 
 /** Стадия словами, как её видит человек. */
-export const leadStageLabel = (l: Pick<TLeadRecord, 'stage' | 'projectPaid'>): string =>
-  isClient(l) ? CLIENT_LABEL : STAGE_LABELS[normalizeStage(l.stage)];
+export const leadStageLabel = (
+  l: Pick<TLeadRecord, 'stage' | 'ownStage' | 'projectPaid'>,
+  funnel: TFunnel,
+): string => (isClient(l) ? CLIENT_LABEL : stageName(funnelStage(l, funnel), funnel));
 
 export interface IHistoryEntry {
   /** «14.12 23:15» */
@@ -74,6 +80,7 @@ export function emptyLead(id: string, now: number): TLeadRecord {
     ...text,
     id,
     stage: 'new',
+    ownStage: null,
     textOnly: false,
     waitingSince: null,
     nextActionOwner: ownerFromWaiting(null),

@@ -4,7 +4,7 @@ import { resultPicks, USUAL_RESULT } from '../domain/nextAction';
 import { leadStageLabel, type TLeadRecord } from '../domain/lead';
 import { digestText } from '../domain/notices';
 import { splitPhone } from '../domain/phone';
-import { STAGE_LABELS } from '../domain/stages';
+import { stageName, type TFunnel } from '../domain/funnel';
 import type { IUserSettings } from '../domain/userSettings';
 import type { TCompleteStepInput } from '../validation/lead';
 import { esc, type IButton, type IScreen } from './api';
@@ -236,14 +236,20 @@ const leadButtons = (ref: string, l: TLeadRecord, origin: string): IButton[][] =
   [TO_TODAY],
 ];
 
-export function leadCard(ref: string, l: TLeadRecord, clock: IClock, origin: string): IScreen {
+export function leadCard(
+  ref: string,
+  l: TLeadRecord,
+  stages: TFunnel,
+  clock: IClock,
+  origin: string,
+): IScreen {
   const place = [l.niche, l.city].filter(Boolean).join(', ');
   return {
     text: lines(
       b(l.name || 'Без имени'),
       place !== '' && esc(place),
       l.phone !== '' && esc(l.phone),
-      `Стадия: ${leadStageLabel(l)}`,
+      `Стадия: ${esc(leadStageLabel(l, stages))}`,
       '',
       `${b(stepWords({ ...l, waits: waitsClient(l) }))}\n${dueWords(l.nextDate, l.nextTime, clock)}`,
     ),
@@ -342,12 +348,13 @@ export const checkNext = (id: string, result: string, s: IStepDraft, clock: IClo
 export const stepSaved = (
   l: TLeadRecord,
   input: TCompleteStepInput,
+  stages: TFunnel,
   clock: IClock,
   origin: string,
 ): IScreen => {
   const n = input.next;
   const after = input.stage
-    ? `Стадия: ${STAGE_LABELS[input.stage]}`
+    ? `Стадия: ${esc(stageName(input.stage, stages))}`
     : n
       ? `Дальше: ${esc(stepLine({ ...n, time: n.time ?? '' }, clock))}`
       : 'Следующий шаг не назначен';
