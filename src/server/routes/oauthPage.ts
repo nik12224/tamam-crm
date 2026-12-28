@@ -1,11 +1,7 @@
 import { OAUTH_LEVELS, type TOauthLevel } from '../config/oauth';
+import { esc } from '../lib/html';
 
 /** Страницы входа нейросети: «Разрешить доступ» и ошибка. Всё, что пришло извне, экранируется. */
-const esc = (s: string): string =>
-  s.replace(
-    /[&<>"']/g,
-    (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!,
-  );
 
 const STYLE = `
 :root{--bg:#f4f7fb;--card:#fff;--text:#0b1e3a;--muted:#64748b;--line:#e3eaf3;--teal:#14b8c4;--teal-strong:#0e8f99;--teal-bg:#e6f7f9;--btn:#0c2d57}

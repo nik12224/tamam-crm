@@ -69,3 +69,22 @@ export async function pickFreeSlug(
 const BOT_RE =
   /bot|crawl|spider|preview|facebookexternalhit|whatsapp|telegram|slack|discord|skype|twitter|linkedin|vkshare|viber|curl|wget|python|node-fetch|axios|headless|lighthouse|monitor|uptime/i;
 export const isBotAgent = (ua: string | undefined): boolean => !ua || BOT_RE.test(ua);
+
+/**
+ * Сети самих мессенджеров (номера ASN): Instagram, Facebook и WhatsApp (Meta), Telegram.
+ * Их роботы проверяют ссылку сразу после отправки и часто представляются обычным браузером,
+ * поэтому по User-Agent их не узнать. Живой человек приходит из сети своего оператора, а не отсюда.
+ */
+const MESSENGER_ASN = {
+  META: 32934,
+  META_EDGE: 54115,
+  META_OFFNET: 63293,
+  META_ASIA: 149642,
+  TELEGRAM: 62041,
+  TELEGRAM_EU: 62014,
+  TELEGRAM_ASIA: 59930,
+  TELEGRAM_CDN: 44907,
+  TELEGRAM_CDN_2: 211157,
+} as const;
+const MESSENGER_ASNS: ReadonlySet<number> = new Set(Object.values(MESSENGER_ASN));
+export const isMessengerNetwork = (asn: unknown): boolean => MESSENGER_ASNS.has(Number(asn));

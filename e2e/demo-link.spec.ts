@@ -8,6 +8,7 @@ const PHONE_UA =
 
 test('ссылка для лида: слово вместо кода, переадресация, уведомление и карточка', async ({
   page,
+  browser,
 }, info) => {
   await login(page, { notify: true });
   const errors = watchConsole(page);
@@ -58,16 +59,40 @@ test('ссылка для лида: слово вместо кода, переа
     ),
   ).toHaveLength(0);
 
-  // лид открыл: переадресация на настоящее демо
-  const hit = await anon.get(`/d/${word}`, {
+  const opensOfSite = async () => {
+    const r = await page.request.get('/api/v2/demo/opens?from=0');
+    return ((await r.json()) as { items: { siteId: string; leadId: string }[] }).items.filter(
+      (o) => o.siteId === siteId,
+    );
+  };
+
+  // робот под видом браузера только скачал ссылку (так делает Instagram): это не открытие
+  const silent = await anon.get(`/d/${word}`, {
     maxRedirects: 0,
     headers: { 'User-Agent': PHONE_UA },
   });
-  expect(hit.status()).toBe(302);
-  expect(hit.headers()['location']).toBe(target);
-  expect(hit.headers()['referrer-policy']).toBe('no-referrer');
+  expect(silent.status()).toBe(200);
+  expect(silent.headers()['referrer-policy']).toBe('no-referrer');
+  expect(await opensOfSite()).toHaveLength(0);
+
+  // лид открыл в своём браузере, без входа в CRM: попал на демо, открытие записано
+  const guest = await browser.newContext({ userAgent: PHONE_UA });
+  await guest.addInitScript(() =>
+    Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }),
+  );
+  await guest.route(`${target}*`, (r) =>
+    r.fulfill({ contentType: 'text/html; charset=utf-8', body: '<h1>Демо</h1>' }),
+  );
+  const leadPage = await guest.newPage();
+  const leadErrors = watchConsole(leadPage);
+  await leadPage.goto(`${origin}/d/${word}`);
+  await leadPage.waitForURL(target);
+  await expect(leadPage.getByRole('heading', { name: 'Демо' })).toBeVisible();
   // повтор за несколько минут не считается
-  await anon.get(`/d/${word}`, { maxRedirects: 0, headers: { 'User-Agent': PHONE_UA } });
+  await leadPage.goto(`${origin}/d/${word}`);
+  await leadPage.waitForURL(target);
+  expect(leadErrors).toEqual([]);
+  await guest.close();
   const missing = await anon.get('/d/net-takogo-slova', {
     maxRedirects: 0,
     headers: { 'User-Agent': PHONE_UA },
@@ -75,10 +100,7 @@ test('ссылка для лида: слово вместо кода, переа
   expect(missing.status()).toBe(404);
   await anon.dispose();
 
-  const opens = await page.request.get('/api/v2/demo/opens?from=0');
-  const mineOpens = (
-    (await opens.json()) as { items: { siteId: string; leadId: string }[] }
-  ).items.filter((o) => o.siteId === siteId);
+  const mineOpens = await opensOfSite();
   expect(mineOpens).toHaveLength(1);
   expect(mineOpens[0]?.leadId).toBe(leadId);
 
