@@ -16,6 +16,8 @@ import type { TLeadDto } from '../shared/api/types';
 import { ACTIVE_STAGES, STAGE_COLORS, STAGE_SHORT } from '../shared/config/stages';
 import { longToday } from '../shared/lib/date';
 import TouchCounter from '../features/touches/ui/TouchCounter';
+import TodayRenewals from '../features/projects/ui/TodayRenewals';
+import { useDueRenewals } from '../features/projects/useRenewals';
 import TodayTasks, { useDueTasks } from '../features/projects/ui/TodayTasks';
 import PageHeader from '../shared/ui/PageHeader';
 import Loading from '../shared/ui/Loading';
@@ -39,7 +41,7 @@ export default function TodayPage() {
     return () => clearInterval(t);
   }, []);
   const g = useMemo(() => groupToday(leads, now), [leads, now]);
-  const taskCount = useDueTasks(q).length;
+  const taskCount = useDueTasks(q).length + useDueRenewals(q).length;
   const { opens } = useDemoOpens();
   // «Открыл демо»: свежие открытия поднимаем наверх и не дублируем в других группах
   const hot = useMemo(() => hotLeads(leads, opens, now.getTime()), [leads, opens, now]);
@@ -99,6 +101,7 @@ export default function TodayPage() {
               </div>
             </div>
             <TodayTasks q={q} />
+            <TodayRenewals q={q} />
             {shown === 0 ? (
               taskCount > 0 ? null : q ? (
                 <Message title="Ничего не найдено">Нет дел по запросу «{q}». Очисти поиск.</Message>

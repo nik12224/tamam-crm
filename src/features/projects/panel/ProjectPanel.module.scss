@@ -76,6 +76,53 @@ $circle: 32px;
   &__menu[data-danger] {
     color: var(--red);
   }
+  // Вкладки: дорога, доступы, продления, файлы. Ширина по слову, чтобы влезли на узком телефоне
+  &__tabs {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+  &__tabList {
+    display: flex;
+    margin: 0 $sp-5 $sp-3;
+    padding: $sp-1;
+    border-radius: $r-3;
+    background: var(--chip);
+  }
+  &__tabList button {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: $h-md;
+    padding: 0 $sp-1;
+    border-radius: $r-2;
+    color: var(--muted);
+    font-weight: 500;
+    white-space: nowrap;
+    transition:
+      background-color 0.15s,
+      color 0.15s;
+  }
+  &__tabList button:hover {
+    color: var(--text);
+  }
+  &__tabList button[data-state='active'] {
+    background: var(--card);
+    color: var(--text);
+    box-shadow: 0 1px 4px var(--shadow);
+  }
+  &__tabList i {
+    position: absolute;
+    top: $sp-1;
+    right: $sp-1;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--amber);
+  }
+  &__scroll:focus-visible {
+    outline-offset: -2px;
+  }
   &__scroll {
     flex: 1;
     overflow-y: auto;
@@ -402,6 +449,12 @@ $circle: 32px;
     }
     &__head {
       padding: calc(#{$sp-3} + env(safe-area-inset-top)) $sp-4 $sp-2;
+    }
+    &__tabList {
+      margin: 0 $sp-4 $sp-3;
+    }
+    &__tabList button {
+      min-height: $h-touch;
     }
     &__scroll {
       padding: 0 $sp-4 $sp-6;

@@ -1,0 +1,39 @@
+@use 'scale' as *;
+
+.RenewalList {
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: $sp-3;
+    padding-right: $sp-3;
+    border-bottom: 1px solid var(--line);
+    transition: background-color 0.15s;
+  }
+  &__row:last-child {
+    border-bottom: 0;
+  }
+  &__row:hover {
+    background: var(--hover);
+  }
+  &__row > button:last-child {
+    flex: none;
+  }
+  &__body {
+    display: grid;
+    flex: 1;
+    justify-items: start;
+    gap: $sp-1;
+    min-width: 0;
+    padding: $sp-3 0 $sp-3 $sp-4;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  &__body b {
+    font-weight: 500;
+    line-height: 1.3;
+  }
+  &__body small {
+    color: var(--muted);
+    font-size: $fs-xs;
+  }
+}

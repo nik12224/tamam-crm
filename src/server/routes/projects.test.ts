@@ -195,7 +195,8 @@ describe('живое обновление', () => {
     const { results } = await db
       .prepare(
         `SELECT type, name, sql FROM sqlite_master WHERE sql IS NOT NULL
-         AND (name LIKE 'project%' OR name LIKE 'idx_project%' OR name LIKE 'trg_project%')`,
+         AND (name LIKE 'project%' OR name LIKE 'idx_project%' OR name LIKE 'trg_project%')
+         AND tbl_name NOT IN ('project_accesses','project_renewals','project_files','project_file_parts')`,
       )
       .all<{ type: string; name: string; sql: string }>();
     expect(results.filter((r) => r.type === 'trigger')).toHaveLength(PROJECT_TRIGGERS.length);

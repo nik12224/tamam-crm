@@ -11,12 +11,22 @@ export class ApiError extends Error {
   }
 }
 
+/** Ошибки, у которых есть свой понятный текст, какой бы ни был код ответа. */
+const TEXT_BY_CODE: Record<string, string> = {
+  duplicate: 'Такой номер уже есть у другого лида.',
+  vault_off: 'Хранение паролей ещё не включено: нужен ключ шифрования на сервере.',
+  vault_broken: 'Пароль не расшифровать: ключ на сервере поменялся. Впиши пароль заново.',
+  file_too_big: 'Файл больше 10 МБ. Положи его на Google Диск и добавь ссылку.',
+  files_full: 'Место под файлы закончилось. Удали лишние или добавь ссылку на Google Диск.',
+};
+
 function humanText(status: number, code: string): string {
+  const known = TEXT_BY_CODE[code];
+  if (known) return known;
   if (status === 0) return 'Нет связи с сервером. Проверь интернет и попробуй ещё раз.';
   if (status === HTTP_STATUS.UNAUTHORIZED) return 'Сессия закончилась, нужно войти снова.';
   if (status === HTTP_STATUS.FORBIDDEN) return 'Нет доступа к этому действию.';
   if (status === HTTP_STATUS.NOT_FOUND) return 'Не нашёл: возможно, запись уже удалена.';
-  if (code === 'duplicate') return 'Такой номер уже есть у другого лида.';
   if (status === HTTP_STATUS.CONFLICT || status === HTTP_STATUS.PRECONDITION_FAILED)
     return 'Запись изменилась на другом устройстве. Обнови и повтори.';
   if (status === HTTP_STATUS.BAD_REQUEST || status === HTTP_STATUS.UNPROCESSABLE_ENTITY)

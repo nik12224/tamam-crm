@@ -4,6 +4,7 @@
  * (ownerId) и видит только его данные: роуты фильтр по владельцу не пишут.
  */
 import type { IPayment, IProject, IProjectHistoryItem, ITask } from '../domain/project';
+import type { IAccess, IProjectExtras, IProjectFile, IRenewal } from '../domain/projectExtras';
 import type { IHistoryEntry, IHistoryItem, TLeadRecord } from '../domain/lead';
 import type { ISiteRecord } from '../domain/site';
 import type { TDbStage } from '../domain/stages';
@@ -160,7 +161,40 @@ export interface IProjectRepository {
   deletePayment(x: IPayment, history: readonly string[], stamp: string, now: number): Promise<void>;
 }
 
+/** Что записать в историю проекта вместе с правкой. */
+export interface IHistoryNote {
+  text: string;
+  stamp: string;
+  now: number;
+}
+
+/** Вкладки проекта: доступы, продления, файлы. Пароль наружу отдаётся только зашифрованным. */
+export interface IExtrasRepository {
+  all(): Promise<Omit<IProjectExtras, 'vault'>>;
+  getAccess(id: string): Promise<{ access: IAccess; sealed: string } | null>;
+  saveAccess(a: IAccess, sealed: string, note: IHistoryNote | null): Promise<void>;
+  deleteAccess(a: IAccess, note: IHistoryNote): Promise<void>;
+  /** Строка в историю без отметки «проект обновлён»: пароль посмотрели, но работа не сдвинулась. */
+  logView(projectId: string, note: IHistoryNote): Promise<void>;
+  getRenewal(id: string): Promise<IRenewal | null>;
+  saveRenewal(r: IRenewal, note: IHistoryNote | null): Promise<void>;
+  deleteRenewal(r: IRenewal, note: IHistoryNote): Promise<void>;
+  getFile(id: string): Promise<(IProjectFile & { ready: boolean }) | null>;
+  /** Занято файлами, байт: у этого человека и во всей базе. */
+  filesUsed(): Promise<{ own: number; all: number }>;
+  /** Убрать файлы, загрузка которых началась до before и не закончилась. */
+  dropUnfinished(before: number): Promise<void>;
+  /** Ссылка готова сразу, файл появляется в списке после последней части. */
+  addFile(f: IProjectFile, ready: boolean, note: IHistoryNote | null): Promise<void>;
+  putPart(fileId: string, pos: number, data: string): Promise<number>;
+  finishFile(f: IProjectFile, note: IHistoryNote): Promise<void>;
+  getPart(fileId: string, pos: number): Promise<string | null>;
+  renameFile(id: string, title: string): Promise<void>;
+  deleteFile(f: IProjectFile, note: IHistoryNote): Promise<void>;
+}
+
 export interface IRepositories {
+  extras: IExtrasRepository;
   projects: IProjectRepository;
   leads: ILeadRepository;
   history: IHistoryRepository;

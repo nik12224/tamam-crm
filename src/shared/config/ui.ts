@@ -83,3 +83,6 @@ const DATA_FALLBACK_MINUTES = 5;
 export const DATA_FALLBACK_REFETCH_MS = DATA_FALLBACK_MINUTES * MS_PER_MINUTE;
 /** «Этап готов»: дорога трогается через столько мс, чтобы движение успели заметить. */
 export const ROAD_MOVE_DELAY_MS = 450;
+/** Показанный пароль сам прячется через столько мс. */
+const PASSWORD_SHOWN_SECONDS = 30;
+export const PASSWORD_SHOWN_MS = PASSWORD_SHOWN_SECONDS * MS_PER_SECOND;

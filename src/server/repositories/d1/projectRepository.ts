@@ -10,6 +10,7 @@ import {
   type TPhase,
 } from '../../domain/project';
 import type { IProjectRepository } from '../types';
+import { historyStmts, touchStmts } from './projectHistory';
 
 type TRow = Record<string, unknown>;
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -157,6 +158,15 @@ export class D1ProjectRepository implements IProjectRepository {
         .prepare(`DELETE FROM ${table} WHERE ${column} = ? AND owner_id = ?`)
         .bind(id, this.ownerId);
     await this.db.batch([
+      this.db
+        .prepare(
+          `DELETE FROM project_file_parts WHERE file_id IN
+           (SELECT id FROM project_files WHERE project_id = ? AND owner_id = ?)`,
+        )
+        .bind(id, this.ownerId),
+      del('project_files', 'project_id'),
+      del('project_accesses', 'project_id'),
+      del('project_renewals', 'project_id'),
       del('project_history', 'project_id'),
       del('project_tasks', 'project_id'),
       del('project_payments', 'project_id'),
@@ -280,34 +290,16 @@ export class D1ProjectRepository implements IProjectRepository {
       .bind(this.ownerId, JSON.stringify(payments), projectId);
   }
 
-  private historyStmts(
-    projectId: string,
-    texts: readonly string[],
-    stamp: string,
-  ): D1PreparedStatement[] {
-    return texts.map((t) =>
-      this.db
-        .prepare(
-          `INSERT INTO project_history (project_id, owner_id, at, text)
-           SELECT id, owner_id, ?, ? FROM projects WHERE id = ? AND owner_id = ?`,
-        )
-        .bind(stamp, t, projectId, this.ownerId),
-    );
+  private historyStmts(id: string, texts: readonly string[], stamp: string): D1PreparedStatement[] {
+    return historyStmts(this.db, this.ownerId, id, texts, stamp);
   }
 
-  /** Любая запись по проекту двигает его «обновлён»: по нему видно, что проект стоит без движения. */
   private touchStmts(
-    projectId: string | null,
-    history: readonly string[],
+    id: string | null,
+    texts: readonly string[],
     stamp: string,
     now: number,
   ): D1PreparedStatement[] {
-    if (!projectId) return [];
-    return [
-      this.db
-        .prepare('UPDATE projects SET updated = ? WHERE id = ? AND owner_id = ?')
-        .bind(now, projectId, this.ownerId),
-      ...this.historyStmts(projectId, history, stamp),
-    ];
+    return touchStmts(this.db, this.ownerId, id, texts, stamp, now);
   }
 }

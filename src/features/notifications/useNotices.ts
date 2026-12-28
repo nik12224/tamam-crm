@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MS_PER_MINUTE } from '../../shared/config/time';
+import { todayIso } from '../../shared/lib/date';
 import { useDemoOpens } from '../demo/queries';
 import { useProjects } from '../projects/queries';
+import { useExtras } from '../projects/extrasQueries';
 import { useDueTasks } from '../projects/ui/TodayTasks';
+import { useDueRenewals } from '../projects/useRenewals';
 import { useSites } from '../sites/queries';
 import { useLeads } from '../leads/queries';
 import { useSettingsState } from '../settings/queries';
@@ -19,13 +22,15 @@ export function useNotices() {
   const demo = useDemoOpens();
   const { data: sites } = useSites();
   const { isPending: projectsPending } = useProjects();
+  const { isPending: extrasPending } = useExtras();
   const tasks = useDueTasks();
+  const renewals = useDueRenewals();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), TICK_MS);
     return () => clearInterval(t);
   }, []);
-  const ready = settingsReady && state.ready && demo.ready && !projectsPending;
+  const ready = settingsReady && state.ready && demo.ready && !projectsPending && !extrasPending;
   const notices = useMemo(() => {
     if (!ready) return [];
     const names = new Map((data ?? []).map((l) => [l.id, l.name]));
@@ -36,9 +41,14 @@ export function useNotices() {
       leadId: o.leadId && names.has(o.leadId) ? o.leadId : null,
       who: (o.leadId && names.get(o.leadId)) || titles.get(o.siteId) || 'Кто-то',
     }));
-    const dues = tasks.map((r) => r.task.due);
+    // продление попадает в сводку с первого дня напоминания, а не только в сам день срока
+    const today = todayIso(now);
+    const dues = [
+      ...tasks.map((r) => r.task.due),
+      ...renewals.map(({ renewal }) => (renewal.due < today ? renewal.due : today)),
+    ];
     return buildNotices(data ?? [], now, settings, events, dues);
-  }, [data, sites, now, settings, ready, demo.opens, tasks]);
+  }, [data, sites, now, settings, ready, demo.opens, tasks, renewals]);
   const unread = notices.filter((n) => !state.read.has(n.id));
   return {
     notices,
