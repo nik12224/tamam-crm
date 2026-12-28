@@ -81,6 +81,8 @@ export const LIVE_OFFLINE_WARN_MS = MS_PER_MINUTE;
 /** Запасное полное обновление данных раз в столько минут на случай, если счётчик что-то пропустил. */
 const DATA_FALLBACK_MINUTES = 5;
 export const DATA_FALLBACK_REFETCH_MS = DATA_FALLBACK_MINUTES * MS_PER_MINUTE;
+/** CRM внутри Telegram: сколько мс ждём его скрипт перед первым экраном. */
+export const TELEGRAM_SCRIPT_WAIT_MS = 1500;
 /** «Этап готов»: дорога трогается через столько мс, чтобы движение успели заметить. */
 export const ROAD_MOVE_DELAY_MS = 450;
 /** Показанный пароль сам прячется через столько мс. */

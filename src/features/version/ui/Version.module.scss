@@ -57,7 +57,7 @@
     position: fixed;
     z-index: 65;
     left: 50%;
-    top: calc(#{$sp-4} + env(safe-area-inset-top));
+    top: calc(#{$sp-4} + var(--safe-top));
     transform: translateX(-50%);
     display: flex;
     align-items: center;
@@ -74,7 +74,7 @@
     font-size: $fs-md;
     animation: drop 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2);
     @media (max-width: 760px) {
-      top: calc(#{$sp-2} + env(safe-area-inset-top));
+      top: calc(#{$sp-2} + var(--safe-top));
       flex-wrap: wrap;
       gap: $sp-3;
     }

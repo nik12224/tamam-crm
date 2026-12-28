@@ -1,3 +1,4 @@
+import { AUTH } from '../config/auth';
 import { TELEGRAM } from '../config/telegram';
 import { hashToken, newToken } from './tokens';
 
@@ -10,6 +11,8 @@ export interface ITelegramLink {
   username: string;
   /** Чего ждём следующим сообщением («Свой вариант»), пусто: ничего. */
   waiting: string;
+  /** Адрес, который уже стоит на кнопке «CRM» в боте. */
+  menuUrl: string;
   created: number;
 }
 
@@ -21,10 +24,11 @@ interface ILinkRow {
   username: string;
   waiting: string;
   waiting_at: number;
+  menu_url: string;
   created: number;
 }
 
-const LINK_SQL = `SELECT l.owner_id, u.login, l.tg_user_id, l.name, l.username, l.waiting, l.waiting_at, l.created
+const LINK_SQL = `SELECT l.owner_id, u.login, l.tg_user_id, l.name, l.username, l.waiting, l.waiting_at, l.menu_url, l.created
   FROM tg_links l JOIN users u ON u.id = l.owner_id WHERE u.disabled = 0`;
 
 const toLink = (r: ILinkRow, now: number): ITelegramLink => ({
@@ -34,6 +38,7 @@ const toLink = (r: ILinkRow, now: number): ITelegramLink => ({
   name: r.name,
   username: r.username,
   waiting: now - Number(r.waiting_at) < TELEGRAM.WAIT_MS ? r.waiting : '',
+  menuUrl: r.menu_url,
   created: Number(r.created),
 });
 
@@ -97,6 +102,13 @@ export async function redeemLinkCode(
     .first<{ owner_id: string }>();
   if (!row) return false;
   await db.batch([
+    // прежний Telegram этого человека и прежний хозяин этого Telegram из CRM выходят
+    db
+      .prepare(
+        `DELETE FROM sessions WHERE device = ? AND user_id IN
+         (SELECT owner_id FROM tg_links WHERE owner_id = ? OR tg_user_id = ?)`,
+      )
+      .bind(AUTH.TG_DEVICE, row.owner_id, tg.id),
     // один Telegram на человека и один человек на Telegram
     db
       .prepare('DELETE FROM tg_links WHERE owner_id = ? OR tg_user_id = ?')
@@ -110,12 +122,20 @@ export async function redeemLinkCode(
   return true;
 }
 
+/** Отключает Telegram: бот больше не отвечает, а CRM, открытая внутри Telegram, выходит. */
 export async function unlinkTelegram(db: D1Database, ownerId: string): Promise<void> {
-  await db.batch(
-    ['tg_links', 'tg_codes', 'tg_drafts'].map((table) =>
+  await db.batch([
+    ...['tg_links', 'tg_codes', 'tg_drafts'].map((table) =>
       db.prepare(`DELETE FROM ${table} WHERE owner_id = ?`).bind(ownerId),
     ),
-  );
+    db
+      .prepare('DELETE FROM sessions WHERE user_id = ? AND device = ?')
+      .bind(ownerId, AUTH.TG_DEVICE),
+  ]);
+}
+
+export async function saveMenuUrl(db: D1Database, ownerId: string, url: string): Promise<void> {
+  await db.prepare('UPDATE tg_links SET menu_url = ? WHERE owner_id = ?').bind(url, ownerId).run();
 }
 
 export async function setWaiting(

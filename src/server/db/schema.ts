@@ -289,7 +289,6 @@ const LATE_INDEXES: readonly string[] = [
   ...PROJECT_TRIGGERS,
   ...EXTRAS_TABLES,
   ...EXTRAS_TRIGGERS,
-  ...TELEGRAM_TABLES,
   // 202612231900_invites.sql: одна почта на одного человека (пустая не считается)
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email) WHERE email <> ''`,
 ];
@@ -351,6 +350,12 @@ const ADDED_COLUMNS: readonly { table: string; column: string; ddl: string }[] =
     column: 'recovery_created',
     ddl: `ALTER TABLE users ADD COLUMN recovery_created INTEGER NOT NULL DEFAULT 0`,
   },
+  // 202612281700_telegram_menu.sql
+  {
+    table: 'tg_links',
+    column: 'menu_url',
+    ddl: `ALTER TABLE tg_links ADD COLUMN menu_url TEXT NOT NULL DEFAULT ''`,
+  },
 ];
 
 async function addMissingColumns(db: D1Database): Promise<void> {
@@ -380,7 +385,8 @@ export function resetSchemaCache(): void {
 
 export async function ensureSchema(db: D1Database): Promise<void> {
   if (ready) return;
-  await db.batch(SCHEMA.map((q) => db.prepare(q)));
+  // таблицы бота стоят здесь, а не в LATE_INDEXES: в них тоже есть добавленные позже колонки
+  await db.batch([...SCHEMA, ...TELEGRAM_TABLES].map((q) => db.prepare(q)));
   await addMissingColumns(db);
   await db.batch(LATE_INDEXES.map((q) => db.prepare(q)));
   ready = true;

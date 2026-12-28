@@ -11,6 +11,7 @@
  * /join/<код>, /api/invite/:code, /api/register   регистрация по ссылке-приглашению, /api/v2/invites   ссылки и люди (владелец)
  * /reset, /reset/<токен>, /api/recover, /api/reset   восстановление пароля без почты: по коду или по ссылке от владельца
  * /tg/webhook   бот Telegram, /api/v2/telegram   подключение своего Telegram
+ * /tg/app, /api/tg/login   CRM внутри Telegram: вход по подписи Telegram
  * /oauth/*, /.well-known/*   подключение нейросети кнопкой «Разрешить» (OAuth 2.1 + PKCE)
  */
 import { Hono } from 'hono';
@@ -34,6 +35,7 @@ import { changesV2 } from './routes/v2/changes';
 import { adviceV2 } from './routes/v2/advice';
 import { helperApi } from './routes/helper';
 import { telegramWebhook } from './routes/telegram';
+import { telegramApp } from './routes/telegramApp';
 import { telegramV2 } from './routes/v2/telegram';
 import { oauthApi, oauthWellKnown } from './routes/oauth';
 import { invitesV2 } from './routes/v2/invites';
@@ -42,6 +44,7 @@ import { accessesV2, extrasV2, filesV2, renewalsV2 } from './routes/v2/extras';
 import { sitesV2 } from './routes/v2/sites';
 import { HTTP_STATUS } from './config/http';
 import { LIMITS } from './config/limits';
+import { TELEGRAM } from './config/telegram';
 
 const PUBLIC = new Set([
   // программа-помощник «Совета»: в ней нет данных, качается командой из CRM
@@ -114,6 +117,8 @@ app.use('/api/*', async (c, next) => {
 });
 
 app.route('/api', publicAuth);
+// CRM внутри Telegram: вход по подписи Telegram, поэтому до проверки сессии.
+app.route('/api/tg', telegramApp);
 
 // Какая сборка выложена: открыто без входа, в version.json нет ничего личного.
 app.get('/api/version', async (c) => {
@@ -190,7 +195,8 @@ app.all('*', async (c) => {
   // Сборка React и картинки отдаём без запроса к базе, страницы только после входа.
   const reset = path === RESET_PATH || path.startsWith(`${RESET_PATH}/`);
   const join = path.startsWith(JOIN_PREFIX) || reset;
-  const open = join || (PUBLIC.has(path) && path !== '/login.html');
+  const tgApp = path === TELEGRAM.APP_PATH;
+  const open = join || tgApp || (PUBLIC.has(path) && path !== '/login.html');
   const assets = path.startsWith(PUBLIC_PREFIX);
   const authed =
     open || assets
@@ -200,7 +206,7 @@ app.all('*', async (c) => {
           readCookie(c.req.header('Cookie'), AUTH.COOKIE),
           Date.now(),
         ));
-  if (!authed && !PUBLIC.has(path) && !assets && !join)
+  if (!authed && !PUBLIC.has(path) && !assets && !open)
     return c.redirect(new URL('/login.html', url).toString(), HTTP_STATUS.FOUND);
   if (authed && path === '/login.html')
     return c.redirect(new URL('/', url).toString(), HTTP_STATUS.FOUND);
@@ -215,13 +221,17 @@ app.all('*', async (c) => {
   const assetUrl = new URL(url);
   if (appPage) assetUrl.pathname = '/app/index.html';
   if (join) assetUrl.pathname = reset ? RESET_PAGE : JOIN_PAGE;
+  if (tgApp) assetUrl.pathname = TELEGRAM.APP_PAGE;
   const res = await c.env.ASSETS.fetch(new Request(assetUrl.toString(), c.req.raw));
   const h = new Headers(res.headers);
   h.set('X-Robots-Tag', 'noindex, nofollow');
-  h.set('X-Frame-Options', 'DENY');
+  // Браузерная версия Telegram открывает страницу во вложенном окне: пускаем туда только страницу входа,
+  // она там не входит, а предлагает открыть CRM в отдельной вкладке. Сама CRM во вложенном окне не открывается.
+  if (tgApp) h.set('Content-Security-Policy', TELEGRAM.APP_CSP);
+  else h.set('X-Frame-Options', 'DENY');
   // Код приглашения или ссылки сброса стоит в адресе: наружу (шрифты и т. п.) адрес страницы не уходит.
-  if (join) h.set('Referrer-Policy', 'same-origin');
-  if (path.endsWith('.html') || path === '/app/version.json' || appPage || join)
+  if (join || tgApp) h.set('Referrer-Policy', 'same-origin');
+  if (path.endsWith('.html') || path === '/app/version.json' || appPage || join || tgApp)
     h.set('Cache-Control', 'no-store');
   // Файлы сборки с хешем в имени не меняются: их можно держать в кеше браузера.
   else if (path.startsWith('/app/assets/') && res.ok)

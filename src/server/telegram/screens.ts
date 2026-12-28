@@ -7,6 +7,7 @@ import { normalizeStage, STAGE_LABELS } from '../domain/stages';
 import type { TCompleteStepInput } from '../validation/lead';
 import { esc, type IButton, type IScreen } from './api';
 import type { ILeadDraft, IStepDraft } from './leadText';
+import { appUrl } from './menu';
 import { dueWords, stepWords, waitsClient, type ITodayItem } from './today';
 import type { IClock } from './when';
 
@@ -27,6 +28,11 @@ const rows = <T>(list: readonly T[], size: number): T[][] =>
   Array.from({ length: Math.ceil(list.length / size) }, (_, i) =>
     list.slice(i * size, (i + 1) * size),
   );
+/** Открывает CRM внутри Telegram: всю или сразу карточку лида. */
+export const openApp = (text: string, origin: string, leadId?: string): IButton => ({
+  text,
+  web_app: { url: appUrl(origin, leadId) },
+});
 const TO_TODAY = btn('К списку «Сегодня»', 't:new');
 
 const EXAMPLE = 'Кофейня Зерно, Марина, +7 900 000-00-12, позвонить завтра в 12';
@@ -45,7 +51,7 @@ export const welcome = (login: string): IScreen => ({
   text: lines(
     `Готово, этот Telegram подключён к CRM человека ${b(login)}.`,
     '',
-    'Напиши лида обычным сообщением, и я добавлю его в CRM. Кнопка «Сегодня» покажет дела на день.',
+    'Напиши лида обычным сообщением, и я добавлю его в CRM. Кнопка «Сегодня» покажет дела на день, а «CRM» слева от поля ввода откроет всю CRM прямо здесь.',
     '',
     `Например: <i>${EXAMPLE}</i>`,
   ),
@@ -55,7 +61,7 @@ export const askLink = (login: string, code: string): IScreen => ({
   text: lines(
     `Подключить этот Telegram к CRM человека ${b(login)}?`,
     '',
-    'Все лиды, которых ты сюда напишешь, попадут в эту CRM. Если ссылку прислал кто-то другой, нажми «Нет».',
+    'Все лиды, которых ты сюда напишешь, попадут в эту CRM, и открываться она будет отсюда без пароля. Если ссылку прислал кто-то другой, нажми «Нет».',
   ),
   buttons: [[btn('Да, подключить', `k:y:${code}`), btn('Нет', 'k:n')]],
 });
@@ -167,19 +173,30 @@ export const duplicate = (
   ],
 });
 
-export const leadUrl = (origin: string, id: string): string =>
-  `${origin}/app/leads?lead=${encodeURIComponent(id)}`;
+export const linked = (origin: string): IScreen => ({
+  text: 'Подключено.',
+  buttons: [[openApp('Открыть CRM', origin)]],
+});
 
-export const added = (d: ILeadDraft, clock: IClock, url: string): IScreen => ({
+export const added = (d: ILeadDraft, clock: IClock, origin: string, leadId: string): IScreen => ({
   text: lines(b('Лид добавлен'), '', draftLines(d, clock)),
-  buttons: [[{ text: 'Открыть в CRM', url }]],
+  buttons: [[openApp('Открыть в CRM', origin, leadId)]],
 });
 
 // ---- «Сегодня» ----
 
-export function todayList(id: string, items: readonly ITodayItem[], page: number): IScreen {
+export function todayList(
+  id: string,
+  items: readonly ITodayItem[],
+  page: number,
+  origin: string,
+): IScreen {
+  const app = [openApp('Открыть CRM', origin)];
   if (!items.length)
-    return { text: lines(b('На сегодня дел нет'), '', 'Нового лида можно написать прямо сюда.') };
+    return {
+      text: lines(b('На сегодня дел нет'), '', 'Нового лида можно написать прямо сюда.'),
+      buttons: [app],
+    };
   const pages = Math.ceil(items.length / TELEGRAM.PAGE);
   const at = Math.min(Math.max(page, 0), pages - 1);
   const from = at * TELEGRAM.PAGE;
@@ -202,6 +219,7 @@ export function todayList(id: string, items: readonly ITodayItem[], page: number
         TELEGRAM.NUMBERS_IN_ROW,
       ),
       ...(nav.length ? [nav] : []),
+      app,
     ],
   };
 }
@@ -222,7 +240,7 @@ export function leadCard(ref: string, l: TLeadRecord, clock: IClock, origin: str
       [btn('Готово', `t:ok:${ref}`), btn('На завтра', `t:t:${ref}`)],
       [
         ...(wa ? [{ text: 'WhatsApp', url: `https://wa.me/${wa}` }] : []),
-        { text: 'Открыть в CRM', url: leadUrl(origin, l.id) },
+        openApp('Открыть в CRM', origin, l.id),
       ],
       [TO_TODAY],
     ],
@@ -321,7 +339,7 @@ export const stepSaved = (
   l: TLeadRecord,
   input: TCompleteStepInput,
   clock: IClock,
-  url: string,
+  origin: string,
 ): IScreen => {
   const n = input.next;
   const after = input.stage
@@ -331,6 +349,6 @@ export const stepSaved = (
       : 'Следующий шаг не назначен';
   return {
     text: lines(b(`Записал: ${l.name}`), `Итог: ${esc(input.result)}`, after),
-    buttons: [[TO_TODAY], [{ text: 'Открыть в CRM', url }]],
+    buttons: [[TO_TODAY], [openApp('Открыть в CRM', origin, l.id)]],
   };
 };

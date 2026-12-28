@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { loginPath } from '../../shared/lib/telegram';
 import {
   fetchMe,
   type IMe,
@@ -43,6 +44,6 @@ export function useCreateRecoveryCode() {
 export function useLogout(all: boolean) {
   return useMutation({
     mutationFn: all ? postLogoutAll : postLogout,
-    onSuccess: () => location.assign('/login.html'),
+    onSuccess: () => location.assign(loginPath()),
   });
 }

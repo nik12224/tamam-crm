@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { TELEGRAM } from '../config/telegram';
 
 /** Только те части события Telegram, которыми пользуется бот. Остальное отбрасываем. */
 const user = z.object({
@@ -34,5 +35,12 @@ export const telegramUpdateSchema = z.object({
     })
     .optional(),
 });
+/** Вход в CRM из Telegram. switchUser: человек подтвердил, что меняет вошедшего. */
+export const telegramLoginSchema = z
+  .object({
+    initData: z.string().min(1).max(TELEGRAM.INIT_DATA_MAX),
+    switchUser: z.boolean().default(false),
+  })
+  .strict();
 export type TTelegramUpdate = z.infer<typeof telegramUpdateSchema>;
 export type TTelegramUser = z.infer<typeof user>;

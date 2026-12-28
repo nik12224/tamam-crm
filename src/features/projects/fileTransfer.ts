@@ -1,3 +1,4 @@
+import { inTelegram, TELEGRAM_NO_FILES } from '../../shared/lib/telegram';
 import {
   EXTRAS_LIMITS,
   FILE_PART_BYTES,
@@ -71,6 +72,7 @@ const URL_KEEP_MS = 60_000;
  * не должна открыться на адресе CRM и получить доступ к данным.
  */
 export async function downloadFile(file: IProjectFile): Promise<void> {
+  if (inTelegram()) throw new Error(TELEGRAM_NO_FILES);
   const parts: Uint8Array<ArrayBuffer>[] = [];
   for (let pos = 0; pos < partCount(file.size); pos++) {
     const bin = atob(await apiText(partUrl(file.id, pos)));

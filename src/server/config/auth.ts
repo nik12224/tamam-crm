@@ -32,6 +32,8 @@ export const AUTH = {
   LOCK_MS: FAIL_WINDOW_MINUTES * MS_PER_MINUTE,
   /** Название устройства в списке сессий. */
   DEVICE_MAX: 120,
+  /** Сессии, открытые внутри Telegram: гаснут вместе с его отключением. */
+  TG_DEVICE: 'Telegram',
 } as const;
 
 /** Логин: латиница в нижнем регистре, цифры, точка, дефис, подчёркивание. */

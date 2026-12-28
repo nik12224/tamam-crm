@@ -11,6 +11,7 @@ import { useSettings } from '../../features/settings/queries';
 import AssistantToast from '../../features/notifications/ui/AssistantToast';
 import OnboardingGate from '../../features/onboarding/OnboardingGate';
 import { useWizardOpen } from '../../features/onboarding/store';
+import TelegramBack from '../../features/telegram/TelegramBack';
 import Tour from '../../features/tour/Tour';
 import UpdateBanner from '../../features/version/ui/UpdateBanner';
 import WhatsNewGate from '../../features/version/ui/WhatsNewGate';
@@ -183,6 +184,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
+      <TelegramBack />
       <ToastHost />
       {!quiet && <AssistantToast />}
       <SoundPrompt />

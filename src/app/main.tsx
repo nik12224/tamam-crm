@@ -3,6 +3,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 import { ApiError } from '../shared/api/errors';
+import { inTelegram, startTelegram } from '../shared/lib/telegram';
 import '../shared/styles/global.css';
 import { router } from './router';
 import { HTTP_STATUS } from '../shared/config/http';
@@ -25,10 +26,15 @@ const queryClient = new QueryClient({
   },
 });
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
-  </StrictMode>,
-);
+const render = () =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </StrictMode>,
+  );
+
+// внутри Telegram сначала узнаём его тему, чтобы экран не мигнул другим цветом
+if (inTelegram()) void startTelegram().then(render);
+else render();

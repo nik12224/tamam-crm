@@ -4,11 +4,19 @@ const CODE_MINUTES = 10;
 const WAIT_MINUTES = 30;
 const DRAFT_DAYS = 2;
 const TIMEOUT_SECONDS = 8;
+const INIT_DATA_MINUTES = 5;
 
 /** Бот Telegram: привязка к человеку, черновики, пределы. */
 export const TELEGRAM = {
   API: 'https://api.telegram.org',
   WEBHOOK_PATH: '/tg/webhook',
+  /** Страница, которую открывает Telegram: входит и ведёт в CRM. */
+  APP_PATH: '/tg/app',
+  APP_PAGE: '/tg-app.html',
+  APP_CSP: "frame-ancestors 'self' https://web.telegram.org",
+  /** Сколько действует подпись Telegram: дальше CRM надо открыть из бота заново. */
+  INIT_DATA_MS: INIT_DATA_MINUTES * MS_PER_MINUTE,
+  INIT_DATA_MAX: 4096,
   SECRET_HEADER: 'X-Telegram-Bot-Api-Secret-Token',
   /** Какие события присылает Telegram: сообщения и нажатия кнопок. */
   UPDATES: ['message', 'callback_query'],

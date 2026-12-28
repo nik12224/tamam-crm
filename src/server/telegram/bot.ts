@@ -9,6 +9,7 @@ import {
   getDraft,
   putDraft,
   saveDraft,
+  saveMenuUrl,
   setWaiting,
   takeDraft,
   unlinkTelegram,
@@ -34,6 +35,7 @@ import { completeStepSchema, leadCreateSchema, type TCompleteStepInput } from '.
 import type { TTelegramUpdate, TTelegramUser } from '../validation/telegram';
 import { callTelegram, TelegramError, type IScreen } from './api';
 import { parseLead, parseStep, type ILeadDraft, type IStepDraft } from './leadText';
+import { appUrl, setMenu } from './menu';
 import * as ui from './screens';
 import { loadToday, waitsClient, type ITodayItem } from './today';
 import type { IClock } from './when';
@@ -132,6 +134,7 @@ class Bot {
     if (start) return void (await this.send(await this.offerLink(start[1]!)));
     const link = await findLink(this.o.db, this.user.id, this.now);
     if (!link) return void (await this.send(ui.STRANGER));
+    await this.menu(link);
     const { waiting } = link;
     if (waiting) await setWaiting(this.o.db, link.ownerId, '', this.now);
     const me = new Session(this.o, link, this.clock, this.now);
@@ -199,6 +202,7 @@ class Bot {
     if (area === 'u') {
       if (action !== 'y') return { screen: { text: 'Хорошо, всё остаётся подключённым.' } };
       await unlinkTelegram(this.o.db, link.ownerId);
+      await setMenu(this.o.token, this.user.id, null);
       return { screen: { text: 'Telegram отключён. Подключить снова можно в «Настройках» CRM.' } };
     }
     return STALE;
@@ -216,7 +220,15 @@ class Bot {
     const link = await findLink(this.o.db, id, this.now);
     // нижнюю клавиатуру можно поставить только новым сообщением
     await this.send(ui.welcome(link?.login ?? ''), true);
-    return { screen: { text: 'Подключено.' } };
+    if (link) await this.menu(link);
+    return { screen: ui.linked(this.o.origin) };
+  }
+
+  /** Кнопка «CRM» у поля ввода. Ставим один раз и заново, если CRM переехала на другой адрес. */
+  private async menu(link: ITelegramLink): Promise<void> {
+    const url = appUrl(this.o.origin);
+    if (link.menuUrl !== url && (await setMenu(this.o.token, this.user.id, url)))
+      await saveMenuUrl(this.o.db, link.ownerId, url);
   }
 }
 
@@ -358,8 +370,10 @@ class Session {
       ];
       await assertNoDuplicate(this.repos.leads, change.record, { allow });
       await this.repos.leads.create(change);
-      const url = ui.leadUrl(this.o.origin, change.record.id);
-      return { screen: ui.added(d, this.clock, url), toast: 'Добавлено' };
+      return {
+        screen: ui.added(d, this.clock, this.o.origin, change.record.id),
+        toast: 'Добавлено',
+      };
     } catch (err) {
       const same = err instanceof HttpError && err.code === DUPLICATE_CODE;
       const found = same ? (err.details as { lead: IDuplicateInfo }).lead : null;
@@ -382,11 +396,10 @@ class Session {
     if (!d || !lead) return STALE;
     const note = { at: this.change.stamp, text: `Заметка ${FROM_BOT}: ${d.raw}` };
     await this.repos.leads.save([patchLead(lead, {}, this.change, [note])]);
-    const url = ui.leadUrl(this.o.origin, lead.id);
     return {
       screen: {
         text: 'Дописал в историю этого лида. Следующий шаг не менял.',
-        buttons: [[{ text: 'Открыть в CRM', url }]],
+        buttons: [[ui.openApp('Открыть в CRM', this.o.origin, lead.id)]],
       },
       toast: 'Записано',
     };
@@ -396,14 +409,14 @@ class Session {
 
   async today(): Promise<IScreen> {
     const items = await loadToday(this.repos, this.clock, this.now);
-    return ui.todayList(items.length ? await this.put('list', items) : '', items, 0);
+    return ui.todayList(items.length ? await this.put('list', items) : '', items, 0, this.o.origin);
   }
 
   async todayAction(action: string, id: string, n: number): Promise<IReply> {
     if (action === 'new') return { screen: await this.today() };
     const items = await this.get<ITodayItem[]>('list', id);
     if (!items) return STALE;
-    if (action === 'p') return { screen: ui.todayList(id, items, n) };
+    if (action === 'p') return { screen: ui.todayList(id, items, n, this.o.origin) };
     const item = items[n];
     if (!item) return STALE;
     const ref = `${id}:${n}`;
@@ -536,8 +549,7 @@ class Session {
     // забираем черновик: два быстрых нажатия закроют шаг один раз
     if (!(await this.take('step', id))) return STALE;
     await finishStep(this.repos, lead, input, this.change);
-    const url = ui.leadUrl(this.o.origin, lead.id);
-    return { screen: ui.stepSaved(lead, input, this.clock, url), toast: 'Записано' };
+    return { screen: ui.stepSaved(lead, input, this.clock, this.o.origin), toast: 'Записано' };
   }
 }
 

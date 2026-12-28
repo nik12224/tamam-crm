@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { TLeadDto } from '../../../shared/api/types';
 import { useRowSwipe } from '../../../shared/lib/useRowSwipe';
+import { openExternal } from '../../../shared/lib/telegram';
 import { useWaMode } from '../../../shared/lib/waMode';
 import Icon, { type TIconName } from '../../../shared/ui/Icon';
 import PopSheet from '../../../shared/ui/PopSheet';
@@ -56,7 +57,7 @@ export default function LeadRowPhone({
     const only = live.length === 1 ? live[0]?.href : null;
     if (live.length === 0) toast.show('Некуда написать: у лида нет номера WhatsApp и ссылок.');
     // один способ связи открываем сразу, из нескольких даём выбрать
-    else if (only) window.open(only, '_blank', 'noopener');
+    else if (only) openExternal(only);
     else setChat(true);
   };
   // у лида без шага «Готово» нечего закрывать: открываем карточку, чтобы шаг поставить

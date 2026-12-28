@@ -6,6 +6,8 @@ export interface IButton {
   text: string;
   callback_data?: string;
   url?: string;
+  /** Открыть страницу внутри Telegram. */
+  web_app?: { url: string };
 }
 export interface IScreen {
   text: string;

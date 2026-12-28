@@ -33,7 +33,8 @@ export default function TelegramSettings() {
           <p className={s.AuthForms__text} role="status">
             Подключён: {data.link.name}
             {data.link.username && ` (@${data.link.username})`}. Напишите боту лида обычным
-            сообщением или нажмите в нём «Сегодня».
+            сообщением или нажмите в нём «Сегодня». Кнопка «CRM» у поля ввода открывает всю CRM
+            прямо в Telegram, без пароля.
           </p>
           <div className={s.AuthForms__actions}>
             {sure ? (
@@ -82,8 +83,9 @@ export default function TelegramSettings() {
       ) : (
         <>
           <p className={s.AuthForms__text}>
-            Добавляйте лидов сообщением и смотрите дела на сегодня прямо в Telegram. Бот видит
-            только вашу CRM.
+            Добавляйте лидов сообщением, смотрите дела на сегодня и открывайте всю CRM прямо в
+            Telegram. Пароль там не нужен: кто войдёт в ваш Telegram, войдёт и в CRM. Включите в
+            Telegram двухэтапную проверку.
           </p>
           <div className={s.AuthForms__actions}>
             <Button variant="primary" loading={link.isPending} onClick={() => link.mutate()}>

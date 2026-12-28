@@ -26,6 +26,7 @@ import {
   recoveryCreated,
   setRecoveryCode,
 } from '../auth/recoveryStore';
+import { unlinkTelegram } from '../auth/telegramStore';
 import { clearSessionCookie, readCookie, sameString, sessionCookie } from '../auth/session';
 import { AUTH, LOGIN_PATTERN } from '../config/auth';
 import { HTTP_STATUS } from '../config/http';
@@ -72,6 +73,8 @@ async function finishRecovery(
   await setPassword(db, user.id, await hashPassword(password), false, now);
   const recoveryCode = await setRecoveryCode(db, user.id, now);
   await deleteUserSessions(db, user.id);
+  // Telegram открывает CRM без пароля: чужая привязка не должна пережить восстановление
+  await unlinkTelegram(db, user.id);
   await clearFailures(db, [`u:${user.login}`, `pw:${user.id}`]);
   const token = await createSession(db, user.id, device, now);
   return { cookie: sessionCookie(token), recoveryCode };
@@ -395,6 +398,7 @@ export const meApi = new Hono<TAppEnv>()
 
   .post('/me/logout-all', async (c) => {
     await deleteUserSessions(c.env.DB, c.var.user.id);
+    await unlinkTelegram(c.env.DB, c.var.user.id);
     c.header('Set-Cookie', clearSessionCookie);
     return c.json({ ok: true });
   });

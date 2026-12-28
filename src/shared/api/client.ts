@@ -1,5 +1,6 @@
 import { ApiError } from './errors';
 import { HTTP_STATUS } from '../config/http';
+import { loginPath } from '../lib/telegram';
 
 let redirecting = false;
 
@@ -7,7 +8,7 @@ let redirecting = false;
 function toLogin(): never {
   if (!redirecting) {
     redirecting = true;
-    location.assign('/login.html');
+    location.assign(loginPath());
   }
   throw new ApiError(HTTP_STATUS.UNAUTHORIZED, 'unauthorized');
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { inTelegram, TELEGRAM_NO_FILES } from '../../shared/lib/telegram';
 import Button from '../../shared/ui/Button';
 import Icon from '../../shared/ui/Icon';
 import { toast } from '../../shared/ui/toast';
@@ -27,6 +28,7 @@ export default function ExportCard() {
     }
   };
   const download = (json: string) => {
+    if (inTelegram()) throw new Error(TELEGRAM_NO_FILES);
     const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url;

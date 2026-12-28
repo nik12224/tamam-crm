@@ -291,7 +291,7 @@
       display: none;
     }
     &__main {
-      padding: $sp-2 $sp-4 calc(88px + env(safe-area-inset-bottom));
+      padding: $sp-2 $sp-4 calc(88px + var(--safe-bottom));
     }
     // Панель разделов прижата к низу экрана, как в приложениях iPhone: во вкладке Safari она
     // стоит вплотную к его панели и не выглядит вторым этажом над ней
@@ -305,7 +305,7 @@
       align-items: center;
       justify-content: space-around;
       gap: $sp-1;
-      padding: $sp-1 $sp-2 calc(#{$sp-1} + env(safe-area-inset-bottom));
+      padding: $sp-1 $sp-2 calc(#{$sp-1} + var(--safe-bottom));
       border-radius: $r-4 $r-4 0 0;
       // стекло рисует сам браузер (как у шапки на телефоне): без скрипта, не отстаёт при прокрутке
       border: 1px solid var(--lg-fline);

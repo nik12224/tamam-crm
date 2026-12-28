@@ -448,7 +448,7 @@ $circle: 32px;
       animation: up 0.22s ease-out;
     }
     &__head {
-      padding: calc(#{$sp-3} + env(safe-area-inset-top)) $sp-4 $sp-2;
+      padding: calc(#{$sp-3} + var(--safe-top)) $sp-4 $sp-2;
     }
     &__tabList {
       margin: 0 $sp-4 $sp-3;
@@ -461,7 +461,7 @@ $circle: 32px;
       overscroll-behavior: contain;
     }
     &__foot {
-      padding: $sp-3 $sp-4 calc(#{$sp-3} + env(safe-area-inset-bottom));
+      padding: $sp-3 $sp-4 calc(#{$sp-3} + var(--safe-bottom));
     }
     &__foot > * {
       min-height: $h-lg;
