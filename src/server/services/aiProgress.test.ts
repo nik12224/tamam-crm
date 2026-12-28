@@ -78,6 +78,18 @@ describe('мои успехи', () => {
     expect(p.today.touches).toBe(1);
   });
 
+  it('клиент не лид в воронке, но его шаг со сроком остаётся делом', () => {
+    const client = { stage: 'paid', projectPaid: true, updated: day(STALE_DAYS + 3) } as const;
+    const p = buildProgress({
+      ...base,
+      touches: [],
+      leads: [lead('a', client), lead('b', { ...client, nextDate: '2026-12-18' })],
+    });
+    expect(p.pipeline).toMatchObject({ total: 2, active: 0, clients: 2 });
+    expect(p.pipeline.byStage.find((x) => x.stage === 'paid')?.count).toBe(0);
+    expect(p.attention).toMatchObject({ dueToday: 1, noStep: 0, staleCount: 0 });
+  });
+
   it('просрочки, шаги, ожидание и заброшенные только у лидов в работе', () => {
     const leads = [
       lead('overdue', { nextDate: '2026-12-10', updated: NOW }),

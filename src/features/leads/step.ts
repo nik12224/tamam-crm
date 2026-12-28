@@ -12,8 +12,12 @@ import { MINUTES_PER_HOUR, MS_PER_DAY, MS_PER_HOUR } from '../../shared/config/t
 
 export type TStepState = 'none' | 'overdue' | 'today' | 'later';
 
-export const isOpen = (l: TLeadDto): boolean => l.stage !== 'pause' && l.stage !== 'lost';
-export const isWaiting = (l: TLeadDto): boolean => isOpen(l) && l.nextActionOwner === 'client';
+/** Лид в воронке: не Пауза, не Отказ и ещё не клиент. */
+export const isOpen = (l: TLeadDto): boolean =>
+  l.stage !== 'pause' && l.stage !== 'lost' && !l.client;
+/** За кем следит «Сегодня»: лиды в воронке и клиенты, у которых назначен шаг со сроком. */
+export const isTracked = (l: TLeadDto): boolean => isOpen(l) || (l.client && l.nextDate !== '');
+export const isWaiting = (l: TLeadDto): boolean => isTracked(l) && l.nextActionOwner === 'client';
 
 const minutes = (hm: string): number => {
   const [h = 0, m = 0] = hm.split(':').map(Number);

@@ -1,5 +1,5 @@
 import { DEFAULT_NEXT_TYPE, ownerFromWaiting, type TNextOwner, type TNextType } from './nextAction';
-import type { TDbStage } from './stages';
+import { CLIENT_LABEL, normalizeStage, STAGE_LABELS, type TDbStage } from './stages';
 
 /** Текстовые поля лида (имя в коде, справа колонка в D1). */
 export const LEAD_TEXT_COLUMNS = {
@@ -35,11 +35,24 @@ export type TLeadRecord = Record<TLeadTextField, string> & {
   nextActionOwner: TNextOwner;
   /** «Следующий шаг»: тип действия. Суть шага в next, срок в nextDate и nextTime. */
   nextActionType: TNextType;
+  /** По последнему проекту лида уже пришли деньги. Не колонка: считается по оплатам при чтении. */
+  projectPaid: boolean;
   /** Прочие ключи из старого интерфейса, которых нет среди колонок. */
   extra: Record<string, unknown>;
   created: number;
   updated: number;
 };
+
+/**
+ * Клиент: первая оплата получена, дальше его ведём в проектах, а не в воронке.
+ * Стадия тоже важна: если клиента вернули на «Предложение» ради нового заказа, он снова лид.
+ */
+export const isClient = (l: Pick<TLeadRecord, 'stage' | 'projectPaid'>): boolean =>
+  l.projectPaid && normalizeStage(l.stage) === 'paid';
+
+/** Стадия словами, как её видит человек. */
+export const leadStageLabel = (l: Pick<TLeadRecord, 'stage' | 'projectPaid'>): string =>
+  isClient(l) ? CLIENT_LABEL : STAGE_LABELS[normalizeStage(l.stage)];
 
 export interface IHistoryEntry {
   /** «14.12 23:15» */
@@ -65,6 +78,7 @@ export function emptyLead(id: string, now: number): TLeadRecord {
     waitingSince: null,
     nextActionOwner: ownerFromWaiting(null),
     nextActionType: DEFAULT_NEXT_TYPE,
+    projectPaid: false,
     extra: {},
     created: now,
     updated: now,

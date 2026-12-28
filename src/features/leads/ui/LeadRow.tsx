@@ -110,7 +110,7 @@ export default function LeadRow({
           {mode === 'nostep' ? what : lead.next}
         </div>
       </div>
-      <StageBadge stage={lead.stage} />
+      <StageBadge lead={lead} />
       <span className={s.LeadRow__status}>{status}</span>
       <div className={s.LeadRow__actions}>
         <ChatButtons lead={lead} />

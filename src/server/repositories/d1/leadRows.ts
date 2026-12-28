@@ -9,7 +9,7 @@ import { isDbStage } from '../../domain/stages';
 
 export type TLeadRow = Record<string, string | number | null>;
 
-export function rowToLead(r: TLeadRow): TLeadRecord {
+export function rowToLead(r: TLeadRow, projectPaid = false): TLeadRecord {
   let extra: Record<string, unknown> = {};
   try {
     const parsed: unknown = JSON.parse(String(r.extra ?? '{}'));
@@ -31,6 +31,7 @@ export function rowToLead(r: TLeadRow): TLeadRecord {
     // Метку «жду ответа» мог поменять старый интерфейс, поэтому чей ход читаем из неё.
     nextActionOwner: ownerFromWaiting(waitingSince),
     nextActionType: isNextType(r.next_action_type) ? r.next_action_type : DEFAULT_NEXT_TYPE,
+    projectPaid,
     extra,
     created: Number(r.created),
     updated: Number(r.updated),

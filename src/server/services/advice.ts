@@ -5,11 +5,10 @@
  */
 import { getUserSettings } from '../auth/store';
 import { ADVICE } from '../config/advice';
-import type { IHistoryItem, TLeadRecord } from '../domain/lead';
+import { leadStageLabel, type IHistoryItem, type TLeadRecord } from '../domain/lead';
 import { MENTOR_STYLE, mentorLevel } from '../domain/mentor';
 import { NEXT_TYPE_LABELS } from '../domain/nextAction';
 import { NICHE_LABELS } from '../domain/profileLabels';
-import { normalizeStage, STAGE_LABELS } from '../domain/stages';
 import type { IUserSettings } from '../domain/userSettings';
 import { notFound } from '../lib/http';
 import { isoDay } from '../lib/time';
@@ -60,7 +59,7 @@ export function buildAdvicePrompt({
     line('Ниша', p.niche ? NICHE_LABELS[p.niche] : ''),
     level ? `Как с ним говорить: ${MENTOR_STYLE[level]}` : null,
   ].filter(Boolean);
-  const stage = STAGE_LABELS[normalizeStage(lead.stage)];
+  const stage = leadStageLabel(lead);
   const step =
     lead.next || lead.nextDate
       ? `${NEXT_TYPE_LABELS[lead.nextActionType]}: ${lead.next || 'без описания'}${lead.nextDate ? `, срок ${lead.nextDate}${lead.nextTime ? ` ${lead.nextTime}` : ''}` : ''}`

@@ -22,7 +22,7 @@ test.beforeEach(async ({ page }) => {
   await login(page);
 });
 
-test('лид перешёл в «Оплату»: CRM предлагает проект, название и сумма уже стоят', async ({
+test('лид перешёл в «Ждём оплату»: CRM предлагает проект, название и сумма уже стоят', async ({
   page,
 }) => {
   const errors = watchConsole(page);
@@ -31,7 +31,7 @@ test('лид перешёл в «Оплату»: CRM предлагает про
   await page.goto(`/app/?lead=${id}`);
   const phone = test.info().project.name === 'mobile-390';
   if (phone) await page.getByRole('button', { name: /^Стадия:/ }).click();
-  await page.getByRole('button', { name: 'Оплата', exact: true }).click();
+  await page.getByRole('button', { name: 'Ждём оплату', exact: true }).click();
 
   const ask = page.getByRole('dialog', { name: 'Создать проект?' });
   await expect(ask.getByLabel('Название проекта')).toHaveValue(lead);
@@ -47,6 +47,48 @@ test('лид перешёл в «Оплату»: CRM предлагает про
   await page.getByRole('button', { name: 'Карточка лида' }).click();
   await page.getByRole('button', { name: `Проект: ${lead}` }).click();
   await expect(panel(page, lead).getByText('Предоплата, 2 из 10')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('первая оплата: лид уходит из воронки в «Клиенты», снятая отметка возвращает', async ({
+  page,
+}) => {
+  const errors = watchConsole(page);
+  const title = name('Пекарня');
+  const leadId = await createLead(page, { name: title, stage: 'paid' });
+  const p = await createProject(page, { name: title, leadId });
+  await page.goto('/app/board');
+  await expect(page.getByText(title)).toBeVisible();
+
+  await page.goto(`/app/projects?project=${p.id}`);
+  const paid = panel(page, title).getByRole('checkbox', { name: 'Получено: Предоплата' }).first();
+  await paid.click();
+  await expect(page.getByText('лид теперь в «Клиентах»')).toBeVisible();
+
+  await page.goto('/app/board');
+  await expect(page.getByRole('heading', { name: 'Воронка' }).first()).toBeVisible();
+  await expect(page.getByText(title)).toHaveCount(0);
+
+  await page.goto('/app/leads');
+  await expect(page.getByRole('button', { name: /^Активные/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: title })).toHaveCount(0);
+  await page.getByRole('button', { name: /^Клиенты/ }).click();
+  const row = page.getByRole('row', { name: new RegExp(title) });
+  await expect(row).toContainText('Клиент');
+  // по имени находится и без фильтра
+  await page.goto(`/app/leads?q=${encodeURIComponent(title)}`);
+  await page.getByRole('button', { name: title }).click();
+  const card = panel(page, title);
+  await expect(card.getByText('Клиент', { exact: true })).toBeVisible();
+  await expect(card.getByText('Первая оплата получена: теперь это клиент')).toBeVisible();
+
+  const { items } = (await (await page.request.get('/api/v2/projects')).json()) as {
+    items: { id: string; payments: { id: string; paidAt: number | null }[] }[];
+  };
+  const pay = items.find((x) => x.id === p.id)!.payments.find((x) => x.paidAt !== null)!;
+  await page.request.patch(`/api/v2/payments/${pay.id}`, { data: { paid: false }, headers });
+  await page.goto('/app/board');
+  await expect(page.getByText(title)).toBeVisible();
   expect(errors).toEqual([]);
 });
 

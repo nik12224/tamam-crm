@@ -11,6 +11,7 @@ import type {
 } from '../../server/validation/project';
 import { api } from '../../shared/api/client';
 import { toast } from '../../shared/ui/toast';
+import { leadKeys } from '../leads/queries';
 
 export interface IProjectsData {
   items: IProject[];
@@ -47,6 +48,8 @@ export function useProjectHistory(id: string) {
 const edit = (qc: QueryClient, fn: (d: IProjectsData) => IProjectsData) =>
   qc.setQueryData<IProjectsData>(projectKeys.list(), (d) => fn(d ?? EMPTY));
 
+const gotMoney = (p: IProject | undefined): boolean => !!p?.payments.some((x) => x.paidAt !== null);
+
 /** Сервер прислал проект целиком: кладём его в кеш, новый ставим первым. */
 function putProject(qc: QueryClient, p: IProject) {
   edit(qc, (d) => ({
@@ -63,6 +66,19 @@ interface IAnswer {
   task?: ITask;
 }
 
+/** По деньгам проекта сервер решает, лид это или клиент: перечитываем лидов и говорим словами. */
+function syncLead(qc: QueryClient, before: IProject | undefined, after: IProject) {
+  const same =
+    before?.leadId === after.leadId &&
+    gotMoney(before) === gotMoney(after) &&
+    before.payments.length === after.payments.length;
+  if (same) return;
+  void qc.invalidateQueries({ queryKey: leadKeys.all });
+  if (after.leadId && !gotMoney(before) && gotMoney(after))
+    toast.show('Первая оплата получена: лид теперь в «Клиентах»');
+}
+const projectIn = (d: IProjectsData | undefined, id: string) => d?.items.find((p) => p.id === id);
+
 /** Общий вид записи: отправить, положить ответ в кеш, при ошибке сказать словами. */
 function useSend<V>(
   send: (v: V) => Promise<IAnswer>,
@@ -72,7 +88,11 @@ function useSend<V>(
   return useMutation({
     mutationFn: send,
     onSuccess: (a, v) => {
-      if (a.project) putProject(qc, a.project);
+      if (a.project) {
+        const before = projectIn(qc.getQueryData(projectKeys.list()), a.project.id);
+        putProject(qc, a.project);
+        syncLead(qc, before, a.project);
+      }
       after?.(qc, v, a);
     },
     onError: (err: Error) => toast.show(err.message),
@@ -91,7 +111,10 @@ export const useDeleteProject = () =>
   useSend(
     (id: string) =>
       api<{ ok: true }>(`${URL}/${id}`, { method: 'DELETE' }).then(() => ({ project: null })),
-    (qc, id) => edit(qc, (d) => ({ ...d, items: d.items.filter((p) => p.id !== id) })),
+    (qc, id) => {
+      edit(qc, (d) => ({ ...d, items: d.items.filter((p) => p.id !== id) }));
+      void qc.invalidateQueries({ queryKey: leadKeys.all });
+    },
   );
 
 export const useStageDone = () =>
@@ -153,9 +176,11 @@ function useOptimistic<V>(
       edit(qc, (d) => local(d, v));
       return { prev };
     },
-    onSuccess: (a) => {
-      if (a.project) putProject(qc, a.project);
-      else if (a.task) putTask(qc, a.task);
+    onSuccess: (a, _v, ctx) => {
+      if (a.project) {
+        putProject(qc, a.project);
+        syncLead(qc, projectIn(ctx.prev, a.project.id), a.project);
+      } else if (a.task) putTask(qc, a.task);
     },
     onError: (err: Error, _v, ctx) => {
       if (ctx?.prev) qc.setQueryData(projectKeys.list(), ctx.prev);

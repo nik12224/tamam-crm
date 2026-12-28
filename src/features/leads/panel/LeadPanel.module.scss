@@ -87,7 +87,8 @@
   &__stages button {
     flex: none;
     min-height: $h-sm;
-    padding: 0 $sp-4 0 $sp-4;
+    // шесть ступеней и «Пауза или отказ» должны помещаться в карточку без прокрутки
+    padding: 0 $sp-2;
     border-radius: $r-2 $r-3 $r-3 $r-2;
     font-size: $fs-sm;
     font-weight: 500;

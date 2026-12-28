@@ -98,7 +98,11 @@ export default function NextStepBlock({ lead }: { lead: TLeadDto }) {
               </div>
             </div>
           ) : (
-            <p className={s.LeadPanel__muted}>Следующий шаг не задан. Без него лид потеряется.</p>
+            <p className={s.LeadPanel__muted}>
+              {lead.client
+                ? 'Шаг не задан. Дела по этому клиенту смотрите в проекте.'
+                : 'Следующий шаг не задан. Без него лид потеряется.'}
+            </p>
           )}
           <div className={s.LeadPanel__stepBtns}>
             {hasStep ? (

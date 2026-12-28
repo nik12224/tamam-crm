@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { HTTP_STATUS } from '../../config/http';
 import type { IProject } from '../../domain/project';
 import type { TAppEnv } from '../../env';
@@ -16,6 +16,7 @@ import {
   replaceStages,
   rub,
 } from '../../services/projectService';
+import { syncClient } from '../../services/clients';
 import { idSchema, parseBody, parseValue } from '../../validation/common';
 import {
   paymentCreateSchema,
@@ -27,6 +28,10 @@ import {
   taskCreateSchema,
   taskPatchSchema,
 } from '../../validation/project';
+
+/** Первые деньги делают лида клиентом, снятая отметка возвращает его в «Ждём оплату». */
+const sync = (c: Context<TAppEnv>, before: IProject | null, after: IProject | null, now: number) =>
+  syncClient(c.var.repos, before, after, { now, stamp: historyStamp(c.var.tz) });
 
 const newId = () => crypto.randomUUID();
 
@@ -56,8 +61,10 @@ export const projectsV2 = new Hono<TAppEnv>()
     const input = await parseBody(c, projectCreateSchema);
     const { repos } = c.var;
     await checkLead(repos, input.leadId);
-    const change = createProject(input, input.leadId ?? null, Date.now(), newId);
+    const now = Date.now();
+    const change = createProject(input, input.leadId ?? null, now, newId);
     await repos.projects.save(change.project, change.history, historyStamp(c.var.tz));
+    await sync(c, null, change.project, now);
     return c.json({ project: change.project }, HTTP_STATUS.CREATED);
   })
 
@@ -66,8 +73,11 @@ export const projectsV2 = new Hono<TAppEnv>()
     const { repos } = c.var;
     const p = await must(repos, c.req.param('id'));
     await checkLead(repos, patch.leadId);
-    const project: IProject = { ...p, ...patch, updated: Date.now() };
+    const now = Date.now();
+    const project: IProject = { ...p, ...patch, updated: now };
     await repos.projects.saveCard(project, [], '');
+    // проект с деньгами привязали к другому лиду: теперь клиент он
+    if (project.leadId !== p.leadId) await sync(c, null, project, now);
     return c.json({ project });
   })
 
@@ -123,7 +133,9 @@ export const projectsV2 = new Hono<TAppEnv>()
     const now = Date.now();
     const { payment, history } = createPayment(input, p, now, newId);
     await repos.projects.savePayment(payment, history, historyStamp(c.var.tz), now);
-    return c.json({ project: await repos.projects.get(p.id) }, HTTP_STATUS.CREATED);
+    const project = await repos.projects.get(p.id);
+    await sync(c, p, project, now);
+    return c.json({ project }, HTTP_STATUS.CREATED);
   });
 
 /** Задачи: внутри проекта или сами по себе. Ответ несёт проект целиком, если задача из проекта. */
@@ -175,7 +187,9 @@ export const paymentsV2 = new Hono<TAppEnv>()
     const now = Date.now();
     const { payment, history } = patchPayment(current, patch, p, now);
     await repos.projects.savePayment(payment, history, historyStamp(c.var.tz), now);
-    return c.json({ project: await repos.projects.get(p.id) });
+    const project = await repos.projects.get(p.id);
+    await sync(c, p, project, now);
+    return c.json({ project });
   })
 
   .delete('/:id', async (c) => {
@@ -183,6 +197,10 @@ export const paymentsV2 = new Hono<TAppEnv>()
     const x = await repos.projects.getPayment(parseValue(idSchema, c.req.param('id')));
     if (!x) throw notFound();
     const text = `Оплата убрана: ${x.title}, ${rub(x.amount)}`;
-    await repos.projects.deletePayment(x, [text], historyStamp(c.var.tz), Date.now());
-    return c.json({ project: await repos.projects.get(x.projectId) });
+    const now = Date.now();
+    const p = await must(repos, x.projectId);
+    await repos.projects.deletePayment(x, [text], historyStamp(c.var.tz), now);
+    const project = await repos.projects.get(p.id);
+    await sync(c, p, project, now);
+    return c.json({ project });
   });

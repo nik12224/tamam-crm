@@ -33,10 +33,13 @@ export const STAGE_LABELS: Record<TStage, string> = {
   replied: 'В диалоге',
   diag: 'Диагностика / созвон',
   offer: 'Предложение',
-  paid: 'Оплата',
+  paid: 'Ждём оплату',
   pause: 'Пауза',
   lost: 'Отказ',
 };
+
+/** Лид, который уже заплатил: из воронки он ушёл в проекты (см. isClient). */
+export const CLIENT_LABEL = 'Клиент';
 
 /** Названия стадий старого интерфейса, нужны для текста истории при переходе со старой стадии. */
 const LEGACY_LABELS: Record<TDbStage, string> = {

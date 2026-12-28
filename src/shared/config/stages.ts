@@ -1,7 +1,7 @@
-import { STAGES, STAGE_LABELS } from '../../server/domain/stages';
+import { CLIENT_LABEL, STAGES, STAGE_LABELS } from '../../server/domain/stages';
 import type { TStage } from '../api/types';
 
-export { STAGES, STAGE_LABELS };
+export { CLIENT_LABEL, STAGES, STAGE_LABELS };
 
 /** Цвет точки стадии в воронке и списках (как в макете). */
 export const STAGE_COLORS: Record<TStage, string> = {
@@ -25,7 +25,21 @@ export const STAGE_SHORT: Record<TStage, string> = {
   replied: 'В диалоге',
   diag: 'Диагностика',
   offer: 'Предложение',
-  paid: 'Оплата',
+  paid: 'Ждём оплату',
   pause: 'Пауза',
   lost: 'Отказ',
 };
+
+/** Цвет клиента: он уже не в воронке, поэтому фирменный, а не цвет стадии. */
+const CLIENT_COLOR = 'var(--teal)';
+
+interface IStaged {
+  stage: TStage;
+  client: boolean;
+}
+
+/** Что написать и каким цветом отметить: стадия лида или «Клиент», если он уже заплатил. */
+export const stageMeta = (l: IStaged): { label: string; color: string } =>
+  l.client
+    ? { label: CLIENT_LABEL, color: CLIENT_COLOR }
+    : { label: STAGE_SHORT[l.stage], color: STAGE_COLORS[l.stage] };

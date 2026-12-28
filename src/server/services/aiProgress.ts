@@ -4,7 +4,7 @@
  */
 import { getUserSettings } from '../auth/store';
 import { MS_PER_DAY } from '../config/time';
-import type { TLeadRecord } from '../domain/lead';
+import { isClient, type TLeadRecord } from '../domain/lead';
 import { normalizeStage, STAGE_LABELS, STAGES, type TStage } from '../domain/stages';
 import { isoDay } from '../lib/time';
 import type { IDemoOpen, ITouch } from '../repositories/types';
@@ -58,7 +58,9 @@ export function buildProgress({ leads, touches, demoOpens, goal, now, tz }: IPro
   }
 
   const stageOf = (l: TLeadRecord): TStage => normalizeStage(l.stage);
-  const active = leads.filter((l) => !CLOSED.includes(stageOf(l)));
+  const open = leads.filter((l) => !CLOSED.includes(stageOf(l)));
+  // клиенты из воронки ушли, но их шаги со сроком остаются делами человека
+  const active = open.filter((l) => !isClient(l));
   const staleBefore = now - STALE_DAYS * MS_PER_DAY;
   const stale = active.filter((l) => l.updated < staleBefore).sort((a, b) => a.updated - b.updated);
   const weekAgo = now - PROGRESS_DAYS * MS_PER_DAY;
@@ -83,15 +85,16 @@ export function buildProgress({ leads, touches, demoOpens, goal, now, tz }: IPro
     pipeline: {
       total: leads.length,
       active: active.length,
+      clients: open.length - active.length,
       byStage: STAGES.map((stage) => ({
         stage,
         label: STAGE_LABELS[stage],
-        count: leads.filter((l) => stageOf(l) === stage).length,
+        count: leads.filter((l) => stageOf(l) === stage && !isClient(l)).length,
       })),
     },
     attention: {
-      overdue: active.filter((l) => l.nextDate && l.nextDate < today).length,
-      dueToday: active.filter((l) => l.nextDate === today).length,
+      overdue: open.filter((l) => l.nextDate && l.nextDate < today).length,
+      dueToday: open.filter((l) => l.nextDate === today).length,
       noStep: active.filter((l) => !l.nextDate).length,
       waitingReply: active.filter((l) => l.waitingSince !== null).length,
       staleCount: stale.length,

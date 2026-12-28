@@ -47,6 +47,8 @@ export function applyPatch(l: TLeadDto, p: LeadPatch, now = Date.now()): TLeadDt
   const { extra, nextActionOwner, links, allowDuplicate: _allow, ...rest } = p;
   const out: TLeadDto = { ...l };
   for (const [k, v] of Object.entries(rest)) if (v !== undefined) Object.assign(out, { [k]: v });
+  // стал ли лид клиентом, скажет сервер; ушёл с «Ждём оплату»: точно снова в воронке
+  if (p.stage && p.stage !== 'paid') out.client = false;
   if (links) out.links = links;
   if (typeof p.phone === 'string') out.phones = splitPhone(p.phone);
   if (extra) {

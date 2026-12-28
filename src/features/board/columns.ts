@@ -26,14 +26,14 @@ const makeColumn = (id: string, title: string, color: string, leads: TLeadDto[])
   return { id, title, color, leads: sorted, sum: sorted.reduce((n, l) => n + leadAmount(l), 0) };
 };
 
-/** Колонки по стадиям: все 8 в порядке воронки, в колонке срочные шаги выше. */
+/** Колонки по стадиям: все 8 в порядке воронки, срочные шаги выше. Клиентов ведём в проектах. */
 export function stageColumns(leads: readonly TLeadDto[]): IBoardColumn[] {
   return STAGES.map((st) =>
     makeColumn(
       st,
       STAGE_SHORT[st],
       STAGE_COLORS[st],
-      leads.filter((l) => l.stage === st),
+      leads.filter((l) => l.stage === st && !l.client),
     ),
   );
 }
@@ -58,7 +58,7 @@ export function dueBucket(l: TLeadDto, now = new Date()): TDueId {
   return l.nextDate <= addDaysIso(t, DAYS_PER_WEEK) ? 'week' : 'later';
 }
 
-/** Колонки по срокам: только открытые лиды (без Паузы и Отказа). */
+/** Колонки по срокам: только открытые лиды (без Паузы, Отказа и клиентов). */
 export function dueColumns(leads: readonly TLeadDto[], now = new Date()): IBoardColumn[] {
   const open = leads.filter(isOpen);
   return DUE_META.map(([id, title, color]) =>

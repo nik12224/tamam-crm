@@ -5,7 +5,14 @@ import { useLeads, usePatchLead } from '../queries';
 import { initials } from '../step';
 import { useOpenLead } from '../useOpenLead';
 import { useSites } from '../../sites/queries';
-import { STAGES, STAGE_COLORS, STAGE_SHORT, ACTIVE_STAGES } from '../../../shared/config/stages';
+import {
+  ACTIVE_STAGES,
+  CLIENT_LABEL,
+  STAGES,
+  STAGE_COLORS,
+  STAGE_SHORT,
+  stageMeta,
+} from '../../../shared/config/stages';
 import { MOBILE_MAX_WIDTH } from '../../../shared/config/ui';
 import { useMediaQuery } from '../../../shared/lib/useMediaQuery';
 import type { TStage } from '../../../shared/api/types';
@@ -14,6 +21,7 @@ import { formatPhone } from '../../../shared/lib/phone';
 import { instagramHref, telegramHref } from '../../../shared/lib/links';
 import Button, { ui } from '../../../shared/ui/Button';
 import Icon from '../../../shared/ui/Icon';
+import { toast } from '../../../shared/ui/toast';
 import CopyButton from '../ui/CopyButton';
 import LeadEditDialog from '../ui/LeadEditDialog';
 import ChannelButton from '../ui/ChannelButton';
@@ -45,8 +53,14 @@ export default function LeadPanel() {
   const sitesCount = (sites ?? []).filter((x) => x.leadId === openId).length;
   const tg = lead ? telegramHref(lead.links) : null;
   const ig = lead ? instagramHref(lead.links) : null;
-  const move = (stage: TStage) =>
-    lead && lead.stage !== stage && patch.mutate({ id: lead.id, patch: { stage } });
+  const move = (stage: TStage) => {
+    if (!lead) return;
+    if (lead.stage !== stage) patch.mutate({ id: lead.id, patch: { stage } });
+    else if (lead.client) toast.show('Оплата уже получена. Снять отметку можно в проекте');
+  };
+
+  // клиент стоит на той же ступени, что и «Ждём оплату», только деньги уже пришли
+  const stepName = (st: TStage) => (st === 'paid' && lead?.client ? CLIENT_LABEL : STAGE_SHORT[st]);
 
   return (
     <Dialog.Root open={!!openId} onOpenChange={(o) => !o && close()}>
@@ -122,10 +136,10 @@ export default function LeadPanel() {
                       <button
                         type="button"
                         className={s.LeadPanel__stageBtn}
-                        aria-label={`Стадия: ${STAGE_SHORT[lead.stage]}. Изменить`}
+                        aria-label={`Стадия: ${stageMeta(lead).label}. Изменить`}
                       >
-                        <i style={{ background: STAGE_COLORS[lead.stage] }} />
-                        {STAGE_SHORT[lead.stage]}
+                        <i style={{ background: stageMeta(lead).color }} />
+                        {stageMeta(lead).label}
                         <Icon name="down" size={16} />
                       </button>
                     }
@@ -142,7 +156,7 @@ export default function LeadPanel() {
                         }}
                       >
                         <i style={{ background: STAGE_COLORS[st] }} />
-                        {STAGE_SHORT[st]}
+                        {stepName(st)}
                         {lead.stage === st && <Icon name="check" size={16} />}
                       </button>
                     ))}
@@ -159,9 +173,9 @@ export default function LeadPanel() {
                         aria-pressed={lead.stage === st}
                         data-past={cur > i}
                         onClick={() => move(st)}
-                        title={STAGE_SHORT[st]}
+                        title={stepName(st)}
                       >
-                        {STAGE_SHORT[st]}
+                        {stepName(st)}
                       </button>
                     );
                   })}

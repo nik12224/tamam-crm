@@ -12,18 +12,34 @@ import { useSelection } from '../features/leads/useSelection';
 import BulkBar from '../features/leads/ui/BulkBar';
 import StageBadge from '../features/leads/ui/StageBadge';
 import { stepIcon } from '../features/leads/ui/stepMeta';
-import type { TStage } from '../shared/api/types';
-import { STAGES, STAGE_COLORS, STAGE_SHORT } from '../shared/config/stages';
+import type { TLeadDto, TStage } from '../shared/api/types';
+import { STAGES, stageMeta } from '../shared/config/stages';
 import Icon from '../shared/ui/Icon';
 import PageHeader from '../shared/ui/PageHeader';
 import Loading from '../shared/ui/Loading';
 import Message from '../shared/ui/Message';
 import s from './LeadsPage.module.scss';
 
-type TStageFilter = 'active' | TStage;
+type TStageFilter = 'active' | 'client' | TStage;
 type TOwner = 'all' | 'me' | 'client';
 
+/** Кнопки фильтра по порядку: клиенты сразу после «Ждём оплату», потом Пауза и Отказ. */
+const FILTERS = STAGES.flatMap((st): Exclude<TStageFilter, 'active'>[] =>
+  st === 'paid' ? [st, 'client'] : [st],
+);
+
 const isStage = (v: string | null): v is TStage => !!v && (STAGES as readonly string[]).includes(v);
+
+function FilterLabel({ stage }: { stage: (typeof FILTERS)[number] }) {
+  const client = stage === 'client';
+  const { label, color } = stageMeta({ stage: client ? 'paid' : stage, client });
+  return (
+    <>
+      <i style={{ background: color }} />
+      {client ? 'Клиенты' : label}
+    </>
+  );
+}
 
 export default function LeadsPage() {
   const { data, isPending, isError, error, refetch } = useLeads();
@@ -32,7 +48,8 @@ export default function LeadsPage() {
   const { open } = useOpenLead();
   const q = params.get('q') ?? '';
   const stageParam = params.get('stage');
-  const stage: TStageFilter = isStage(stageParam) ? stageParam : 'active';
+  const stage: TStageFilter =
+    stageParam === 'client' || isStage(stageParam) ? stageParam : 'active';
   const owner: TOwner =
     params.get('owner') === 'me' ? 'me' : params.get('owner') === 'client' ? 'client' : 'all';
   const desc = params.get('sort') === 'due-desc';
@@ -52,11 +69,17 @@ export default function LeadsPage() {
 
   const all = useMemo(() => data ?? [], [data]);
   const activeCount = all.filter(isOpen).length;
+  const clientCount = all.filter((l) => l.client).length;
   const foundCount = all.filter((l) => aiFoundOf(l)).length;
   const rows = useMemo(() => {
+    const inStage = (l: TLeadDto): boolean => {
+      // поиск по активным находит и клиентов: их ищут по имени, не помня, что они уже заплатили
+      if (stage === 'active') return isOpen(l) || (l.client && q.trim() !== '');
+      return stage === 'client' ? l.client : l.stage === stage && !l.client;
+    };
     const out = all.filter(
       (l) =>
-        (onlyFound ? !!aiFoundOf(l) : stage === 'active' ? isOpen(l) : l.stage === stage) &&
+        (onlyFound ? !!aiFoundOf(l) : inStage(l)) &&
         (owner === 'all' || l.nextActionOwner === owner) &&
         matchLead(l, q),
     );
@@ -126,7 +149,7 @@ export default function LeadsPage() {
                 Проверить · {foundCount}
               </button>
             )}
-            {STAGES.map((st) => (
+            {FILTERS.map((st) => (
               <button
                 key={st}
                 type="button"
@@ -144,8 +167,8 @@ export default function LeadsPage() {
                   )
                 }
               >
-                <i style={{ background: STAGE_COLORS[st] }} />
-                {STAGE_SHORT[st]}
+                <FilterLabel stage={st} />
+                {st === 'client' && clientCount > 0 && ` · ${clientCount}`}
               </button>
             ))}
           </div>
@@ -235,7 +258,7 @@ export default function LeadsPage() {
                           <small>{[l.city, l.niche].filter(Boolean).join(' · ')}</small>
                         </td>
                         <td>
-                          <StageBadge stage={l.stage} />
+                          <StageBadge lead={l} />
                         </td>
                         <td className={c.tone === 'warn' ? s.LeadsPage__warn : ''}>
                           <span className={s.LeadsPage__step}>

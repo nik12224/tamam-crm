@@ -26,7 +26,7 @@ const TEMPLATE_LABELS: Record<TProjectTemplate, string> = {
 /** Проект обычно заводят, когда уже договорились: стоим на предоплате. */
 const DEFAULT_START = 1;
 
-/** Окно «Новый проект». После перехода лида в «Оплату» спрашивает «Создать проект?». */
+/** Окно «Новый проект». После перехода лида в «Ждём оплату» спрашивает «Создать проект?». */
 export default function ProjectDialog() {
   const form = useProjectForm();
   const leads = useLeads();
@@ -94,7 +94,8 @@ function ProjectForm({ form, lead }: { form: IProjectFormState; lead: TLeadDto |
     <form className={s.Form__form} onSubmit={submit} noValidate>
       {form.ask && (
         <p className={s.Form__hint}>
-          Лид в стадии «Оплата». В проекте будут этапы, задачи и деньги по этому заказу.
+          Лид на стадии «Ждём оплату». Отметите первую оплату, и он перейдёт в «Клиенты». В проекте
+          будут этапы, задачи и деньги по этому заказу.
         </p>
       )}
       <label className={s.Form__field}>
