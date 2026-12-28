@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { DEFAULT_FUNNEL } from '../domain/funnel';
 import { createHelper, findHelper, isOnline, listHelpers, revokeHelper } from '../auth/helperStore';
 import { createUser, getUserSettings } from '../auth/store';
 import { ADVICE } from '../config/advice';
@@ -10,7 +11,7 @@ import { buildAdvicePrompt, cleanAdvice, requestAdvice } from './advice';
 import { createLead } from './leadService';
 
 const NOW = 1_800_000_000_000;
-const CTX = { now: NOW, stamp: '18.12.2026 23:00' };
+const CTX = { now: NOW, stamp: '18.12.2026 23:00', stages: DEFAULT_FUNNEL };
 const HASH = 'pbkdf2$sha256$1$AAAA$AAAA';
 
 let db: D1Database;
@@ -98,6 +99,7 @@ describe('задание для нейросети', () => {
       lead: { ...lead, pains: 'Мало заказов', last: 'Скиньте цены' },
       history: await a.repos.history.listByLead('l1'),
       settings: await getUserSettings(db, a.id),
+      funnel: DEFAULT_FUNNEL,
       now: NOW,
       tz: 'UTC',
     });

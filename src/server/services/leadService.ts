@@ -5,20 +5,25 @@
 import { emptyLead, LEAD_TEXT_FIELDS, type IHistoryEntry, type TLeadRecord } from '../domain/lead';
 import { NEXT_TYPE_LABELS, ownerFromWaiting, waitingFromOwner } from '../domain/nextAction';
 import {
-  isLegacyStage,
-  normalizeStage,
-  stageLabel,
-  waitingSinceAfterStageChange,
-  type TStage,
-} from '../domain/stages';
+  isBuiltInStage,
+  OWN_BASE,
+  stageName,
+  stageWaits,
+  storedStage,
+  type TFunnel,
+} from '../domain/funnel';
+import { isLegacyStage, legacyLabel } from '../domain/stages';
 import { shortDate } from '../lib/time';
 import type { ILeadChange } from '../repositories/types';
+import { pickStage } from './funnel';
 import type { TCompleteStepInput, TLeadCreateInput, TLeadPatchInput } from '../validation/lead';
 
 export interface IChangeContext {
   now: number;
   /** Отметка времени для истории, «14.12 23:15». */
   stamp: string;
+  /** Стадии этого человека. */
+  stages: TFunnel;
 }
 
 type TWritable = Omit<TLeadPatchInput, 'stage' | 'waitingSince' | 'nextActionOwner'>;
@@ -48,30 +53,46 @@ function syncOwner(rec: TLeadRecord, owner: TLeadPatchInput['nextActionOwner'], 
   rec.nextActionOwner = ownerFromWaiting(rec.waitingSince);
 }
 
+const putOnStage = (rec: TLeadRecord, key: string): void => {
+  const builtIn = isBuiltInStage(key);
+  rec.stage = builtIn ? key : OWN_BASE;
+  rec.ownStage = builtIn ? null : key;
+};
+
+/**
+ * Перевод на стадию next. Без next меняются только старые стадии (sms4, warm, razbor): они
+ * переходят в новую воронку. Метку «жду ответа» ставит вход на стадию, где ждём клиента, снимает выход.
+ */
 function moveStage(
   rec: TLeadRecord,
-  next: TStage,
+  next: string | undefined,
   ctx: IChangeContext,
   history: IHistoryEntry[],
 ): void {
-  const prev = rec.stage;
-  if (prev === next) return;
-  const text =
-    isLegacyStage(prev) && normalizeStage(prev) === next
-      ? `Стадия переведена в новую воронку: ${stageLabel(prev)} → ${stageLabel(next)}`
-      : `Стадия: ${stageLabel(prev)} → ${stageLabel(next)}`;
-  history.push({ at: ctx.stamp, text });
-  rec.waitingSince = waitingSinceAfterStageChange(prev, next, rec.waitingSince, ctx.now);
-  rec.stage = next;
+  const prev = storedStage(rec);
+  const old = isLegacyStage(rec.stage) ? legacyLabel(rec.stage) : '';
+  if (next === undefined && !old) return;
+  const to = next === undefined ? prev : pickStage(next, ctx.stages);
+  if (to === prev && !old) return;
+  const what = to === prev ? 'Стадия переведена в новую воронку' : 'Стадия';
+  const from = old || stageName(prev, ctx.stages);
+  history.push({ at: ctx.stamp, text: `${what}: ${from} → ${stageName(to, ctx.stages)}` });
+  if (stageWaits(to, ctx.stages)) rec.waitingSince ??= ctx.now;
+  else if (stageWaits(prev, ctx.stages)) rec.waitingSince = null;
+  putOnStage(rec, to);
 }
 
 export function createLead(id: string, input: TLeadCreateInput, ctx: IChangeContext): ILeadChange {
   const rec = emptyLead(id, ctx.now);
   assignFields(rec, input);
-  const stage = input.stage ?? 'new';
-  rec.stage = stage;
+  const stage = pickStage(input.stage ?? 'new', ctx.stages);
+  putOnStage(rec, stage);
   rec.waitingSince =
-    input.waitingSince !== undefined ? input.waitingSince : stage === 'wrote' ? ctx.now : null;
+    input.waitingSince !== undefined
+      ? input.waitingSince
+      : stageWaits(stage, ctx.stages)
+        ? ctx.now
+        : null;
   syncOwner(rec, input.nextActionOwner, ctx.now);
   return { record: rec, history: [{ at: ctx.stamp, text: 'Лид создан' }] };
 }
@@ -89,7 +110,7 @@ export function patchLead(
   const rec: TLeadRecord = { ...current, extra: { ...current.extra } };
   const history: IHistoryEntry[] = [];
 
-  moveStage(rec, patch.stage ?? normalizeStage(rec.stage), ctx, history);
+  moveStage(rec, patch.stage, ctx, history);
 
   const prevWaits = rec.waits;
   assignFields(rec, patch);

@@ -1,13 +1,12 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState } from 'react';
-import type { TStage } from '../../../shared/api/types';
-import { STAGES, STAGE_COLORS, STAGE_SHORT } from '../../../shared/config/stages';
 import { addDaysIso, todayIso } from '../../../shared/lib/date';
 import Button from '../../../shared/ui/Button';
 import PopSheet from '../../../shared/ui/PopSheet';
 import Icon from '../../../shared/ui/Icon';
 import { toast } from '../../../shared/ui/toast';
 import { aiFoundOf } from '../aiFound';
+import { useFunnel } from '../../stages/queries';
 import { useBulk, useLeads } from '../queries';
 import DateChips from './DateChips';
 import s from './BulkBar.module.scss';
@@ -22,6 +21,7 @@ export default function BulkBar({
 }) {
   const bulk = useBulk();
   const leads = useLeads().data;
+  const funnel = useFunnel();
   const [stageOpen, setStageOpen] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
   const [date, setDate] = useState(todayIso());
@@ -58,21 +58,21 @@ export default function BulkBar({
           </Button>
         }
       >
-        {STAGES.map((st: TStage) => (
+        {funnel.map((st) => (
           <button
-            key={st}
+            key={st.key}
             type="button"
             className={s.BulkBar__item}
             onClick={() =>
               run(
-                { action: 'stage', ids: list, stage: st },
-                `Стадия «${STAGE_SHORT[st]}»: ${list.length}`,
+                { action: 'stage', ids: list, stage: st.key },
+                `Стадия «${st.name}»: ${list.length}`,
                 () => setStageOpen(false),
               )
             }
           >
-            <i style={{ background: STAGE_COLORS[st] }} />
-            {STAGE_SHORT[st]}
+            <i style={{ background: st.color }} />
+            {st.name}
           </button>
         ))}
       </PopSheet>

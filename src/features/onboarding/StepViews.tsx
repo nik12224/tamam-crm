@@ -12,7 +12,9 @@ import Icon from '../../shared/ui/Icon';
 import { toast } from '../../shared/ui/toast';
 import { fileToLogo } from '../settings/logo';
 import { useSaveSettings, useSettings } from '../settings/queries';
-import { CHANNEL_OPTIONS, FUNNEL_STEPS, MIN_ABOUT_HINT, NICHE_OPTIONS } from './steps';
+import { useFunnel } from '../stages/queries';
+import { activeStages, stageName } from '../../shared/config/stages';
+import { CHANNEL_OPTIONS, MIN_ABOUT_HINT, NICHE_OPTIONS, STAGE_HINTS } from './steps';
 import s from './Onboarding.module.scss';
 
 export interface IDraft {
@@ -265,6 +267,7 @@ export function StepClients({ draft, set, error }: IViewProps) {
 }
 
 export function StepFunnel() {
+  const funnel = useFunnel();
   return (
     <>
       <p className={s.Onboarding__lead}>
@@ -272,19 +275,20 @@ export function StepFunnel() {
         в его карточке.
       </p>
       <ol className={s.Onboarding__funnel}>
-        {FUNNEL_STEPS.map((st, i) => (
+        {activeStages(funnel).map((st, i) => (
           <li key={st.key}>
             <span className={s.Onboarding__num}>{i + 1}</span>
             <div>
-              <b>{st.label}</b>
-              <small>{st.hint}</small>
+              <b>{st.name}</b>
+              {STAGE_HINTS[st.key] && <small>{STAGE_HINTS[st.key]}</small>}
             </div>
           </li>
         ))}
       </ol>
       <p className={s.Onboarding__small}>
-        Если клиент молчит или отказал, переведите его в «Пауза» или «Отказ». Он останется в базе, к
-        нему можно вернуться.
+        Если клиент молчит или отказал, переведите его в «{stageName('pause', funnel)}» или «
+        {stageName('lost', funnel)}». Он останется в базе, к нему можно вернуться. Названия и
+        порядок стадий можно поменять в «Настройках».
       </p>
     </>
   );

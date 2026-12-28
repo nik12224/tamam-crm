@@ -3,6 +3,7 @@ import { D1AdviceRepository } from './adviceRepository';
 import { D1ChangesRepository } from './changesRepository';
 import { D1DemoRepository } from './demoRepository';
 import { D1ExtrasRepository } from './extrasRepository';
+import { D1FunnelRepository } from './funnelRepository';
 import { D1HistoryRepository } from './historyRepository';
 import { D1LeadRepository } from './leadRepository';
 import { D1ProjectRepository } from './projectRepository';
@@ -19,6 +20,7 @@ export const createD1Repositories = (db: D1Database, ownerId: string): IReposito
   sites: new D1SiteRepository(db, ownerId),
   touches: new D1TouchRepository(db, ownerId),
   demo: new D1DemoRepository(db, ownerId),
+  funnel: new D1FunnelRepository(db, ownerId),
   changes: new D1ChangesRepository(db, ownerId),
   extras: new D1ExtrasRepository(db, ownerId),
   projects: new D1ProjectRepository(db, ownerId),

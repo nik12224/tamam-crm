@@ -2,8 +2,8 @@ import { z } from 'zod';
 import { AI, AI_KINDS, AI_PERMISSIONS } from '../config/ai';
 import { LIMITS } from '../config/limits';
 import { NEXT_OWNERS, NEXT_TYPES } from '../domain/nextAction';
-import { STAGES } from '../domain/stages';
 import { hhmm, idSchema, isoDate, text } from './common';
+import { stageRef } from './funnel';
 import { leadCreateSchema, link } from './lead';
 import { siteCreateSchema } from './site';
 
@@ -16,7 +16,7 @@ export const aiTokenCreateSchema = z
   })
   .strict();
 
-export const aiStageSchema = z.object({ stage: z.enum(STAGES) }).strict();
+export const aiStageSchema = z.object({ stage: stageRef }).strict();
 
 export const aiNoteSchema = z.object({ text: text(LIMITS.LONG).min(1, 'Пустая заметка') }).strict();
 
@@ -83,7 +83,7 @@ export const aiEditSchema = z
 
 export const aiListQuery = z.object({
   q: z.string().trim().max(100).optional(),
-  stage: z.enum(STAGES).optional(),
+  stage: stageRef.optional(),
   limit: z.coerce.number().int().min(1).max(AI.LIST_MAX).optional(),
 });
 

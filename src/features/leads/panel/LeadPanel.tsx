@@ -4,18 +4,17 @@ import { useState } from 'react';
 import { useLeads, usePatchLead } from '../queries';
 import { initials } from '../step';
 import { useOpenLead } from '../useOpenLead';
+import { useFunnel } from '../../stages/queries';
 import { useSites } from '../../sites/queries';
 import {
-  ACTIVE_STAGES,
+  activeStages,
   CLIENT_LABEL,
-  STAGES,
-  STAGE_COLORS,
-  STAGE_SHORT,
+  closedStages,
   stageMeta,
+  type IFunnelStage,
 } from '../../../shared/config/stages';
 import { MOBILE_MAX_WIDTH } from '../../../shared/config/ui';
 import { useMediaQuery } from '../../../shared/lib/useMediaQuery';
-import type { TStage } from '../../../shared/api/types';
 import { dayMonth, isoOf } from '../../../shared/lib/date';
 import { formatPhone } from '../../../shared/lib/phone';
 import { instagramHref, telegramHref } from '../../../shared/lib/links';
@@ -45,22 +44,28 @@ export default function LeadPanel() {
   const { data, isPending } = useLeads();
   const { data: sites } = useSites();
   const patch = usePatchLead();
+  const funnel = useFunnel();
+  const active = activeStages(funnel);
+  const closed = closedStages(funnel);
   const [editing, setEditing] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [stageOpen, setStageOpen] = useState(false);
   const phone = useMediaQuery(`(max-width: ${MOBILE_MAX_WIDTH}px)`);
   const lead = openId ? data?.find((l) => l.id === openId) : undefined;
+  const closedNow = closed.find((st) => st.key === lead?.stage);
+  const closedTitle = closed.map((st) => st.name).join(' или ');
   const sitesCount = (sites ?? []).filter((x) => x.leadId === openId).length;
   const tg = lead ? telegramHref(lead.links) : null;
   const ig = lead ? instagramHref(lead.links) : null;
-  const move = (stage: TStage) => {
+  const move = (stage: string) => {
     if (!lead) return;
     if (lead.stage !== stage) patch.mutate({ id: lead.id, patch: { stage } });
     else if (lead.client) toast.show('Оплата уже получена. Снять отметку можно в проекте');
   };
 
   // клиент стоит на той же ступени, что и «Ждём оплату», только деньги уже пришли
-  const stepName = (st: TStage) => (st === 'paid' && lead?.client ? CLIENT_LABEL : STAGE_SHORT[st]);
+  const stepName = (st: IFunnelStage) =>
+    st.key === 'paid' && lead?.client ? CLIENT_LABEL : st.name;
 
   return (
     <Dialog.Root open={!!openId} onOpenChange={(o) => !o && close()}>
@@ -136,43 +141,43 @@ export default function LeadPanel() {
                       <button
                         type="button"
                         className={s.LeadPanel__stageBtn}
-                        aria-label={`Стадия: ${stageMeta(lead).label}. Изменить`}
+                        aria-label={`Стадия: ${stageMeta(lead, funnel).label}. Изменить`}
                       >
-                        <i style={{ background: stageMeta(lead).color }} />
-                        {stageMeta(lead).label}
+                        <i style={{ background: stageMeta(lead, funnel).color }} />
+                        {stageMeta(lead, funnel).label}
                         <Icon name="down" size={16} />
                       </button>
                     }
                   >
-                    {STAGES.map((st) => (
+                    {funnel.map((st) => (
                       <button
-                        key={st}
+                        key={st.key}
                         type="button"
                         className={s.LeadPanel__popItem}
-                        aria-current={lead.stage === st || undefined}
+                        aria-current={lead.stage === st.key || undefined}
                         onClick={() => {
                           setStageOpen(false);
-                          move(st);
+                          move(st.key);
                         }}
                       >
-                        <i style={{ background: STAGE_COLORS[st] }} />
+                        <i style={{ background: st.color }} />
                         {stepName(st)}
-                        {lead.stage === st && <Icon name="check" size={16} />}
+                        {lead.stage === st.key && <Icon name="check" size={16} />}
                       </button>
                     ))}
                   </PopSheet>
                 </div>
               ) : (
                 <div className={s.LeadPanel__stages} role="group" aria-label="Стадия">
-                  {ACTIVE_STAGES.map((st, i) => {
-                    const cur = ACTIVE_STAGES.indexOf(lead.stage as TStage);
+                  {active.map((st, i) => {
+                    const cur = active.findIndex((x) => x.key === lead.stage);
                     return (
                       <button
-                        key={st}
+                        key={st.key}
                         type="button"
-                        aria-pressed={lead.stage === st}
+                        aria-pressed={lead.stage === st.key}
                         data-past={cur > i}
-                        onClick={() => move(st)}
+                        onClick={() => move(st.key)}
                         title={stepName(st)}
                       >
                         {stepName(st)}
@@ -182,35 +187,31 @@ export default function LeadPanel() {
                   <PopSheet
                     open={moreOpen}
                     onOpenChange={setMoreOpen}
-                    title="Пауза или отказ"
+                    title={closedTitle}
                     className={s.LeadPanel__pop}
                     trigger={
                       <button
                         type="button"
                         className={s.LeadPanel__more}
-                        aria-label="Пауза или отказ"
-                        data-on={lead.stage === 'pause' || lead.stage === 'lost'}
+                        aria-label={closedTitle}
+                        data-on={!!closedNow}
                       >
-                        {lead.stage === 'pause' || lead.stage === 'lost' ? (
-                          STAGE_SHORT[lead.stage]
-                        ) : (
-                          <Icon name="more" size={16} />
-                        )}
+                        {closedNow ? closedNow.name : <Icon name="more" size={16} />}
                       </button>
                     }
                   >
-                    {STAGES.filter((x) => x === 'pause' || x === 'lost').map((st) => (
+                    {closed.map((st) => (
                       <button
-                        key={st}
+                        key={st.key}
                         type="button"
                         className={s.LeadPanel__popItem}
                         onClick={() => {
                           setMoreOpen(false);
-                          move(st);
+                          move(st.key);
                         }}
                       >
-                        <i style={{ background: STAGE_COLORS[st] }} />
-                        {STAGE_SHORT[st]}
+                        <i style={{ background: st.color }} />
+                        {st.name}
                       </button>
                     ))}
                   </PopSheet>

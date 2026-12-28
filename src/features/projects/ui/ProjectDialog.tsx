@@ -11,6 +11,8 @@ import Button, { ui } from '../../../shared/ui/Button';
 import Modal from '../../../shared/ui/Modal';
 import { parseAmount } from '../../board/money';
 import { useLeads } from '../../leads/queries';
+import { useFunnel } from '../../stages/queries';
+import { stageName } from '../../../shared/config/stages';
 import { closeProjectForm, useProjectForm, type IProjectFormState } from '../formStore';
 import { currentStage, rubles } from '../model';
 import { useCreateProject, useProjects } from '../queries';
@@ -48,6 +50,7 @@ export default function ProjectDialog() {
 
 function ProjectForm({ form, lead }: { form: IProjectFormState; lead: TLeadDto | null }) {
   const create = useCreateProject();
+  const funnel = useFunnel();
   const { open } = useOpenProject();
   const [name, setName] = useState(lead?.name ?? '');
   const [client, setClient] = useState('');
@@ -94,8 +97,8 @@ function ProjectForm({ form, lead }: { form: IProjectFormState; lead: TLeadDto |
     <form className={s.Form__form} onSubmit={submit} noValidate>
       {form.ask && (
         <p className={s.Form__hint}>
-          Лид на стадии «Ждём оплату». Отметите первую оплату, и он перейдёт в «Клиенты». В проекте
-          будут этапы, задачи и деньги по этому заказу.
+          Лид на стадии «{stageName('paid', funnel)}». Отметите первую оплату, и он перейдёт в
+          «Клиенты». В проекте будут этапы, задачи и деньги по этому заказу.
         </p>
       )}
       <label className={s.Form__field}>

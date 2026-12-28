@@ -248,6 +248,16 @@ export const EXTRAS_TRIGGERS: readonly string[] = [
   'project_files',
 ].flatMap(versionTriggers);
 
+/** Стадии воронки человека (202612282330_own_stages.sql), одна строка JSON. Нет строки: стадии как были сначала. */
+const FUNNEL_TABLES: readonly string[] = [
+  `CREATE TABLE IF NOT EXISTS lead_funnels (
+    owner_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    stages TEXT NOT NULL,
+    updated INTEGER NOT NULL
+  )`,
+];
+export const FUNNEL_TRIGGERS: readonly string[] = versionTriggers('lead_funnels');
+
 /** Бот Telegram (202612281400_telegram.sql): чей Telegram, одноразовые коды, черновики, обработанные сообщения. */
 const TELEGRAM_TABLES: readonly string[] = [
   `CREATE TABLE IF NOT EXISTS tg_links (
@@ -298,6 +308,8 @@ const LATE_INDEXES: readonly string[] = [
   ...PROJECT_TRIGGERS,
   ...EXTRAS_TABLES,
   ...EXTRAS_TRIGGERS,
+  ...FUNNEL_TABLES,
+  ...FUNNEL_TRIGGERS,
   // 202612231900_invites.sql: одна почта на одного человека (пустая не считается)
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email) WHERE email <> ''`,
 ];
@@ -321,6 +333,8 @@ const ADDED_COLUMNS: readonly { table: string; column: string; ddl: string }[] =
   // 202612160900_users_sessions_owner.sql: чей лид и чей сайт (NULL у записей, созданных до входа по логинам)
   { table: 'leads', column: 'owner_id', ddl: `ALTER TABLE leads ADD COLUMN owner_id TEXT` },
   { table: 'sites', column: 'owner_id', ddl: `ALTER TABLE sites ADD COLUMN owner_id TEXT` },
+  // 202612282330_own_stages.sql: своя стадия лида (NULL: стадия из колонки stage)
+  { table: 'leads', column: 'own_stage', ddl: `ALTER TABLE leads ADD COLUMN own_stage TEXT` },
   // 202612161500_user_settings.sql
   {
     table: 'users',

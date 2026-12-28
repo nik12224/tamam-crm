@@ -8,11 +8,12 @@ import type {
   TLeadDto,
   LeadCreate,
   LeadPatch,
-  TStage,
 } from '../../shared/api/types';
 import { toast } from '../../shared/ui/toast';
 import { askForProject } from '../projects/formStore';
 import { duplicateOf } from './duplicates';
+import type { IFunnelState } from '../../server/domain/funnel';
+import { stageKeys } from '../stages/queries';
 import { touchKeys } from '../touches/queries';
 
 export const leadKeys = {
@@ -21,12 +22,19 @@ export const leadKeys = {
   history: (id: string) => [...leadKeys.all, 'history', id] as const,
 };
 
-/** Все лиды. Фильтры и сортировки считаются на клиенте: лидов сотни, не тысячи. */
+/**
+ * Все лиды. Фильтры и сортировки считаются на клиенте: лидов сотни, не тысячи.
+ * Вместе с ними приходят стадии воронки: лид не должен оказаться на стадии, которую экран не знает.
+ */
 export function useLeads() {
+  const qc = useQueryClient();
   return useQuery({
     queryKey: leadKeys.list(),
-    queryFn: ({ signal }) =>
-      api<{ items: TLeadDto[] }>('/api/v2/leads', { signal }).then((r) => r.items),
+    queryFn: async ({ signal }) => {
+      const r = await api<{ items: TLeadDto[]; funnel: IFunnelState }>('/api/v2/leads', { signal });
+      qc.setQueryData(stageKeys.all, r.funnel);
+      return r.items;
+    },
   });
 }
 
@@ -179,7 +187,7 @@ export function useAddNote() {
 }
 
 export type TBulkInput =
-  | { action: 'stage'; ids: string[]; stage: TStage }
+  | { action: 'stage'; ids: string[]; stage: string }
   | { action: 'schedule'; ids: string[]; date: string; time?: string }
   | { action: 'delete'; ids: string[] }
   /** «Проверено»: снимает метку «найден нейросетью». */

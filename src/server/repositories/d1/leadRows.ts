@@ -5,6 +5,7 @@ import {
   type TLeadRecord,
 } from '../../domain/lead';
 import { DEFAULT_NEXT_TYPE, isNextType, ownerFromWaiting } from '../../domain/nextAction';
+import { isOwnStage } from '../../domain/funnel';
 import { isDbStage } from '../../domain/stages';
 
 export type TLeadRow = Record<string, string | number | null>;
@@ -26,6 +27,7 @@ export function rowToLead(r: TLeadRow, projectPaid = false): TLeadRecord {
     ...text,
     id: String(r.id),
     stage: isDbStage(r.stage) ? r.stage : 'new',
+    ownStage: isOwnStage(r.own_stage) ? r.own_stage : null,
     textOnly: Boolean(r.text_only),
     waitingSince,
     // Метку «жду ответа» мог поменять старый интерфейс, поэтому чей ход читаем из неё.
@@ -42,6 +44,7 @@ export function leadToRow(l: TLeadRecord): TLeadRow {
   const row: TLeadRow = {
     id: l.id,
     stage: l.stage,
+    own_stage: l.ownStage,
     text_only: l.textOnly ? 1 : 0,
     waiting_since: l.waitingSince,
     next_action_owner: l.nextActionOwner,

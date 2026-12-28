@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { DEFAULT_FUNNEL } from '../domain/funnel';
 import { hashPassword } from '../auth/password';
 import {
   clearFailures,
@@ -19,7 +20,7 @@ import type { IRepositories } from '../repositories/types';
 import { createLead, patchLead } from '../services/leadService';
 import { createTestDb } from './d1Shim';
 
-const CTX = { now: 1_800_000_000_000, stamp: '16.12.2026 10:00' };
+const CTX = { now: 1_800_000_000_000, stamp: '16.12.2026 10:00', stages: DEFAULT_FUNNEL };
 const PASS_HASH = 'pbkdf2$sha256$1$AAAA$AAAA'; // для тестов хранилища хеш не проверяется
 
 let db: D1Database;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TLeadDto } from '../../shared/api/types';
+import { DEFAULT_FUNNEL } from '../../shared/config/stages';
 import { dueBucket, dueColumns, stageColumns } from './columns';
 
 // 15.12.2026, 12:00
@@ -52,7 +53,10 @@ describe('dueColumns', () => {
 
 describe('stageColumns', () => {
   it('даёт все 8 стадий по порядку воронки', () => {
-    const cols = stageColumns([lead({ id: 'a', stage: 'offer', amount: '1,5 млн' })]);
+    const cols = stageColumns(
+      [lead({ id: 'a', stage: 'offer', amount: '1,5 млн' })],
+      DEFAULT_FUNNEL,
+    );
     expect(cols.map((c) => c.id)).toEqual([
       'new',
       'wrote',

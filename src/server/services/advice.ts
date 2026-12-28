@@ -5,6 +5,7 @@
  */
 import { getUserSettings } from '../auth/store';
 import { ADVICE } from '../config/advice';
+import type { TFunnel } from '../domain/funnel';
 import { leadStageLabel, type IHistoryItem, type TLeadRecord } from '../domain/lead';
 import { MENTOR_STYLE, mentorLevel } from '../domain/mentor';
 import { NEXT_TYPE_LABELS } from '../domain/nextAction';
@@ -40,6 +41,7 @@ export interface IAdvicePromptInput {
   lead: TLeadRecord;
   history: readonly IHistoryItem[];
   settings: IUserSettings;
+  funnel: TFunnel;
   now: number;
   tz: string;
 }
@@ -49,6 +51,7 @@ export function buildAdvicePrompt({
   lead,
   history,
   settings,
+  funnel,
   now,
   tz,
 }: IAdvicePromptInput): string {
@@ -59,7 +62,7 @@ export function buildAdvicePrompt({
     line('Ниша', p.niche ? NICHE_LABELS[p.niche] : ''),
     level ? `Как с ним говорить: ${MENTOR_STYLE[level]}` : null,
   ].filter(Boolean);
-  const stage = leadStageLabel(lead);
+  const stage = leadStageLabel(lead, funnel);
   const step =
     lead.next || lead.nextDate
       ? `${NEXT_TYPE_LABELS[lead.nextActionType]}: ${lead.next || 'без описания'}${lead.nextDate ? `, срок ${lead.nextDate}${lead.nextTime ? ` ${lead.nextTime}` : ''}` : ''}`
@@ -128,15 +131,16 @@ export async function requestAdvice(opts: {
   if (!lead) throw notFound();
   const current = await repos.advice.latest(leadId);
   if (current && (current.status === 'waiting' || current.status === 'thinking')) return current;
-  const [history, settings] = await Promise.all([
+  const [history, settings, { stages }] = await Promise.all([
     repos.history.listByLead(leadId),
     getUserSettings(db, ownerId),
+    repos.funnel.get(),
   ]);
   const id = crypto.randomUUID();
   await repos.advice.create({
     id,
     leadId,
-    prompt: buildAdvicePrompt({ lead, history, settings, now, tz }),
+    prompt: buildAdvicePrompt({ lead, history, settings, funnel: stages, now, tz }),
     leadUpdated: lead.updated,
     now,
   });

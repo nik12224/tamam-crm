@@ -6,6 +6,7 @@ import InviteSettings from '../features/invites/InviteSettings';
 import SetupSettings from '../features/onboarding/SetupSettings';
 import TelegramSettings from '../features/telegram/TelegramSettings';
 import AboutSettings from '../features/version/ui/AboutSettings';
+import StagesSettings from '../features/stages/ui/StagesSettings';
 import PageHeader from '../shared/ui/PageHeader';
 import page from './DataPage.module.scss';
 
@@ -18,6 +19,7 @@ export default function SettingsPage() {
         <InviteSettings />
         <SetupSettings />
         <BrandSettings />
+        <StagesSettings />
         <TouchGoalSettings />
         <AssistantSettings />
         <TelegramSettings />

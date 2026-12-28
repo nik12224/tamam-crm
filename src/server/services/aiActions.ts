@@ -15,16 +15,12 @@ import {
 import { MENTOR_LEVEL_LABELS, MENTOR_STYLE, MENTOR_UNKNOWN, mentorLevel } from '../domain/mentor';
 import { AI, AI_PERMISSION_LABELS, type TAiPermission } from '../config/ai';
 import { HTTP_STATUS } from '../config/http';
-import { splitLinks, toLeadDto, type TLeadDto } from '../domain/leadDto';
+import { leadStageLabel, type TLeadRecord } from '../domain/lead';
+import { splitLinks, toLeadDto } from '../domain/leadDto';
 import { LIMITS } from '../config/limits';
 import { SITE_KIND_LABELS, type ISiteRecord, type TSiteKind } from '../domain/site';
-import {
-  CLIENT_LABEL,
-  DB_STAGES,
-  normalizeStage,
-  STAGE_LABELS,
-  type TStage,
-} from '../domain/stages';
+import { funnelStage, stageName, type TFunnel } from '../domain/funnel';
+import { onStage, pickStage } from './funnel';
 import { touchedLeadIds } from './touches';
 import { HttpError, notFound } from '../lib/http';
 import { historyStamp, shortDate } from '../lib/time';
@@ -41,9 +37,11 @@ export interface IAiContext {
 }
 
 export const tag = (ctx: IAiContext): string => ` (ИИ: ${ctx.token.name})`;
-const changeCtx = (ctx: IAiContext): IChangeContext => ({
+const stagesOf = async (ctx: IAiContext): Promise<TFunnel> => (await ctx.repos.funnel.get()).stages;
+const changeCtx = async (ctx: IAiContext): Promise<IChangeContext> => ({
   now: Date.now(),
   stamp: historyStamp(ctx.tz),
+  stages: await stagesOf(ctx),
 });
 
 /** Все записи в истории от нейросети подписываем: видно, кто это написал. */
@@ -70,7 +68,7 @@ export interface IAiLead {
   phone: string;
   city: string;
   niche: string;
-  stage: TStage;
+  stage: string;
   stageLabel: string;
   /** Уже заплатил: это клиент с проектом, а не лид в воронке. */
   client: boolean;
@@ -92,7 +90,8 @@ export interface IAiLead {
   updated: number;
 }
 
-export function toAiLead(l: TLeadDto): IAiLead {
+function toAiLead(r: TLeadRecord, stages: TFunnel): IAiLead {
+  const l = toLeadDto(r, stages);
   return {
     id: l.id,
     name: l.name,
@@ -100,7 +99,7 @@ export function toAiLead(l: TLeadDto): IAiLead {
     city: l.city,
     niche: l.niche,
     stage: l.stage,
-    stageLabel: l.client ? CLIENT_LABEL : STAGE_LABELS[l.stage],
+    stageLabel: leadStageLabel(r, stages),
     client: l.client,
     next: l.next,
     nextDate: l.nextDate,
@@ -127,12 +126,15 @@ async function load(ctx: IAiContext, id: string) {
 
 export async function listLeads(
   ctx: IAiContext,
-  q: { q?: string | undefined; stage?: TStage | undefined; limit?: number | undefined },
+  q: { q?: string | undefined; stage?: string | undefined; limit?: number | undefined },
 ) {
   need(ctx, 'read');
-  const stages = q.stage ? DB_STAGES.filter((s) => normalizeStage(s) === q.stage) : undefined;
-  const all = await ctx.repos.leads.list({ stages, q: q.q || undefined });
-  const items = all.slice(0, q.limit ?? AI.LIST_DEFAULT).map((r) => toAiLead(toLeadDto(r)));
+  const [found, stages] = await Promise.all([
+    ctx.repos.leads.list({ q: q.q || undefined }),
+    stagesOf(ctx),
+  ]);
+  const all = q.stage ? onStage(found, q.stage, stages) : found;
+  const items = all.slice(0, q.limit ?? AI.LIST_DEFAULT).map((r) => toAiLead(r, stages));
   return { items, total: all.length };
 }
 
@@ -140,12 +142,12 @@ export async function getLead(ctx: IAiContext, id: string) {
   need(ctx, 'read');
   const lead = await load(ctx, id);
   const history = await ctx.repos.history.listByLead(id);
-  return { lead: toAiLead(toLeadDto(lead)), history: history.slice(-AI.HISTORY_TAIL) };
+  return { lead: toAiLead(lead, await stagesOf(ctx)), history: history.slice(-AI.HISTORY_TAIL) };
 }
 
 export async function createLeadAi(ctx: IAiContext, input: TAiCreateInput) {
   need(ctx, 'create');
-  const cx = changeCtx(ctx);
+  const cx = await changeCtx(ctx);
   const { source: rawSource, ...fields } = input;
   // переводы строк в источнике ни к чему: в истории и плашке он одной строкой
   const source = rawSource?.replace(/\s+/g, ' ').trim();
@@ -164,30 +166,35 @@ export async function createLeadAi(ctx: IAiContext, input: TAiCreateInput) {
   await assertNoDuplicate(ctx.repos.leads, change.record, { allow: input.allowDuplicate });
   await ctx.repos.leads.create(change);
   await log(ctx, 'create', change.record.id, `Создан лид «${change.record.name}»`);
-  return { lead: toAiLead(toLeadDto(change.record)) };
+  return { lead: toAiLead(change.record, cx.stages) };
 }
 
 export async function addNote(ctx: IAiContext, id: string, text: string) {
   need(ctx, 'note');
   const current = await load(ctx, id);
-  const cx = changeCtx(ctx);
+  const cx = await changeCtx(ctx);
   const change = patchLead(current, {}, cx, [{ at: cx.stamp, text: `${text}${tag(ctx)}` }]);
   await ctx.repos.leads.save([change]);
   await log(ctx, 'note', id, `Заметка: ${text}`);
   return { ok: true };
 }
 
-export async function changeStage(ctx: IAiContext, id: string, stage: TStage) {
+export async function changeStage(ctx: IAiContext, id: string, stage: string) {
   need(ctx, 'stage');
   const current = await load(ctx, id);
-  const before = normalizeStage(current.stage);
-  const cx = changeCtx(ctx);
+  const cx = await changeCtx(ctx);
   const change = marked(patchLead(current, { stage }, cx), ctx);
   await ctx.repos.leads.save([change]);
   // перевод в «Связались» нейросетью тоже касание, как из интерфейса
   await ctx.repos.touches.add(touchedLeadIds([{ before: current, after: change.record }]), cx.now);
-  await log(ctx, 'stage', id, `Стадия: ${STAGE_LABELS[before]} → ${STAGE_LABELS[stage]}`);
-  return { lead: toAiLead(toLeadDto(change.record)) };
+  const [from, to] = [funnelStage(current, cx.stages), pickStage(stage, cx.stages)];
+  await log(
+    ctx,
+    'stage',
+    id,
+    `Стадия: ${stageName(from, cx.stages)} → ${stageName(to, cx.stages)}`,
+  );
+  return { lead: toAiLead(change.record, cx.stages) };
 }
 
 const stepText = (n: TAiNextInput): string =>
@@ -197,7 +204,7 @@ const stepText = (n: TAiNextInput): string =>
 export async function suggestNext(ctx: IAiContext, id: string, input: TAiNextInput) {
   need(ctx, 'note');
   const current = await load(ctx, id);
-  const cx = changeCtx(ctx);
+  const cx = await changeCtx(ctx);
   const note = `Предлагает следующий шаг: ${stepText(input)}${tag(ctx)}`;
   await ctx.repos.leads.save([patchLead(current, {}, cx, [{ at: cx.stamp, text: note }])]);
   await log(ctx, 'suggest_next', id, note);
@@ -208,7 +215,7 @@ export async function suggestNext(ctx: IAiContext, id: string, input: TAiNextInp
 export async function setNext(ctx: IAiContext, id: string, input: TAiNextInput) {
   need(ctx, 'next');
   const current = await load(ctx, id);
-  const cx = changeCtx(ctx);
+  const cx = await changeCtx(ctx);
   const change = marked(
     patchLead(
       current,
@@ -226,7 +233,7 @@ export async function setNext(ctx: IAiContext, id: string, input: TAiNextInput) 
   );
   await ctx.repos.leads.save([change]);
   await log(ctx, 'set_next', id, `Следующий шаг: ${stepText(input)}`);
-  return { lead: toAiLead(toLeadDto(change.record)) };
+  return { lead: toAiLead(change.record, cx.stages) };
 }
 
 const FIELD_LABELS: Record<string, string> = {
@@ -329,7 +336,7 @@ export async function updateFields(ctx: IAiContext, id: string, input: TAiEditIn
       );
     }
   }
-  const cx = changeCtx(ctx);
+  const cx = await changeCtx(ctx);
   const change = patchLead(
     current,
     patch,
@@ -339,7 +346,7 @@ export async function updateFields(ctx: IAiContext, id: string, input: TAiEditIn
   await assertNoDuplicate(ctx.repos.leads, change.record, { allow: allowDuplicate, current });
   await ctx.repos.leads.save([change]);
   await log(ctx, 'edit', id, diffs.join('; ') || 'Без изменений');
-  return { lead: toAiLead(toLeadDto(change.record)) };
+  return { lead: toAiLead(change.record, cx.stages) };
 }
 
 /** Сайт для нейросети: то же, что человек видит в «Сайты и демо». */
@@ -445,7 +452,10 @@ function mentorOf(skill: number | null, sales: number | null) {
 
 export async function getProfile(ctx: IAiContext) {
   need(ctx, 'read');
-  const s = await getUserSettings(ctx.db, ctx.token.ownerId);
+  const [s, stages] = await Promise.all([
+    getUserSettings(ctx.db, ctx.token.ownerId),
+    stagesOf(ctx),
+  ]);
   const p = s.profile;
   const known = p.onboarding === 'done';
   return {
@@ -457,6 +467,7 @@ export async function getProfile(ctx: IAiContext) {
     sales: p.sales === null ? null : SALES_LABELS[p.sales],
     channels: p.channels.map((c) => CHANNEL_LABELS[c]),
     touchesPerDay: s.touchGoal,
+    stages: stages.map(({ key, name }) => ({ key, name })),
     focus: experienceHint(p.skill, p.sales),
     mentor: mentorOf(p.skill, p.sales),
     note: known

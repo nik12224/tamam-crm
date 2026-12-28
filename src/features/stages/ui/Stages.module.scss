@@ -1,0 +1,370 @@
+@use 'scale' as *;
+
+.Stages {
+  &__back {
+    display: inline-flex;
+    align-items: center;
+    gap: $sp-1;
+    min-height: $h-touch;
+    margin-bottom: $sp-1;
+    color: var(--teal-strong);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  &__back:hover {
+    text-decoration: underline;
+  }
+  &__editor {
+    max-width: 760px;
+  }
+  // Живая воронка: какой она станет после «Сохранить»
+  &__preview {
+    display: flex;
+    gap: 3px;
+    margin: 0;
+    padding: 0 0 $sp-1;
+    list-style: none;
+    overflow-x: auto;
+  }
+  &__preview li {
+    flex: 1 0 auto;
+    min-width: 96px;
+    max-width: 180px;
+    display: grid;
+    gap: $sp-0;
+    align-content: start;
+    padding: $sp-2 $sp-3;
+    border-top: 3px solid var(--stage);
+    border-radius: $r-1;
+    background: color-mix(in srgb, var(--stage) 16%, var(--card));
+    transition: background-color 0.2s;
+  }
+  &__preview b {
+    font:
+      700 #{$fs-xl} 'Inter Tight',
+      Inter,
+      sans-serif;
+  }
+  &__preview span {
+    color: var(--muted);
+    font-size: $fs-xs;
+    font-weight: 600;
+    overflow-wrap: break-word;
+  }
+  &__title {
+    margin: $sp-6 0 $sp-2;
+    font-size: $fs-lg;
+  }
+  &__list {
+    border: 1px solid var(--line);
+    border-radius: $r-4;
+    background: var(--card);
+  }
+  &__row {
+    position: relative;
+    background: var(--card);
+  }
+  &__row + &__row {
+    border-top: 1px solid var(--line);
+  }
+  &__row:first-child {
+    border-radius: $r-4 $r-4 0 0;
+  }
+  &__row:last-child {
+    border-radius: 0 0 $r-4 $r-4;
+  }
+  &__list[data-dragging] &__row {
+    transition: transform 0.16s;
+  }
+  &__list[data-dragging] &__row[data-drag] {
+    z-index: 1;
+    border-radius: $r-3;
+    box-shadow: 0 8px 24px var(--shadow);
+    transition: none;
+  }
+  &__head {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    font-size: inherit;
+    font-weight: inherit;
+  }
+  &__grip,
+  &__lock {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: $h-touch;
+    min-height: $h-lg;
+    color: var(--muted);
+  }
+  &__lock {
+    opacity: 0.6;
+  }
+  &__grip {
+    border-radius: $r-3;
+    cursor: grab;
+    // палец на ручке двигает строку, а не страницу
+    touch-action: none;
+  }
+  &__grip:hover {
+    color: var(--teal-strong);
+  }
+  &__grip:active {
+    cursor: grabbing;
+  }
+  &__open {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: $sp-3;
+    min-width: 0;
+    min-height: 56px;
+    padding: $sp-2 $sp-4 $sp-2 0;
+    text-align: left;
+  }
+  &__open:hover &__name b {
+    color: var(--teal-strong);
+  }
+  &__open > svg {
+    flex: none;
+    color: var(--muted);
+    transition: transform 0.2s;
+  }
+  &__open[data-state='open'] > svg {
+    transform: rotate(180deg);
+  }
+  &__dot {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--stage);
+  }
+  &__name {
+    flex: 1;
+    display: grid;
+    gap: $sp-0;
+    min-width: 0;
+  }
+  &__name b {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    transition: color 0.15s;
+  }
+  &__name small {
+    color: var(--muted);
+    font-size: $fs-xs;
+  }
+  &__count {
+    flex: none;
+    min-width: 28px;
+    padding: $sp-0 $sp-2;
+    border-radius: $r-pill;
+    background: var(--chip);
+    color: var(--chip-text);
+    font-size: $fs-xs;
+    font-weight: 700;
+    text-align: center;
+  }
+  &__content {
+    overflow: hidden;
+  }
+  &__content[data-state='open'] {
+    animation: stages-open 0.2s ease-out;
+  }
+  &__content[data-state='closed'] {
+    animation: stages-close 0.16s ease-in;
+  }
+  &__edit {
+    display: grid;
+    gap: $sp-3;
+    padding: $sp-1 $sp-4 $sp-4 $h-touch;
+  }
+  &__field {
+    display: grid;
+    gap: $sp-1;
+  }
+  &__field > span {
+    color: var(--muted);
+    font-size: $fs-xs;
+    font-weight: 600;
+  }
+  &__error {
+    margin: 0;
+    color: var(--red);
+    font-size: $fs-sm;
+  }
+  &__error:empty {
+    display: none;
+  }
+  &__colors {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0 (-$sp-2);
+  }
+  &__colors button {
+    display: grid;
+    place-items: center;
+    width: $h-touch;
+    height: $h-touch;
+    border-radius: 50%;
+  }
+  &__colors i {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--stage);
+    transition: transform 0.15s;
+  }
+  &__colors button:hover i {
+    transform: scale(1.12);
+  }
+  &__colors button[aria-pressed='true'] i {
+    box-shadow:
+      0 0 0 3px var(--card),
+      0 0 0 5px var(--stage);
+  }
+  &__check {
+    display: flex;
+    align-items: center;
+    gap: $sp-3;
+    min-height: $h-touch;
+    cursor: pointer;
+  }
+  &__check input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    accent-color: var(--teal-strong);
+  }
+  &__check small {
+    display: block;
+    color: var(--muted);
+    font-size: $fs-xs;
+  }
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $sp-2;
+  }
+  &__actions &__remove {
+    margin-left: auto;
+    color: var(--red);
+  }
+  &__hint {
+    margin: 0;
+    color: var(--muted);
+    font-size: $fs-sm;
+  }
+  &__add {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: $sp-2;
+    width: 100%;
+    min-height: $h-lg;
+    margin-top: $sp-2;
+    border: 1.5px dashed var(--line);
+    border-radius: $r-4;
+    color: var(--teal-strong);
+    font-weight: 600;
+    transition:
+      border-color 0.15s,
+      background-color 0.15s;
+  }
+  &__add:hover:not(:disabled) {
+    border-color: var(--teal);
+    background: var(--teal-bg);
+  }
+  &__add:disabled {
+    color: var(--muted);
+    cursor: default;
+  }
+  &__reset {
+    min-height: $h-touch;
+    margin-top: $sp-3;
+    color: var(--muted);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  &__reset:hover {
+    color: var(--text);
+  }
+  &__foot {
+    position: sticky;
+    z-index: 5;
+    bottom: $sp-4;
+    display: flex;
+    align-items: center;
+    gap: $sp-2;
+    margin-top: $sp-4;
+    padding: $sp-3 $sp-3 $sp-3 $sp-4;
+    border: 1px solid var(--line);
+    border-radius: $r-4;
+    background: var(--card);
+    box-shadow: 0 8px 24px var(--shadow);
+  }
+  &__foot p {
+    flex: 1;
+    margin: 0;
+    color: var(--muted);
+    font-size: $fs-sm;
+  }
+  &__foot p[data-error] {
+    color: var(--red);
+  }
+  &__dialog {
+    display: grid;
+    gap: $sp-4;
+  }
+  &__dialog p {
+    margin: 0;
+  }
+  &__dialogActions {
+    display: flex;
+    justify-content: flex-end;
+    gap: $sp-2;
+  }
+  @media (max-width: 760px) {
+    &__edit {
+      padding-left: $sp-4;
+    }
+    // над панелью разделов
+    &__foot {
+      bottom: calc(76px + var(--safe-bottom));
+      flex-wrap: wrap;
+    }
+    &__foot p {
+      flex-basis: 100%;
+    }
+    &__foot button,
+    &__dialogActions button {
+      flex: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &__content,
+    &__list[data-dragging] &__row {
+      animation: none !important;
+      transition: none;
+    }
+  }
+}
+
+@keyframes stages-open {
+  from {
+    height: 0;
+  }
+  to {
+    height: var(--radix-accordion-content-height);
+  }
+}
+@keyframes stages-close {
+  from {
+    height: var(--radix-accordion-content-height);
+  }
+  to {
+    height: 0;
+  }
+}

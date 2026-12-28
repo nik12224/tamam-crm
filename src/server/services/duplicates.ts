@@ -3,6 +3,7 @@
  * репозиторий уже отдаёт только его записи.
  */
 import type { TLeadRecord } from '../domain/lead';
+import { storedStage } from '../domain/funnel';
 import { findByKeys, leadPhoneKeys } from '../domain/phoneKey';
 import { HttpError } from '../lib/http';
 import { HTTP_STATUS } from '../config/http';
@@ -15,6 +16,7 @@ export interface IDuplicateInfo {
   id: string;
   name: string;
   phone: string;
+  /** Ключ стадии, см. storedStage. */
   stage: string;
 }
 
@@ -38,7 +40,7 @@ export async function assertNoDuplicate(
     id: found.id,
     name: found.name,
     phone: found.phone,
-    stage: found.stage,
+    stage: storedStage(found),
   };
   throw new HttpError(HTTP_STATUS.CONFLICT, DUPLICATE_CODE, {
     lead,

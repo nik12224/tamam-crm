@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_FUNNEL } from '../domain/funnel';
 import { createUser, saveUserSettings } from '../auth/store';
 import { findLink, setBlocked } from '../auth/telegramStore';
 import { MS_PER_MINUTE } from '../config/time';
@@ -43,7 +44,7 @@ const settings = (login: string, patch: object) =>
   saveUserSettings(db, ids[login]!, normalizeSettings(patch));
 const lead = (id: string, input: TLeadCreateInput, login = 'zaur') =>
   createD1Repositories(db, ids[login]!).leads.create(
-    createLead(id, input, { now: NINE, stamp: '28.12.2026 09:00' }),
+    createLead(id, input, { now: NINE, stamp: '28.12.2026 09:00', stages: DEFAULT_FUNNEL }),
   );
 const call = (time: string, over: object = {}): TLeadCreateInput => ({
   name: 'Кофейня Зерно',
