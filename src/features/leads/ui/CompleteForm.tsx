@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import type { TLeadDto, TNextType } from '../../../shared/api/types';
+import {
+  QUICK_RESULTS,
+  resultPicks,
+  USUAL_RESULT,
+  WAITING_RESULTS,
+} from '../../../server/domain/nextAction';
+import type { TLeadDto } from '../../../shared/api/types';
 import { MOBILE_MAX_WIDTH } from '../../../shared/config/ui';
 import { useMediaQuery } from '../../../shared/lib/useMediaQuery';
 import Button, { ui } from '../../../shared/ui/Button';
@@ -10,18 +16,6 @@ import { emptyDraft } from './stepDraft';
 import { type IStepDraft } from './stepDraft';
 import { stepLabel } from './stepMeta';
 import s from './CompleteForm.module.scss';
-
-const QUICK_RESULTS = ['Не дозвонился', 'Попросил КП', 'Думает'];
-/** Закрываем ожидание ответа: «не дозвонился» тут не к месту, нужен «не ответил». */
-const WAITING_RESULTS = ['Не ответил', 'Попросил КП', 'Думает'];
-/** Телефон: итог выбирают лентой, первым стоит обычный итог для этого типа шага. */
-const USUAL_RESULT: Record<TNextType, string> = {
-  message: 'Написал',
-  demo: 'Отправил демо',
-  call: 'Созвонились',
-  followup: 'Напомнил',
-  meeting: 'Встретились',
-};
 
 /**
  * «✓ Готово»: короткий итог в историю, затем новый шаг, пауза или отказ. Два подписанных блока:
@@ -45,9 +39,7 @@ export default function CompleteForm({
   const [own, setOwn] = useState(false);
   const waited = lead.nextActionOwner === 'client';
   const quick = waited ? WAITING_RESULTS : QUICK_RESULTS;
-  const picks = [usual, ...(waited ? [] : ['Ответил']), ...quick].filter(
-    (r, i, all) => all.indexOf(r) === i,
-  );
+  const picks = resultPicks(usual, waited);
   // после моего шага обычно ждём клиента, после ответа клиента ход мой
   const [draft, setDraft] = useState<IStepDraft>(() =>
     lead.nextActionOwner === 'me'

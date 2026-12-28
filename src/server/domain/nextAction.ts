@@ -14,6 +14,24 @@ export const NEXT_TYPE_LABELS: Record<TNextType, string> = {
   meeting: 'Встреча',
 };
 
+/** Быстрые итоги шага в форме «Готово» и в боте. */
+export const QUICK_RESULTS = ['Не дозвонился', 'Попросил КП', 'Думает'];
+/** Закрываем ожидание ответа: «не дозвонился» тут не к месту, нужен «не ответил». */
+export const WAITING_RESULTS = ['Не ответил', 'Попросил КП', 'Думает'];
+/** Обычный итог для этого типа шага: стоит первым. */
+export const USUAL_RESULT: Record<TNextType, string> = {
+  message: 'Написал',
+  demo: 'Отправил демо',
+  call: 'Созвонились',
+  followup: 'Напомнил',
+  meeting: 'Встретились',
+};
+
+/** Итоги на выбор: обычный для типа шага, «Ответил» (если ход был мой) и быстрые, без повторов. */
+export const resultPicks = (usual: string, waited: boolean): string[] => [
+  ...new Set([usual, ...(waited ? WAITING_RESULTS : ['Ответил', ...QUICK_RESULTS])]),
+];
+
 export const DEFAULT_NEXT_TYPE: TNextType = 'message';
 
 export const isNextOwner = (v: unknown): v is TNextOwner => NEXT_OWNERS.includes(v as TNextOwner);

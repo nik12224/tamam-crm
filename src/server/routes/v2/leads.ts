@@ -4,7 +4,6 @@ import { DB_STAGES, normalizeStage } from '../../domain/stages';
 import { notFound } from '../../lib/http';
 import { historyStamp } from '../../lib/time';
 import {
-  completeStep,
   createLead,
   patchLead,
   scheduleNote,
@@ -23,7 +22,7 @@ import {
 } from '../../validation/lead';
 import { HTTP_STATUS } from '../../config/http';
 import { assertNoDuplicate } from '../../services/duplicates';
-import { touchedLeadIds } from '../../services/touches';
+import { finishStep, touchedLeadIds } from '../../services/touches';
 
 const ctxOf = (tz: string): IChangeContext => ({ now: Date.now(), stamp: historyStamp(tz) });
 
@@ -150,14 +149,7 @@ export const leadsV2 = new Hono<TAppEnv>()
     const current = await c.var.repos.leads.get(id);
     if (!current) throw notFound();
     const ctx = ctxOf(c.var.tz);
-    const change = completeStep(current, input, ctx);
-    await c.var.repos.leads.save([change]);
-    await c.var.repos.touches.add(
-      touchedLeadIds([
-        { before: current, after: change.record, doneStepType: current.nextActionType },
-      ]),
-      ctx.now,
-    );
+    const change = await finishStep(c.var.repos, current, input, ctx);
     return c.json({
       lead: toLeadDto(change.record),
       history: await c.var.repos.history.listByLead(id),

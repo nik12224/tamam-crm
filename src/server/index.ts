@@ -10,6 +10,7 @@
  * /api/ai/*, /mcp   доступ для нейросетей по токену (REST и MCP), /api/v2/ai   токены из CRM
  * /join/<код>, /api/invite/:code, /api/register   регистрация по ссылке-приглашению, /api/v2/invites   ссылки и люди (владелец)
  * /reset, /reset/<токен>, /api/recover, /api/reset   восстановление пароля без почты: по коду или по ссылке от владельца
+ * /tg/webhook   бот Telegram, /api/v2/telegram   подключение своего Telegram
  * /oauth/*, /.well-known/*   подключение нейросети кнопкой «Разрешить» (OAuth 2.1 + PKCE)
  */
 import { Hono } from 'hono';
@@ -32,6 +33,8 @@ import { aiTokensV2 } from './routes/v2/aiTokens';
 import { changesV2 } from './routes/v2/changes';
 import { adviceV2 } from './routes/v2/advice';
 import { helperApi } from './routes/helper';
+import { telegramWebhook } from './routes/telegram';
+import { telegramV2 } from './routes/v2/telegram';
 import { oauthApi, oauthWellKnown } from './routes/oauth';
 import { invitesV2 } from './routes/v2/invites';
 import { paymentsV2, projectsV2, tasksV2 } from './routes/v2/projects';
@@ -131,6 +134,8 @@ app.route('/.well-known', oauthWellKnown);
 app.route('/oauth', oauthApi);
 // Помощник «Совета» на компьютере человека: вход по своему ключу, тоже до проверки сессии.
 app.route('/api/helper', helperApi);
+// Бот Telegram: запрос проверяется по секрету в заголовке.
+app.route('/tg', telegramWebhook);
 
 // Короткие ссылки на демо для лидов: открываются без входа.
 app.use('/d/*', async (c, next) => {
@@ -173,6 +178,7 @@ app.route('/api/v2/extras', extrasV2);
 app.route('/api/v2/accesses', accessesV2);
 app.route('/api/v2/renewals', renewalsV2);
 app.route('/api/v2/files', filesV2);
+app.route('/api/v2/telegram', telegramV2);
 app.all('/api/v2/*', (c) => c.json({ error: 'not_found' }, HTTP_STATUS.NOT_FOUND));
 app.route('/api', legacyApi);
 app.all('/api/*', (c) => c.json({ error: 'not_found' }, HTTP_STATUS.NOT_FOUND));

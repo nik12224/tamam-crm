@@ -13,6 +13,8 @@ export interface IEnv {
   CRM_PASSWORD: string;
   /** Ключ шифрования паролей от доступов: 32 байта в base64. Без него пароли сохранить нельзя. */
   VAULT_KEY?: string;
+  /** Ключ бота Telegram из @BotFather. Без него бот выключен, остальное работает. */
+  TELEGRAM_BOT_TOKEN?: string;
   /** Часовой пояс для отметок в истории, по умолчанию Asia/Baku. */
   CRM_TZ?: string;
 }

@@ -39,22 +39,29 @@ export async function createTestDb(): Promise<D1Database> {
     DatabaseSync: new (path: string) => ISqliteDb;
   };
   const db = new DatabaseSync(':memory:');
+  const transaction = async (stmts: Prepared[]) => {
+    db.exec('BEGIN');
+    try {
+      const out: unknown[] = [];
+      for (const st of stmts) {
+        out.push(/^\s*(SELECT|PRAGMA)/i.test(st.sql) ? await st.all() : await st.run());
+      }
+      db.exec('COMMIT');
+      return out;
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+  };
+  // пачки, запущенные одновременно, идут по очереди: вложенных транзакций в SQLite нет
+  let queue: Promise<unknown> = Promise.resolve();
   const shim = {
     prepare: (sql: string) => new Prepared(db, sql),
     // как D1: все запросы пачки в одной транзакции, при ошибке откат
-    async batch(stmts: Prepared[]) {
-      db.exec('BEGIN');
-      try {
-        const out: unknown[] = [];
-        for (const st of stmts) {
-          out.push(/^\s*(SELECT|PRAGMA)/i.test(st.sql) ? await st.all() : await st.run());
-        }
-        db.exec('COMMIT');
-        return out;
-      } catch (err) {
-        db.exec('ROLLBACK');
-        throw err;
-      }
+    batch(stmts: Prepared[]) {
+      const result = queue.then(() => transaction(stmts));
+      queue = result.catch(() => undefined);
+      return result;
     },
   };
   return shim as unknown as D1Database;
