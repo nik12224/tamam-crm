@@ -2,13 +2,15 @@
 import { TELEGRAM } from '../config/telegram';
 import { resultPicks, USUAL_RESULT } from '../domain/nextAction';
 import { leadStageLabel, type TLeadRecord } from '../domain/lead';
+import { digestText } from '../domain/notices';
 import { splitPhone } from '../domain/phone';
 import { STAGE_LABELS } from '../domain/stages';
+import type { IUserSettings } from '../domain/userSettings';
 import type { TCompleteStepInput } from '../validation/lead';
 import { esc, type IButton, type IScreen } from './api';
 import type { ILeadDraft, IStepDraft } from './leadText';
 import { appUrl } from './menu';
-import { dueWords, stepWords, waitsClient, type ITodayItem } from './today';
+import { dueWords, LATE_GROUP, stepWords, waitsClient, type ITodayItem } from './today';
 import type { IClock } from './when';
 
 export const MENU = { today: 'Сегодня', add: 'Новый лид' } as const;
@@ -224,8 +226,17 @@ export function todayList(
   };
 }
 
+const waButton = (phone: string): IButton[] => {
+  const { wa } = splitPhone(phone);
+  return wa ? [{ text: 'WhatsApp', url: `https://wa.me/${wa}` }] : [];
+};
+const leadButtons = (ref: string, l: TLeadRecord, origin: string): IButton[][] => [
+  [btn('Готово', `t:ok:${ref}`), btn('На завтра', `t:t:${ref}`)],
+  [...waButton(l.phone), openApp('Открыть в CRM', origin, l.id)],
+  [TO_TODAY],
+];
+
 export function leadCard(ref: string, l: TLeadRecord, clock: IClock, origin: string): IScreen {
-  const { wa } = splitPhone(l.phone);
   const place = [l.niche, l.city].filter(Boolean).join(', ');
   return {
     text: lines(
@@ -236,14 +247,7 @@ export function leadCard(ref: string, l: TLeadRecord, clock: IClock, origin: str
       '',
       `${b(stepWords({ ...l, waits: waitsClient(l) }))}\n${dueWords(l.nextDate, l.nextTime, clock)}`,
     ),
-    buttons: [
-      [btn('Готово', `t:ok:${ref}`), btn('На завтра', `t:t:${ref}`)],
-      [
-        ...(wa ? [{ text: 'WhatsApp', url: `https://wa.me/${wa}` }] : []),
-        openApp('Открыть в CRM', origin, l.id),
-      ],
-      [TO_TODAY],
-    ],
+    buttons: leadButtons(ref, l, origin),
   };
 }
 
@@ -352,3 +356,75 @@ export const stepSaved = (
     buttons: [[TO_TODAY], [openApp('Открыть в CRM', origin, l.id)]],
   };
 };
+
+// ---- Уведомления: приходят сами ----
+
+const ASK_NOTIFY = btn('Что присылать', 'n:show');
+
+/** Утренняя сводка. Пустого дня здесь не бывает: тогда бот молчит. */
+export function digest(items: readonly ITodayItem[], time: string, clock: IClock): IScreen {
+  const late = items.filter((x) => x.group === LATE_GROUP || (x.due && x.due < clock.today)).length;
+  const first = items.find((x) => x.time && x.group !== LATE_GROUP);
+  return {
+    text: lines(
+      b(digestText(items.length - late, late, time)),
+      first !== undefined &&
+        `\nПервое по времени: ${esc(clip(first.title))}\n${esc(clip(first.about))}`,
+    ),
+    buttons: [[btn('Показать дела', 't:new')], [ASK_NOTIFY]],
+  };
+}
+
+/** Напоминание о шаге: главное в первых двух строках, их видно на заблокированном экране. */
+export const stepReminder = (
+  ref: string,
+  l: TLeadRecord,
+  clock: IClock,
+  origin: string,
+): IScreen => ({
+  text: lines(
+    b(l.name || 'Без имени'),
+    esc(
+      `${l.nextTime < clock.time && l.nextDate === clock.today ? 'Пора. ' : ''}${stepWords({ ...l, waits: false })}, ${dueWords(l.nextDate, l.nextTime, clock)}`,
+    ),
+    l.phone !== '' && esc(l.phone),
+  ),
+  buttons: leadButtons(ref, l, origin),
+});
+
+export const demoOpened = (
+  d: { name: string; phone: string; leadId: string | null },
+  time: string,
+  origin: string,
+): IScreen => ({
+  text: lines(b(d.name || 'Демо'), `Открыли демо в ${time}. Хороший момент написать.`),
+  buttons: [
+    [
+      ...waButton(d.phone),
+      d.leadId ? openApp('Открыть в CRM', origin, d.leadId) : openApp('Открыть CRM', origin),
+    ],
+  ],
+});
+
+/** Переключатели уведомлений: ключ в кнопке и поле настроек. */
+export const NOTIFY_FLAGS = {
+  digest: { field: 'tgDigest', label: 'Утренняя сводка' },
+  steps: { field: 'tgSteps', label: 'Напоминания о шагах' },
+  demo: { field: 'tgDemo', label: 'Лид открыл демо' },
+} as const;
+
+export const notifySettings = (s: IUserSettings): IScreen => ({
+  text: lines(
+    b('Что присылать'),
+    '',
+    `Сводка приходит в ${s.digestTime}, время меняется в «Настройках» CRM. Напоминание приходит за 10 минут до шага, если у него указано время.`,
+    '',
+    'Нажми, чтобы включить или выключить.',
+  ),
+  buttons: [
+    ...Object.entries(NOTIFY_FLAGS).map(([key, { field, label }]) => [
+      btn(`${s[field] ? '✅' : '⬜️'} ${label}`, `n:${key}`),
+    ]),
+    [TO_TODAY],
+  ],
+});

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSession, createUser } from '../auth/store';
+import { createSession, createUser, getUserSettings, saveUserSettings } from '../auth/store';
 import { AUTH } from '../config/auth';
 import { TELEGRAM } from '../config/telegram';
 import { MS_PER_HOUR } from '../config/time';
@@ -557,18 +557,22 @@ describe('надёжность', () => {
     const { readFileSync } = (await import(/* @vite-ignore */ moduleName)) as {
       readFileSync: (path: string, enc: 'utf8') => string;
     };
-    // колонка кнопки «CRM» добавлена второй миграцией: SQLite дописывает её в конец таблицы
-    const added = "menu_url TEXT NOT NULL DEFAULT ''";
-    expect(readFileSync('migrations/202612281700_telegram_menu.sql', 'utf8')).toContain(added);
-    const up = readFileSync('migrations/202612281400_telegram.sql', 'utf8');
-    const down = readFileSync('migrations/down/202612281400_telegram.down.sql', 'utf8');
+    // колонки из следующих миграций SQLite дописывает в конец таблицы
+    const added = ["menu_url TEXT NOT NULL DEFAULT ''", 'blocked INTEGER NOT NULL DEFAULT 0'];
+    const names = ['1400_telegram', '1700_telegram_menu', '1930_telegram_notify'];
+    const read = (dir: string, end: string) =>
+      names.map((n) => readFileSync(`migrations/${dir}20261228${n}${end}`, 'utf8')).join('\n');
+    const up = read('', '.sql');
+    const down = read('down/', '.down.sql');
+    for (const column of added) expect(up).toContain(`ADD COLUMN ${column}`);
     const { results } = await db
       .prepare("SELECT name, sql FROM sqlite_master WHERE name LIKE '%tg_%' AND sql IS NOT NULL")
       .all<{ name: string; sql: string }>();
-    expect(results).toHaveLength(6);
+    expect(results).toHaveLength(7);
     const flat = (x: string) => x.replace(/IF NOT EXISTS /g, '').replace(/\s+/g, ' ');
     for (const r of results) {
-      expect(flat(up)).toContain(flat(r.sql).replace(`, ${added}`, ''));
+      const created = added.reduce((sql, c) => sql.replace(`, ${c}`, ''), flat(r.sql));
+      expect(flat(up)).toContain(created);
       if (r.name.startsWith('tg_')) expect(down).toContain(`DROP TABLE IF EXISTS ${r.name};`);
     }
   });
@@ -585,3 +589,25 @@ const RENEWAL = {
   remindDays: 7,
   created: 1,
 };
+
+describe('что присылать', () => {
+  it('переключается в боте и сохраняется, время «Сегодня» идёт по часам человека', async () => {
+    await connect('zaur', ZAUR);
+    await say('/notify');
+    expect(screen().text).toContain('Что присылать');
+    await press('Лид открыл демо');
+    expect(toast()).toBe('Выключил');
+    const saved = await getUserSettings(db, people.zaur.id);
+    expect(saved).toMatchObject({ tgDemo: false, tgDigest: true, tgSteps: true });
+    await pressData('n:toString');
+    expect(toast()).toContain('устарела');
+
+    // в Баку 14:00, во Владивостоке 20:00: шаг на 18:00 там уже просрочен
+    await addLead('a', { name: 'Зерно', nextDate: '2026-12-28', nextTime: '18:00' });
+    await say('Сегодня');
+    expect(screen().text).toContain('На сегодня');
+    await saveUserSettings(db, people.zaur.id, { ...saved, tz: 'Asia/Vladivostok' });
+    await say('Сегодня');
+    expect(screen().text).toContain('Просрочено');
+  });
+});

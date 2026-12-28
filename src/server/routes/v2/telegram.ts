@@ -14,6 +14,7 @@ import { webhookSecret } from '../telegram';
 const COMMANDS = [
   { command: 'today', description: 'Дела на сегодня' },
   { command: 'new', description: 'Как добавить лида' },
+  { command: 'notify', description: 'Что присылать' },
   { command: 'stop', description: 'Отключить от CRM' },
 ];
 
@@ -35,7 +36,12 @@ export const telegramV2 = new Hono<TAppEnv>()
     const link = await linkOfOwner(c.env.DB, c.var.user.id, Date.now());
     const state: ITelegramState = {
       ready: Boolean(c.env.TELEGRAM_BOT_TOKEN),
-      link: link && { name: link.name, username: link.username, created: link.created },
+      link: link && {
+        name: link.name,
+        username: link.username,
+        created: link.created,
+        blocked: link.blocked,
+      },
     };
     return c.json(state);
   })

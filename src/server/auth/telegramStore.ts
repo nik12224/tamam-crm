@@ -1,5 +1,6 @@
 import { AUTH } from '../config/auth';
 import { TELEGRAM } from '../config/telegram';
+import { normalizeSettings, type IUserSettings } from '../domain/userSettings';
 import { hashToken, newToken } from './tokens';
 
 /** Бот Telegram: чей Telegram подключён, одноразовые коды, черновики. SQL только здесь. */
@@ -13,6 +14,10 @@ export interface ITelegramLink {
   waiting: string;
   /** Адрес, который уже стоит на кнопке «CRM» в боте. */
   menuUrl: string;
+  /** Человек остановил бота в Telegram: сам бот ему больше не пишет. */
+  blocked: boolean;
+  /** Настройки без логотипа и профиля: здесь они не нужны. */
+  settings: IUserSettings;
   created: number;
 }
 
@@ -25,10 +30,13 @@ interface ILinkRow {
   waiting: string;
   waiting_at: number;
   menu_url: string;
+  blocked: number;
+  settings: string;
   created: number;
 }
 
-const LINK_SQL = `SELECT l.owner_id, u.login, l.tg_user_id, l.name, l.username, l.waiting, l.waiting_at, l.menu_url, l.created
+const LINK_SQL = `SELECT l.owner_id, u.login, l.tg_user_id, l.name, l.username, l.waiting, l.waiting_at, l.menu_url, l.blocked, l.created,
+    CASE WHEN json_valid(u.settings) THEN json_remove(u.settings, '$.brandLogo', '$.profile') ELSE '{}' END AS settings
   FROM tg_links l JOIN users u ON u.id = l.owner_id WHERE u.disabled = 0`;
 
 const toLink = (r: ILinkRow, now: number): ITelegramLink => ({
@@ -39,6 +47,8 @@ const toLink = (r: ILinkRow, now: number): ITelegramLink => ({
   username: r.username,
   waiting: now - Number(r.waiting_at) < TELEGRAM.WAIT_MS ? r.waiting : '',
   menuUrl: r.menu_url,
+  blocked: r.blocked === 1,
+  settings: normalizeSettings(JSON.parse(r.settings)),
   created: Number(r.created),
 });
 
@@ -59,6 +69,19 @@ export async function linkOfOwner(
 ): Promise<ITelegramLink | null> {
   const row = await db.prepare(`${LINK_SQL} AND l.owner_id = ?`).bind(ownerId).first<ILinkRow>();
   return row ? toLink(row, now) : null;
+}
+
+/** Все, кому бот может написать сам. */
+export async function listLinks(db: D1Database, now: number): Promise<ITelegramLink[]> {
+  const { results } = await db.prepare(`${LINK_SQL} AND l.blocked = 0`).all<ILinkRow>();
+  return results.map((r) => toLink(r, now));
+}
+
+export async function setBlocked(db: D1Database, ownerId: string, blocked: boolean): Promise<void> {
+  await db
+    .prepare('UPDATE tg_links SET blocked = ? WHERE owner_id = ?')
+    .bind(blocked ? 1 : 0, ownerId)
+    .run();
 }
 
 /** Новый код привязки. Прежние коды этого человека и все просроченные гаснут. */

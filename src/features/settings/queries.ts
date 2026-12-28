@@ -14,12 +14,12 @@ export type TSettingsChange = Partial<Omit<IUserSettings, 'profile'>> & {
   profile?: Partial<IProfile>;
 };
 
-const KEY = ['me', 'settings'] as const;
+export const SETTINGS_KEY = ['me', 'settings'] as const;
 
 /** Настройки и признак «уже загружены»: до загрузки уведомления не показываем, чтобы не мелькали значения по умолчанию. */
 export function useSettingsState(): { settings: IUserSettings; ready: boolean } {
   const q = useQuery({
-    queryKey: KEY,
+    queryKey: SETTINGS_KEY,
     queryFn: ({ signal }) =>
       api<{ settings: IUserSettings }>('/api/me/settings', { signal }).then((r) => r.settings),
     staleTime: Infinity,
@@ -38,7 +38,7 @@ export function useSaveSettings() {
       api<{ settings: IUserSettings }>('/api/me/settings', { method: 'PATCH', body: patch }).then(
         (r) => r.settings,
       ),
-    onSuccess: (settings) => qc.setQueryData(KEY, settings),
+    onSuccess: (settings) => qc.setQueryData(SETTINGS_KEY, settings),
     onError: (err) => toast.show(err.message),
   });
 }

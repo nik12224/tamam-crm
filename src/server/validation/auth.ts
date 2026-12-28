@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AUTH } from '../config/auth';
 import { LIMITS } from '../config/limits';
+import { isTimeZone } from '../lib/time';
 import {
   CHANNELS,
   LOGO_RE,
@@ -43,6 +44,10 @@ export const settingsPatchSchema = z
     notify: z.boolean(),
     digestTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Время в формате ЧЧ:ММ'),
     reminders: z.boolean(),
+    tgDigest: z.boolean(),
+    tgSteps: z.boolean(),
+    tgDemo: z.boolean(),
+    tz: z.string().max(SETTINGS.TZ_MAX).refine(isTimeZone, 'Нет такого часового пояса'),
     sound: z.boolean(),
     soundKind: z.enum(SOUND_KINDS),
     touchGoal: z

@@ -11,6 +11,7 @@
  * /join/<код>, /api/invite/:code, /api/register   регистрация по ссылке-приглашению, /api/v2/invites   ссылки и люди (владелец)
  * /reset, /reset/<токен>, /api/recover, /api/reset   восстановление пароля без почты: по коду или по ссылке от владельца
  * /tg/webhook   бот Telegram, /api/v2/telegram   подключение своего Telegram
+ * scheduled   раз в минуту: уведомления бота, когда CRM закрыта
  * /tg/app, /api/tg/login   CRM внутри Telegram: вход по подписи Telegram
  * /oauth/*, /.well-known/*   подключение нейросети кнопкой «Разрешить» (OAuth 2.1 + PKCE)
  */
@@ -19,7 +20,7 @@ import { readCookie } from './auth/session';
 import { findSession } from './auth/store';
 import { AUTH } from './config/auth';
 import { ensureSchema } from './db/schema';
-import type { TAppEnv } from './env';
+import type { IEnv, TAppEnv } from './env';
 import { HttpError } from './lib/http';
 import { DEFAULT_TZ } from './lib/time';
 import { createD1Repositories } from './repositories/d1';
@@ -45,6 +46,7 @@ import { sitesV2 } from './routes/v2/sites';
 import { HTTP_STATUS } from './config/http';
 import { LIMITS } from './config/limits';
 import { TELEGRAM } from './config/telegram';
+import { runNotifications } from './telegram/notify';
 
 const PUBLIC = new Set([
   // программа-помощник «Совета»: в ней нет данных, качается командой из CRM
@@ -239,4 +241,17 @@ app.all('*', async (c) => {
   return new Response(res.body, { status: res.status, headers: h });
 });
 
-export default app;
+/** Раз в минуту (wrangler.jsonc, triggers): уведомления бота, когда CRM закрыта. */
+async function scheduled(_: ScheduledController, env: IEnv): Promise<void> {
+  const token = env.TELEGRAM_BOT_TOKEN;
+  if (!token) return;
+  try {
+    await runNotifications({ db: env.DB, token, tz: env.CRM_TZ || DEFAULT_TZ });
+  } catch (err) {
+    // сразу после выкладки новых таблиц может ещё не быть: создаём, следующая проверка их увидит
+    console.error('notify', err instanceof Error ? err.message : 'error');
+    await ensureSchema(env.DB);
+  }
+}
+
+export default Object.assign(app, { scheduled });

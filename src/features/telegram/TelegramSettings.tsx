@@ -4,6 +4,7 @@ import { useMe } from '../auth/queries';
 import s from '../auth/ui/AuthForms.module.scss';
 import { copyText } from '../leads/ui/copyText';
 import { useTelegram, useTelegramLink, useTelegramOff } from './queries';
+import TelegramNotify from './TelegramNotify';
 
 /**
  * «Настройки»: свой Telegram для бота CRM. Ссылка готовится отдельным нажатием, а открывается обычной
@@ -36,6 +37,7 @@ export default function TelegramSettings() {
             сообщением или нажмите в нём «Сегодня». Кнопка «CRM» у поля ввода открывает всю CRM
             прямо в Telegram, без пароля.
           </p>
+          <TelegramNotify blocked={data.link.blocked} />
           <div className={s.AuthForms__actions}>
             {sure ? (
               <>
@@ -84,8 +86,9 @@ export default function TelegramSettings() {
         <>
           <p className={s.AuthForms__text}>
             Добавляйте лидов сообщением, смотрите дела на сегодня и открывайте всю CRM прямо в
-            Telegram. Пароль там не нужен: кто войдёт в ваш Telegram, войдёт и в CRM. Включите в
-            Telegram двухэтапную проверку.
+            Telegram. Бот сам пришлёт утреннюю сводку и напомнит о шаге, даже когда CRM закрыта.
+            Пароль там не нужен: кто войдёт в ваш Telegram, войдёт и в CRM. Включите в Telegram
+            двухэтапную проверку.
           </p>
           <div className={s.AuthForms__actions}>
             <Button variant="primary" loading={link.isPending} onClick={() => link.mutate()}>
